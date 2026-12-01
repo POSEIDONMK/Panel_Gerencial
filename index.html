@@ -465,6 +465,42 @@ svg[viewBox="0 0 24 24"]{width:18px;height:18px;fill:none;stroke:currentColor;st
 .festivo button:hover{color:#fff;background:rgba(255,255,255,.1)}
 .festbtn{margin-top:8px;width:100%;font-size:12px}
 @media(max-width:860px){.festivo{flex-direction:row;padding:12px}.festivo img{width:56px;height:56px}.festivo.nuevo img{width:96px;height:56px}.festbtn{width:auto}}
+
+/* ═══ REQUERIMIENTOS INTERNOS (CEO ⇄ CIO) ═══ */
+aside#reqdet{position:fixed;top:0;right:0;height:100%;width:min(660px,100%);background:linear-gradient(180deg,#07142b 0%,#050d1e 100%);z-index:22;overflow:auto;padding:28px 30px 64px;border-left:1px solid var(--line);box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+.rq-top{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 18px}
+.rq-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.rq-tabs .chip b{margin-left:6px;font-weight:700;opacity:.85}
+.rq-sec{margin:26px 0 6px;font:700 13px var(--head);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;gap:10px;align-items:center}
+.rq-sec i{font-style:normal;background:rgba(255,255,255,.07);border-radius:999px;padding:1px 9px;font-size:12px;color:var(--ink2)}
+.rqrow{display:flex;gap:12px;align-items:center;width:100%;padding:13px 4px;border:0;border-bottom:1px solid var(--line2);background:transparent;text-align:left;color:inherit;border-radius:0}
+.rqrow:hover{background:rgba(255,255,255,.035)}
+.rqrow .rq-main{flex:1;min-width:0}
+.rqrow .rq-t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rqrow .rq-t em{font-style:normal;color:var(--muted);font-weight:600;margin-right:8px;font-size:12.5px;letter-spacing:.03em}
+.rqrow .rq-s{font-size:12.5px;color:var(--muted);margin-top:3px}
+.rqrow .rq-s .venc{color:var(--rust);font-weight:600}
+.rqrow .rq-p{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.rq-det h3{font:700 22px/1.2 var(--head);margin:6px 0 10px}
+.rq-det .rq-cod{font:700 12.5px var(--head);letter-spacing:.08em;color:var(--muted)}
+.rq-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.rq-meta div{background:var(--surface);border:1px solid var(--line2);border-radius:12px;padding:10px 12px}
+.rq-meta span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.rq-meta b{display:block;margin-top:3px;font-weight:600}
+.rq-desc{white-space:pre-wrap;line-height:1.55;background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:14px 16px;margin:6px 0 18px;color:var(--ink)}
+.rq-hilo{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.rq-c{border:1px solid var(--line2);border-radius:14px;padding:11px 14px;background:rgba(255,255,255,.025)}
+.rq-c.cierre{border-color:rgba(47,212,160,.4);background:rgba(47,212,160,.07)}
+.rq-c.reapertura{border-color:rgba(254,212,5,.4);background:rgba(254,212,5,.06)}
+.rq-c .rq-ch{font-size:12px;color:var(--muted);display:flex;gap:8px;justify-content:space-between;margin-bottom:4px}
+.rq-c .rq-ch b{color:var(--ink2)}
+.rq-c p{margin:0;white-space:pre-wrap;line-height:1.5}
+.rq-act textarea,.fm .fld textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);background:#081428;border-radius:10px;font:inherit;font-size:14.5px;color:var(--ink);min-height:92px;resize:vertical}
+.rq-act{margin-top:10px}
+.rq-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.rq-x{float:right}
+.rq-det .hist2 ul{margin-top:8px}
+@media(max-width:700px){aside#reqdet{padding:22px 16px 56px}.rqrow{flex-wrap:wrap;min-width:0;max-width:100%}.rqrow .rq-main{flex:1 1 100%}.rqrow .rq-t{white-space:normal}.rqrow .rq-p{justify-content:flex-start}.rq-top .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -494,6 +530,7 @@ svg[viewBox="0 0 24 24"]{width:18px;height:18px;fill:none;stroke:currentColor;st
     <button class="nav-b" data-v="contratos">Contratos</button>
     <button class="nav-b" data-v="finanzas">Finanzas</button>
     <button class="nav-b" data-v="proveedores">Proveedores <span class="dot" id="navPv" hidden></span></button>
+    <button class="nav-b" data-v="requerimientos">Requerimientos <span class="dot" id="navRq" hidden></span></button>
     <button class="nav-b" data-v="equipo">Equipo</button>
     <button class="nav-b" data-v="gerencial">Gerencial</button>
     <a class="nav-ext" href="https://chat.mkposeidon.com/app/login" target="_blank" rel="noopener noreferrer" title="Abrir Chatwoot (CRM) en una pestaña nueva">Chatwoot (CRM) <span aria-hidden="true">↗</span></a>
@@ -504,6 +541,7 @@ svg[viewBox="0 0 24 24"]{width:18px;height:18px;fill:none;stroke:currentColor;st
 
 <div id="scrim" hidden></div>
 <aside id="ficha" hidden aria-label="Ficha del cliente"></aside>
+<aside id="reqdet" hidden aria-label="Requerimiento"></aside>
 <div id="tip" role="tooltip"></div>
 
 <script>
@@ -569,7 +607,7 @@ $('#btnRef').addEventListener('click', function(){ cargar().then(function(ok){ i
 var ULTIMA = 0;
 function refrescarSolo(){
   if (!D || document.hidden || !CLAVE) return;
-  var a = document.activeElement; if (!$('#ficha').hidden || (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) return;
+  var a = document.activeElement; if (!$('#ficha').hidden || !$('#reqdet').hidden || (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) return;
   cargar().then(function(ok){ if (ok) pintar(); });
 }
 setInterval(refrescarSolo, 5*60000);
@@ -624,7 +662,7 @@ function pintar(){
   var html = '';
   if (D.modo_prueba) html += '<div class="banner">El sistema está en MODO PRUEBA: los mensajes no llegan a clientes reales.</div>';
   if (DEMO) html += '<div class="banner">Datos de ejemplo para ver el diseño. No son reales.</div>';
-  html += ({inicio:vInicio, clientes:vClientes, contratos:vContratos, finanzas:vFinanzas, proveedores:vProveedores, equipo:vEquipo, gerencial:vGerencial})[VISTA]();
+  html += ({inicio:vInicio, clientes:vClientes, contratos:vContratos, finanzas:vFinanzas, proveedores:vProveedores, requerimientos:vRequerimientos, equipo:vEquipo, gerencial:vGerencial})[VISTA]();
   m.innerHTML = html;
   enlazar();
 }
@@ -1590,6 +1628,233 @@ var FEST = (function(){
 var _pintarFest = pintar;
 pintar = function(){ _pintarFest.apply(this, arguments); FEST.boton(); FEST.aplicar(); FEST.tarjeta(); };
 FEST.aplicar();
+
+
+/* ═════════ REQUERIMIENTOS INTERNOS (CEO ⇄ CIO) ═════════ */
+var REQ = null, REQ_HOY = null, REQ_TAB = 'mios', REQ_CERR = false, REQ_ABIERTO = null;
+var REQ_EQUIPO = ['CEO','CIO'];   // para sumar gente: agrégala aquí y en el nodo "Requerimientos Panel" del flujo
+var REQ_PRIO = { urgente:['Urgente','bad'], normal:['Normal',''], baja:['Puede esperar','mute'] };
+var REQ_EST = { creado:['Nuevo','warn'], en_proceso:['En proceso',''], realizado:['Por confirmar','gold'], confirmado:['Confirmado','ok'] };
+function cargarReq(){
+  return api('req_listar', { quien: rolActual() }).then(function(r){
+    if (r && r.ok === true) { REQ = r.requerimientos || []; REQ_HOY = r.hoy; } else { REQ = null; }
+  });
+}
+function reqFecha(f){ return f ? parseInt(String(f).slice(8,10),10) + ' ' + MES_C[parseInt(String(f).slice(5,7),10)-1] : ''; }
+function reqAbierto(r){ return r.estado === 'creado' || r.estado === 'en_proceso'; }
+function reqVencido(r){ return reqAbierto(r) && r.fecha_limite && REQ_HOY && r.fecha_limite < REQ_HOY; }
+function reqParaMi(){ var yo = rolActual(); return (REQ||[]).filter(function(r){ return r.asignado_a === yo && reqAbierto(r); }); }
+function reqPorConfirmar(){ var yo = rolActual(); return (REQ||[]).filter(function(r){ return r.creado_por === yo && r.estado === 'realizado'; }); }
+function reqOrden(a, b){
+  var pa = { urgente:0, normal:1, baja:2 };
+  if (pa[a.prioridad] !== pa[b.prioridad]) return pa[a.prioridad] - pa[b.prioridad];
+  if (a.fecha_limite && b.fecha_limite && a.fecha_limite !== b.fecha_limite) return a.fecha_limite < b.fecha_limite ? -1 : 1;
+  if (a.fecha_limite && !b.fecha_limite) return -1; if (!a.fecha_limite && b.fecha_limite) return 1;
+  return a.numero - b.numero;
+}
+function filaReq(r){
+  var pr = REQ_PRIO[r.prioridad] || REQ_PRIO.normal, es = REQ_EST[r.estado] || ['',''];
+  var venc = reqVencido(r);
+  var sub = 'De ' + esc(r.creado_por) + ' → ' + esc(r.asignado_a) +
+    (r.fecha_limite ? ' · límite ' + (venc ? '<span class="venc">' + esc(reqFecha(r.fecha_limite)) + ' (vencido)</span>' : esc(reqFecha(r.fecha_limite))) : '') +
+    (r.comentarios ? ' · ' + r.comentarios + ' comentario' + (r.comentarios === 1 ? '' : 's') : '') +
+    (r.veces_reabierto ? ' · reabierto ' + r.veces_reabierto + (r.veces_reabierto === 1 ? ' vez' : ' veces') : '');
+  return '<button type="button" class="rqrow" data-rq="' + esc(r.id) + '"><span class="sev ' + (venc || (r.prioridad === 'urgente' && reqAbierto(r)) ? 'rojo' : '') + '"></span>' +
+    '<span class="rq-main"><div class="rq-t"><em>' + esc(r.codigo) + '</em>' + esc(r.titulo) + '</div><div class="rq-s">' + sub + '</div></span>' +
+    '<span class="rq-p">' + (r.prioridad !== 'normal' ? '<span class="pill ' + pr[1] + '">' + pr[0] + '</span>' : '') + '<span class="pill ' + es[1] + '">' + es[0] + '</span></span></button>';
+}
+function vRequerimientos(){
+  var yo = rolActual();
+  var h = '<h2 class="sec">Requerimientos</h2><p class="sub">Pedidos internos entre CEO y CIO, todo en un solo lugar: quién pide, quién lo hace, en qué estado va y qué se respondió. Quien lo realiza deja un comentario de cierre; quien lo pidió lo confirma o lo reabre.</p>';
+  if (!REQ) return h + '<p class="empty">No se pudo leer la lista de requerimientos. El resto del panel sigue funcionando.</p>';
+  var pend = reqParaMi(), conf = reqPorConfirmar();
+  var venc = REQ.filter(reqVencido).length, urg = pend.filter(function(r){ return r.prioridad === 'urgente'; }).length;
+  var lim = Date.now() - 30*86400000;
+  var cerr = REQ.filter(function(r){ return r.estado === 'confirmado' && r.confirmado_en && new Date(r.confirmado_en).getTime() >= lim; }).length;
+  h += '<div class="kpis">' + kpi('Te toca atender', String(pend.length), urg ? urg + ' urgente' + (urg === 1 ? '' : 's') : 'ninguno urgente', urg ? 'neg' : '') +
+    kpi('Esperan tu confirmación', String(conf.length), 'los que pediste y ya se hicieron', conf.length ? 'neg' : '') +
+    kpi('Vencidos', String(venc), venc ? 'pasaron su fecha límite' : 'ninguno vencido', venc ? 'neg' : '') +
+    kpi('Cerrados en 30 días', String(cerr), 'confirmados') + '</div>';
+  var mios = REQ.filter(function(r){ return r.asignado_a === yo; }), pedi = REQ.filter(function(r){ return r.creado_por === yo; });
+  var lista = REQ_TAB === 'mios' ? mios : REQ_TAB === 'pedi' ? pedi : REQ;
+  var tab = function(k, t, n){ return '<button type="button" class="chip" data-rqtab="' + k + '" aria-pressed="' + (REQ_TAB === k) + '">' + t + '<b>' + n + '</b></button>'; };
+  h += '<div class="rq-top"><div class="rq-tabs">' + tab('mios', 'Para mí', mios.filter(reqAbierto).length) + tab('pedi', 'Que pedí', pedi.filter(function(r){ return r.estado !== 'confirmado'; }).length) + tab('todos', 'Todos', REQ.filter(function(r){ return r.estado !== 'confirmado'; }).length) + '</div>' +
+    '<button type="button" class="btn" id="rqNuevo">+ Nuevo requerimiento</button></div>';
+  var porAtender = lista.filter(reqAbierto).sort(reqOrden);
+  var porConf = lista.filter(function(r){ return r.estado === 'realizado'; }).sort(reqOrden);
+  var cerrados = lista.filter(function(r){ return r.estado === 'confirmado'; }).sort(function(a, b){ return b.numero - a.numero; });
+  var sec = function(t, arr, vacio){ return '<div class="rq-sec">' + t + '<i>' + arr.length + '</i></div>' + (arr.length ? '<div class="rows">' + arr.map(filaReq).join('') + '</div>' : '<p class="empty" style="padding:10px 0">' + vacio + '</p>'); };
+  h += sec(REQ_TAB === 'pedi' ? 'En curso' : 'Por atender', porAtender, REQ_TAB === 'mios' ? 'No tienes requerimientos pendientes. 🎉' : 'Nada en curso.');
+  h += sec('Esperando confirmación', porConf, 'Nada esperando confirmación.');
+  var ver = REQ_CERR ? cerrados : cerrados.slice(0, 5);
+  h += '<div class="rq-sec">Confirmados<i>' + cerrados.length + '</i></div>' + (ver.length ? '<div class="rows">' + ver.map(filaReq).join('') + '</div>' : '<p class="empty" style="padding:10px 0">Todavía no hay requerimientos cerrados.</p>');
+  if (cerrados.length > 5) h += '<p style="margin-top:10px"><button type="button" class="btn ghost sm" id="rqCerr">' + (REQ_CERR ? 'Ver menos' : 'Ver los ' + cerrados.length + ' confirmados') + '</button></p>';
+  return h;
+}
+
+/* ── ventana lateral ── */
+function reqPanel(){ return $('#reqdet'); }
+function cerrarReq(){ var p = reqPanel(); if (p) p.hidden = true; if ($('#ficha').hidden) $('#scrim').hidden = true; REQ_ABIERTO = null; }
+function reqMostrar(html){ var p = reqPanel(); p.innerHTML = html; p.hidden = false; $('#scrim').hidden = false; }
+function reqMsg(t, ok){ var m = $('#rqMsg'); if (m) { m.className = 'msg' + (ok ? ' ok' : ''); m.textContent = t || ''; } }
+function abrirReq(id, aviso){
+  REQ_ABIERTO = id;
+  if (!reqPanel().hidden && reqPanel().dataset.id === id) { /* refresco en sitio */ } else { reqMostrar('<div class="vacio"><b>Cargando requerimiento…</b></div>'); }
+  reqPanel().dataset.id = id;
+  return api('req_ver', { id: id, quien: rolActual() }).then(function(r){
+    if (REQ_ABIERTO !== id) return;
+    if (!r || r.ok !== true) { reqMostrar('<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><p class="empty">' + esc(limpio((r && r.mensaje) || 'No se pudo abrir el requerimiento.')) + '</p>'); enlazarReqDet(null); return; }
+    pintarReqDet(r, aviso);
+  });
+}
+function pintarReqDet(d, aviso){
+  var r = d.requerimiento, yo = rolActual();
+  var pr = REQ_PRIO[r.prioridad] || REQ_PRIO.normal, es = REQ_EST[r.estado] || ['',''];
+  var soyDestino = r.asignado_a === yo, soyOrigen = r.creado_por === yo;
+  var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">' + esc(r.codigo) + '</div><h3>' + esc(r.titulo) + '</h3>' +
+    '<div><span class="pill ' + es[1] + '">' + es[0] + '</span> <span class="pill ' + pr[1] + '">' + pr[0] + '</span>' + (reqVencido(r) ? ' <span class="pill bad">Vencido</span>' : '') + '</div>';
+  h += '<div class="rq-meta"><div><span>Lo pidió</span><b>' + esc(r.creado_por) + '</b></div><div><span>Lo atiende</span><b>' + esc(r.asignado_a) + '</b></div>' +
+    '<div><span>Creado</span><b>' + esc(cuando(r.created_at)) + '</b></div>' +
+    (r.fecha_limite ? '<div><span>Fecha límite</span><b>' + esc(reqFecha(r.fecha_limite)) + '</b></div>' : '') +
+    (r.caso_codigo ? '<div><span>Cliente</span><b>' + esc(r.caso_codigo) + '</b></div>' : '') +
+    (r.realizado_en ? '<div><span>Realizado</span><b>' + esc(cuando(r.realizado_en)) + '</b></div>' : '') +
+    (r.confirmado_en ? '<div><span>Confirmado</span><b>' + esc(cuando(r.confirmado_en)) + '</b></div>' : '') + '</div>';
+  h += '<div class="rq-desc">' + esc(r.descripcion) + '</div>';
+  h += '<div class="rq-sec">Conversación<i>' + d.comentarios.length + '</i></div><div class="rq-hilo">' + (d.comentarios.length ? d.comentarios.map(function(c){
+    var et = c.tipo === 'cierre' ? 'Cierre' : c.tipo === 'reapertura' ? 'Reabierto' : '';
+    return '<div class="rq-c ' + esc(c.tipo) + '"><div class="rq-ch"><span><b>' + esc(c.autor) + '</b>' + (et ? ' · ' + et : '') + '</span><span>' + esc(cuando(c.created_at)) + '</span></div><p>' + esc(c.texto) + '</p></div>';
+  }).join('') : '<p class="empty" style="padding:6px 0">Aún no hay comentarios.</p>') + '</div>';
+  var acc = [];
+  if (soyDestino && r.estado === 'creado') acc.push(['rqTomar', 'Tomarlo (en proceso)', 'ghost']);
+  if (soyDestino && reqAbierto(r)) acc.push(['rqRealizar', 'Marcar como realizado', '']);
+  if (soyOrigen && r.estado === 'realizado') acc.push(['rqConfirmar', 'Confirmar que está bien', '']);
+  if (soyOrigen && (r.estado === 'realizado' || r.estado === 'confirmado')) acc.push(['rqReabrir', 'Reabrir', 'ghost']);
+  if (soyOrigen || soyDestino) {
+    var pista = (soyDestino && reqAbierto(r)) ? 'Comentario (obligatorio para marcarlo como realizado: cuéntale qué hiciste)' : (soyOrigen && r.estado === 'realizado') ? 'Comentario (opcional al confirmar; obligatorio para reabrir)' : (soyOrigen && r.estado === 'confirmado') ? 'Comentario (obligatorio para reabrir)' : 'Escribe un comentario';
+    h += '<div class="rq-act"><label class="fld" style="display:block;font-size:12.5px;color:var(--muted)">' + pista + '<textarea id="rqTxt" maxlength="4000" placeholder="Escribe aquí…"></textarea></label><div class="rq-btns">' +
+      acc.map(function(a){ return '<button type="button" class="btn ' + a[2] + '" data-rqacc="' + a[0] + '">' + a[1] + '</button>'; }).join('') +
+      '<button type="button" class="btn ghost" data-rqacc="rqComentar">Solo comentar</button><span class="msg' + (aviso ? ' ok' : '') + '" id="rqMsg" role="status">' + esc(aviso || '') + '</span></div></div>';
+  } else h += '<p class="msg" id="rqMsg" role="status"></p>';
+  if (d.historial.length) h += '<div class="hist2"><h4>Historial</h4><ul>' + d.historial.map(function(x){ return '<li><b>' + esc(x.accion) + '</b>' + (x.detalle ? ' — ' + esc(x.detalle) : '') + '<span>' + esc(x.quien || '') + ' · ' + esc(cuando(x.created_at)) + '</span></li>'; }).join('') + '</ul></div>';
+  h += '</div>';
+  reqMostrar(h); reqPanel().dataset.id = r.id;
+  enlazarReqDet(r);
+}
+function reqEjecutar(accion, extra, ok, btn){
+  var txt = ($('#rqTxt') || {}).value || '';
+  var datos = Object.assign({ id: REQ_ABIERTO, quien: rolActual() }, extra(txt));
+  if (datos.__error) { reqMsg(datos.__error); return; }
+  $$('[data-rqacc]').forEach(function(b){ b.disabled = true; }); reqMsg('Guardando…', true);
+  api(accion, datos).then(function(r){
+    if (r && r.ok === true) { cargarReq().then(function(){ pintar(); abrirReq(REQ_ABIERTO, ok); }); }
+    else { $$('[data-rqacc]').forEach(function(b){ b.disabled = false; }); reqMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); }
+  });
+}
+function enlazarReqDet(r){
+  var c = $('#rqCerrar'); if (c) c.addEventListener('click', cerrarReq);
+  if (!r) return;
+  var A = {
+    rqTomar: function(){ reqEjecutar('req_tomar', function(){ return {}; }, 'Listo: quedó en proceso.'); },
+    rqRealizar: function(){ reqEjecutar('req_realizar', function(t){ return t.trim().length < 3 ? { __error: 'Deja un comentario de cierre para que sepan qué se hizo.' } : { comentario: t }; }, 'Marcado como realizado. Ya le aparece a quien lo pidió.'); },
+    rqConfirmar: function(){ reqEjecutar('req_confirmar', function(t){ return { comentario: t }; }, 'Confirmado. Requerimiento cerrado.'); },
+    rqReabrir: function(){ reqEjecutar('req_reabrir', function(t){ return t.trim().length < 3 ? { __error: 'Cuéntame qué falta para poder reabrirlo.' } : { comentario: t }; }, 'Reabierto: vuelve a estar en proceso.'); },
+    rqComentar: function(){ reqEjecutar('req_comentar', function(t){ return t.trim() ? { texto: t } : { __error: 'Escribe el comentario.' }; }, 'Comentario enviado.'); }
+  };
+  $$('[data-rqacc]').forEach(function(b){ b.addEventListener('click', function(){ A[b.dataset.rqacc](); }); });
+}
+
+/* ── formulario de nuevo requerimiento ── */
+function abrirReqNuevo(){
+  var yo = rolActual(), otros = REQ_EQUIPO.filter(function(x){ return x !== yo; });
+  var casos = (D && D.casos ? D.casos : []).slice().sort(function(a, b){ return String(a._nombre).localeCompare(String(b._nombre)); });
+  var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">NUEVO REQUERIMIENTO</div><h3>¿Qué necesitas?</h3>' +
+    '<form class="fm" id="rqForm" autocomplete="off" style="margin-top:14px">' +
+    '<label class="fld" style="grid-column:1/-1">Título<input name="titulo" required minlength="3" maxlength="140" placeholder="Ej. Ajustar el reporte de ingresos"></label>' +
+    '<label class="fld" style="grid-column:1/-1">Qué se necesita<textarea name="descripcion" required maxlength="4000" placeholder="Explica con detalle lo que necesitas, para qué y cómo debería quedar."></textarea></label>' +
+    '<label class="fld">Para<select name="asignado_a">' + otros.map(function(x){ return '<option value="' + x + '">' + x + '</option>'; }).join('') + '</select></label>' +
+    '<label class="fld">Prioridad<select name="prioridad"><option value="normal">Normal</option><option value="urgente">Urgente</option><option value="baja">Puede esperar</option></select></label>' +
+    '<label class="fld">Fecha límite (opcional)<input name="fecha_limite" type="date" min="' + esc(REQ_HOY || '') + '"></label>' +
+    '<label class="fld">Cliente relacionado (opcional)<select name="caso_codigo"><option value="">— Ninguno —</option>' + casos.map(function(c){ return '<option value="' + esc(c.codigo) + '">' + esc(c._nombre) + ' (' + esc(c.codigo) + ')</option>'; }).join('') + '</select></label>' +
+    '<div class="fgo"><button class="btn" type="submit">Crear requerimiento</button><span class="msg" id="rqMsg" role="status"></span></div></form></div>';
+  REQ_ABIERTO = null; reqMostrar(h); reqPanel().dataset.id = '';
+  $('#rqCerrar').addEventListener('click', cerrarReq);
+  var f = $('#rqForm'); f.elements.titulo.focus();
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var d = { quien: rolActual() }; ['titulo','descripcion','asignado_a','prioridad','fecha_limite','caso_codigo'].forEach(function(k){ d[k] = f.elements[k].value; });
+    var btn = f.querySelector('button[type=submit]'); btn.disabled = true; reqMsg('Creando…', true);
+    api('req_crear', d).then(function(r){
+      if (r && r.ok === true) { REQ_TAB = 'pedi'; cargarReq().then(function(){ pintar(); abrirReq(r.requerimiento.id, 'Creado: ' + r.requerimiento.codigo + '. Ya le aparece en su bandeja.'); }); }
+      else { btn.disabled = false; reqMsg(limpio((r && r.mensaje) || 'No se pudo crear.')); }
+    });
+  });
+}
+
+/* ── enlaces con el resto del panel ── */
+var _enlazarReq0 = enlazar;
+enlazar = function(){
+  _enlazarReq0();
+  $$('[data-rq]').forEach(function(el){ el.addEventListener('click', function(){ abrirReq(el.dataset.rq); }); });
+  $$('[data-rqtab]').forEach(function(el){ el.addEventListener('click', function(){ REQ_TAB = el.dataset.rqtab; pintar(); }); });
+  var n = $('#rqNuevo'); if (n) n.addEventListener('click', abrirReqNuevo);
+  var c = $('#rqCerr'); if (c) c.addEventListener('click', function(){ REQ_CERR = !REQ_CERR; pintar(); });
+};
+var _pintarReq0 = pintar;
+pintar = function(){
+  _pintarReq0.apply(this, arguments);
+  var b = $('#navRq'); if (b) { var n = REQ ? reqParaMi().length + reqPorConfirmar().length : 0; b.hidden = !n; b.textContent = n; }
+};
+var _cargarReq0 = cargar;
+cargar = function(){ return _cargarReq0().then(function(ok){ return ok ? cargarReq().then(function(){ return true; }) : ok; }); };
+var _vInicioReq0 = vInicio;
+vInicio = function(){
+  var h = _vInicioReq0();
+  if (!REQ) return h;
+  var a = reqParaMi().sort(reqOrden), c = reqPorConfirmar();
+  if (!a.length && !c.length) return h;
+  var fila = function(r, txt){ return '<button type="button" class="row" data-rq="' + esc(r.id) + '"><span class="sev ' + (reqVencido(r) || r.prioridad === 'urgente' ? 'rojo' : '') + '"></span><span class="what"><span class="who">' + esc(r.codigo) + ' · ' + esc(r.titulo) + '</span> — ' + txt + '</span></button>'; };
+  var filas = a.slice(0, 4).map(function(r){ return fila(r, 'te lo pidió ' + esc(r.creado_por) + (r.fecha_limite ? ', límite ' + esc(reqFecha(r.fecha_limite)) : '') + (r.prioridad === 'urgente' ? ' (urgente)' : '')); }).join('') +
+    c.slice(0, 4).map(function(r){ return fila(r, esc(r.asignado_a) + ' ya lo realizó: falta tu confirmación'); }).join('');
+  var bloque = '<div class="block"><h3>Requerimientos internos <button type="button" class="btn ghost sm" data-ir="requerimientos" style="margin-left:10px">Ver todos</button></h3><div class="rows">' + filas + '</div></div>';
+  var i = h.indexOf('<div class="block two">');
+  return i < 0 ? h + bloque : h.slice(0, i) + bloque + h.slice(i);
+};
+$('#scrim').addEventListener('click', cerrarReq);
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') cerrarReq(); });
+
+/* ── modo ejemplo (#demo) ── */
+var DEMO_REQ = null;
+var _demoReq0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (!/^req_/.test(accion)) return _demoReq0(accion, extra);
+  var x = extra || {}, hoyI = ecuNow().toISOString().slice(0,10), ahora = new Date().toISOString();
+  var ago = function(d){ return new Date(Date.now() - d*86400000).toISOString(); };
+  var fut = function(d){ return new Date(Date.now() - 5*3600000 + d*86400000).toISOString().slice(0,10); };
+  if (!DEMO_REQ) DEMO_REQ = { n: 3, lista: [
+    { id:'r1', numero:1, codigo:'REQ-001', titulo:'Agregar el reporte de gastos por proveedor', descripcion:'Quiero ver cuánto gastamos al mes en cada proveedor, con un gráfico simple.', prioridad:'normal', estado:'confirmado', creado_por:'CEO', asignado_a:'CIO', caso_codigo:null, fecha_limite:null, nota_cierre:'Listo en Finanzas.', veces_reabierto:0, created_at:ago(9), realizado_en:ago(7), confirmado_en:ago(6), comentarios:[{ id:'c1', autor:'CIO', tipo:'cierre', texto:'Listo en la pestaña Finanzas, sección Proveedores.', created_at:ago(7) }], historial:[] },
+    { id:'r2', numero:2, codigo:'REQ-002', titulo:'Revisar el contrato de MC antes de enviarlo', descripcion:'Necesito que verifiques los datos del cliente y las fechas antes de mandarlo a firma.', prioridad:'urgente', estado:'en_proceso', creado_por:'CEO', asignado_a:'CIO', caso_codigo:null, fecha_limite:fut(1), nota_cierre:null, veces_reabierto:0, created_at:ago(2), comentarios:[{ id:'c2', autor:'CEO', tipo:'comentario', texto:'Es para el lunes sin falta.', created_at:ago(1) }], historial:[] },
+    { id:'r3', numero:3, codigo:'REQ-003', titulo:'Aprobar el presupuesto de la campaña de diciembre', descripcion:'Te paso el monto sugerido; necesito tu visto bueno para comprometerlo.', prioridad:'normal', estado:'realizado', creado_por:'CIO', asignado_a:'CEO', caso_codigo:null, fecha_limite:null, nota_cierre:'Aprobado hasta $150.', veces_reabierto:0, created_at:ago(3), realizado_en:ago(1), comentarios:[{ id:'c3', autor:'CEO', tipo:'cierre', texto:'Aprobado hasta $150.', created_at:ago(1) }], historial:[] }
+  ] };
+  var pad = function(n){ return 'REQ-' + String(n).padStart(3, '0'); };
+  var yo = x.quien, g = function(id){ return DEMO_REQ.lista.filter(function(q){ return q.id === id; })[0]; };
+  var pub = function(q){ var o = Object.assign({}, q); o.comentarios = q.comentarios.length; return o; };
+  var evento = function(q, a, d){ q.historial = q.historial || []; q.historial.push({ accion:a, quien:yo, detalle:d || null, created_at:ahora }); };
+  if (accion === 'req_listar') return { ok:true, hoy:hoyI, equipo:['CEO','CIO'], requerimientos:DEMO_REQ.lista.slice().sort(function(a, b){ return b.numero - a.numero; }).map(pub) };
+  if (accion === 'req_crear') {
+    if (!x.titulo || x.titulo.trim().length < 3) return { ok:false, mensaje:'Escribe un título para el requerimiento (mínimo 3 letras).' };
+    var q = { id:'r' + (++DEMO_REQ.n), numero:DEMO_REQ.n, codigo:pad(DEMO_REQ.n), titulo:x.titulo, descripcion:x.descripcion || '', prioridad:x.prioridad || 'normal', estado:'creado', creado_por:yo, asignado_a:x.asignado_a, caso_codigo:x.caso_codigo || null, fecha_limite:x.fecha_limite || null, nota_cierre:null, veces_reabierto:0, created_at:ahora, comentarios:[], historial:[] };
+    evento(q, 'creado', 'Para ' + q.asignado_a); DEMO_REQ.lista.push(q); return { ok:true, requerimiento:pub(q) };
+  }
+  var q2 = g(x.id); if (!q2) return { ok:false, mensaje:'No encuentro ese requerimiento.' };
+  if (accion === 'req_ver') return { ok:true, requerimiento:pub(q2), comentarios:q2.comentarios, historial:q2.historial || [] };
+  var nota = (x.comentario || '').trim();
+  if (accion === 'req_tomar') { q2.estado = 'en_proceso'; evento(q2, 'tomado'); return { ok:true }; }
+  if (accion === 'req_realizar') { if (nota.length < 3) return { ok:false, mensaje:'Deja un comentario de cierre para que quien lo pidió sepa qué se hizo.' }; q2.estado = 'realizado'; q2.realizado_en = ahora; q2.comentarios.push({ id:'c' + Date.now(), autor:yo, tipo:'cierre', texto:nota, created_at:ahora }); evento(q2, 'realizado'); return { ok:true }; }
+  if (accion === 'req_confirmar') { q2.estado = 'confirmado'; q2.confirmado_en = ahora; if (nota) q2.comentarios.push({ id:'c' + Date.now(), autor:yo, tipo:'comentario', texto:nota, created_at:ahora }); evento(q2, 'confirmado'); return { ok:true }; }
+  if (accion === 'req_reabrir') { if (nota.length < 3) return { ok:false, mensaje:'Cuéntame qué falta para poder reabrirlo.' }; q2.estado = 'en_proceso'; q2.veces_reabierto++; q2.comentarios.push({ id:'c' + Date.now(), autor:yo, tipo:'reapertura', texto:nota, created_at:ahora }); evento(q2, 'reabierto'); return { ok:true }; }
+  if (accion === 'req_comentar') { q2.comentarios.push({ id:'c' + Date.now(), autor:yo, tipo:'comentario', texto:x.texto, created_at:ahora }); return { ok:true }; }
+  return { ok:false, mensaje:'Acción desconocida.' };
+};
 
 })();
 </script>
