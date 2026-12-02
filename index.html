@@ -552,6 +552,8 @@ button.nav-tg{cursor:pointer}button.nav-tg:hover{color:var(--ink)}
 .pc-s{font-size:12.5px;color:var(--ink2);line-height:1.4}.pc-b{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}.pc-b .late{color:var(--rust);font-weight:700}.pc-b b{color:var(--ink)}
 .pc-w{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:8px;background:rgba(0,158,231,.16);color:#7fd0ff;align-self:flex-start}
 @media(max-width:1180px){.pipe{grid-template-columns:repeat(5,240px);overflow-x:auto;padding-bottom:6px}}
+tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10);outline:none}
+#conFq,#conFmes{background:var(--card2,#0d1d38);color:inherit;border:1px solid var(--line,#24406a);border-radius:8px;padding:7px 10px;font:inherit}
 </style>
 </head>
 <body>
@@ -2341,6 +2343,315 @@ demoRespuesta = function(accion, extra){
     if (x.estado === 'en_proceso') { if (s.estado === 'resuelta' && nota.length < 3) return { ok:false, mensaje:'Cuéntame qué falta para poder reabrirla.' }; s.historial.push({ accion:s.estado === 'resuelta' ? 'reabierta' : 'tomada', quien:yo, detalle:nota || null, created_at:ahora }); s.estado = 'en_proceso'; s.resuelta_en = null; return { ok:true, solicitud:pub(s) }; }
   }
   return { ok:false, mensaje:'Acción desconocida.' };
+};
+
+
+/* ═══════════════ CONTABILIDAD (04): libro, soportes, auditoría y cierre de mes ═══════════════ */
+var CON = null, CON_CARGANDO = false, CON_AUD = null, CON_RES = null, CON_ABIERTO = null;
+var CON_F = { tipo:'todos', mes:'', q:'', sin:false, pend:false, lim:60 };
+var CON_PAG = { empresa:'La empresa', CEO:'Mario (se le debe reembolsar)', CIO:'Alejandro (se le debe reembolsar)' };
+var CON_SOP = { factura_proveedor:'Factura del proveedor', comprobante_pago:'Comprobante de pago', factura_emitida:'Factura emitida a cliente', xml_factura:'XML de la factura', retencion:'Retención', contrato:'Contrato', otro:'Otro documento' };
+var CON_AUDT = [
+  ['gastos_sin_soporte','Gastos sin soporte','Un gasto sin factura o comprobante no se puede defender ante el SRI ni ante un socio. Sube el documento.','bad'],
+  ['ingresos_sin_factura','Ingresos sin factura','Cobraste pero no hay factura emitida ligada. Sube la factura o su XML.','bad'],
+  ['gastos_sin_proveedor','Gastos sin proveedor','Falta saber a quién se le pagó.','warn'],
+  ['ingresos_sin_cliente','Ingresos sin cliente','Falta ligar el ingreso al código del cliente (CLI-xxx).','warn'],
+  ['sin_desglose_iva','Sin desglose de IVA','Falta subtotal e IVA. Se necesita para la declaración. Llénalo desde cada movimiento.','warn'],
+  ['categoria_sin_unificar','Categorías con otro nombre','Hay nombres distintos para lo mismo. Se pueden unificar con un clic.','mute'],
+  ['metodo_sin_unificar','Métodos de pago con otro nombre','Se pueden unificar con un clic.','mute'],
+  ['proformas_como_ingreso','Proformas guardadas como ingreso pendiente','Una proforma NO es dinero cobrado. Revisa cuáles son pruebas o ya no aplican y anúlalas.','warn'],
+  ['posibles_duplicados','Posibles duplicados','Mismo tipo, monto, fecha y contraparte.','warn'],
+  ['soportes_repetidos','Mismo archivo en varios movimientos','Verifica que no se haya subido el documento equivocado.','warn']
+];
+function conFecha(f){ f = String(f||''); return f.length >= 10 ? f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4) : '—'; }
+function conMsg(t, ok){ var m = $('#conMsg'); if (m) { m.className = 'msg' + (ok ? ' ok' : ''); m.textContent = t || ''; } }
+function conCargar(){
+  if (CON_CARGANDO) return Promise.resolve();
+  CON_CARGANDO = true;
+  return api('con_listar', { quien: rolActual() }).then(function(r){
+    CON_CARGANDO = false;
+    CON = (r && r.ok === true) ? r : { error: limpio((r && r.mensaje) || 'No se pudo leer Contabilidad.'), movimientos: [], cierres: [], catalogos: { gasto:[], ingreso:[], metodos:[], pagado_por:[], tipos_soporte:[] } };
+  });
+}
+function conRefrescar(extra){
+  CON_AUD = null; CON_RES = null;
+  return Promise.all([conCargar(), conAud(true), conRes(true)]).then(function(){ pintar(); if (extra) extra(); });
+}
+function conAud(f){ if (CON_AUD && !f) return Promise.resolve(); return api('con_auditoria', { quien: rolActual() }).then(function(r){ CON_AUD = (r && r.ok === true) ? r : { error: (r && r.mensaje) || 'No se pudo leer la auditoría.' }; }); }
+function conRes(f){ if (CON_RES && !f) return Promise.resolve(); return api('con_resumen', { quien: rolActual() }).then(function(r){ CON_RES = (r && r.ok === true) ? r : { error: (r && r.mensaje) || 'No se pudo leer el resumen.' }; }); }
+function conPendiente(t){ return t.estado === 'pendiente'; }
+function conCerrado(f){ return !!(CON && CON.cierres || []).filter(function(c){ return c.mes === String(f).slice(0,7); }).length; }
+function conEstadoPill(t){
+  if (t.estado === 'anulado') return '<span class="pill mute">anulado</span>';
+  if (t.estado === 'pendiente') return '<span class="pill warn">pendiente</span>';
+  return '';
+}
+function conSoportePill(t){
+  if (t.estado !== 'confirmado') return '';
+  if (t.tipo === 'gasto') return t.soportes ? '<span class="pill ok">' + t.soportes + ' soporte' + (t.soportes === 1 ? '' : 's') + '</span>' : '<span class="pill bad">sin soporte</span>';
+  return t.con_factura ? '<span class="pill ok">con factura</span>' : '<span class="pill bad">sin factura</span>';
+}
+function vContaCargando(msg){ return '<p class="empty">' + esc(msg || 'Cargando Contabilidad…') + '</p>'; }
+function conGuardia(){
+  if (CON === null) { conCargar().then(function(){ pintar(); }); return vContaCargando(); }
+  if (CON.error) return '<p class="empty">' + esc(CON.error) + ' <button type="button" class="btn ghost sm" id="conReint">Reintentar</button></p>';
+  return null;
+}
+
+/* ── Movimientos ── */
+function vMovimientos(){
+  var g = conGuardia(); if (g) return g;
+  var mov = CON.movimientos || [], conf = mov.filter(function(t){ return t.estado === 'confirmado'; });
+  var mes = CON.mes_actual, delMes = conf.filter(function(t){ return String(t.fecha).slice(0,7) === mes; });
+  var ing = delMes.filter(function(t){ return t.tipo === 'ingreso'; }).reduce(function(a,t){ return a + t.monto; }, 0);
+  var gas = delMes.filter(function(t){ return t.tipo === 'gasto'; }).reduce(function(a,t){ return a + t.monto; }, 0);
+  var sin = conf.filter(function(t){ return t.tipo === 'gasto' && !t.soportes; }).length;
+  var pend = mov.filter(conPendiente).length;
+  var h = '<div class="kpis">' + kpi('Ingresos cobrados', usd(ing, true), 'en ' + mesTxt(mes)) + kpi('Egresos pagados', usd(gas, true), 'en ' + mesTxt(mes)) + kpi('Resultado', usd(ing - gas, true), ing - gas >= 0 ? 'a favor' : 'en contra', ing - gas >= 0 ? 'pos' : 'neg') + kpi('Gastos sin soporte', String(sin), sin ? 'falta el documento' : 'todo respaldado', sin ? 'neg' : 'pos') + '</div>';
+  h += '<div class="block"><h3>Libro de movimientos <button type="button" class="btn sm" id="conNuevo" style="margin-left:10px">+ Registrar movimiento</button></h3>';
+  var meses = {}; mov.forEach(function(t){ meses[String(t.fecha).slice(0,7)] = 1; });
+  h += '<div class="fchips">' + [['todos','Todos'],['ingreso','Ingresos'],['gasto','Egresos']].map(function(p){ return '<button class="chip" data-cftipo="' + p[0] + '" aria-pressed="' + (CON_F.tipo === p[0]) + '">' + p[1] + '</button>'; }).join('') +
+    '<button class="chip" id="conFsin" aria-pressed="' + CON_F.sin + '">Solo sin soporte</button><button class="chip" id="conFpend" aria-pressed="' + CON_F.pend + '">Pendientes (' + pend + ')</button>' +
+    '<select id="conFmes" aria-label="Mes" style="max-width:150px"><option value="">Todos los meses</option>' + Object.keys(meses).sort().reverse().map(function(k){ return '<option value="' + k + '"' + (CON_F.mes === k ? ' selected' : '') + '>' + mesTxt(k) + '</option>'; }).join('') + '</select>' +
+    '<input id="conFq" type="search" placeholder="Buscar proveedor, cliente o detalle" value="' + esc(CON_F.q) + '" style="min-width:200px"></div>';
+  var q = CON_F.q.trim().toLowerCase();
+  var lista = mov.filter(function(t){
+    if (CON_F.pend ? !conPendiente(t) : conPendiente(t)) return false;
+    if (CON_F.tipo !== 'todos' && t.tipo !== CON_F.tipo) return false;
+    if (CON_F.mes && String(t.fecha).slice(0,7) !== CON_F.mes) return false;
+    if (CON_F.sin && !(t.estado === 'confirmado' && (t.tipo === 'gasto' ? !t.soportes : !t.con_factura))) return false;
+    if (q && (String(t.descripcion||'') + ' ' + String(t.proveedor||'') + ' ' + String(t.cliente||'') + ' ' + String(t.caso_codigo||'') + ' ' + String(t.numero_factura||'')).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  h += lista.length ? '<table><thead><tr><th>Fecha</th><th>Detalle</th><th class="hide-s">Categoría</th><th>Respaldo</th><th class="r">Monto</th></tr></thead><tbody>' + lista.slice(0, CON_F.lim).map(function(t){
+    var esI = t.tipo === 'ingreso';
+    return '<tr class="clic" data-contx="' + t.id + '" tabindex="0"><td class="num">' + conFecha(t.fecha) + '</td><td>' + esc(t.descripcion || '—') + ' ' + conEstadoPill(t) + '<br><span class="tag">' + esc(t.proveedor || t.cliente || 'Sin contraparte') + (t.caso_codigo ? ' · ' + esc(t.caso_codigo) : '') + (t.pagado_por && t.pagado_por !== 'empresa' ? ' · pagó ' + esc(t.pagado_por === 'CEO' ? 'Mario' : 'Alejandro') : '') + '</span></td><td class="hide-s">' + esc(t.categoria || '—') + '</td><td>' + conSoportePill(t) + '</td><td class="r num ' + (esI ? 'pos' : 'neg') + '">' + (esI ? '+' : '−') + usd(t.monto, true) + '</td></tr>';
+  }).join('') + '</tbody></table>' + (lista.length > CON_F.lim ? '<p style="margin-top:10px"><button type="button" class="btn ghost" id="conMas">Ver más (' + (lista.length - CON_F.lim) + ' restantes)</button></p>' : '') : '<p class="empty">No hay movimientos con ese filtro. Prueba quitar alguno o registra el primero con el botón de arriba.</p>';
+  h += '<p class="sub" style="margin-top:12px">Aquí solo entra dinero ya cobrado o ya pagado. Las proformas y links de pago sin pagar son "pendientes": no cuentan como ingreso.</p></div>';
+  return h;
+}
+
+/* ── detalle de un movimiento ── */
+function conAbrir(id, aviso){
+  CON_ABIERTO = id; REQ_ABIERTO = null; SOL_ABIERTO = null;
+  reqMostrar('<div class="vacio"><b>Cargando movimiento…</b></div>'); reqPanel().dataset.id = 'con' + id;
+  return api('con_ver', { id: id, quien: rolActual() }).then(function(r){
+    if (CON_ABIERTO !== id) return;
+    if (!r || r.ok !== true) { reqMostrar('<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><p class="empty">' + esc(limpio((r && r.mensaje) || 'No se pudo abrir el movimiento.')) + '</p>'); $('#rqCerrar').addEventListener('click', cerrarReq); return; }
+    conDibujar(r, aviso);
+  });
+}
+function conDibujar(r, aviso){
+  var t = r.movimiento, esI = t.tipo === 'ingreso', anul = t.estado === 'anulado', cerr = t.estado === 'confirmado' && conCerrado(t.fecha);
+  var fila = function(a, b){ return b == null || b === '' ? '' : '<tr><th style="text-align:left;width:40%">' + a + '</th><td>' + esc(b) + '</td></tr>'; };
+  var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">MOVIMIENTO N.º ' + t.id + ' · ' + (esI ? 'INGRESO' : 'EGRESO') + '</div><h3>' + esc(t.descripcion || '—') + '</h3>' +
+    '<p style="font-size:26px;margin:6px 0" class="num ' + (esI ? 'pos' : 'neg') + '">' + (esI ? '+' : '−') + usd(t.monto, true) + ' ' + conEstadoPill(t) + '</p>' +
+    (aviso ? '<p class="msg ok" role="status">' + esc(aviso) + '</p>' : '') + (cerr ? '<p class="sub">🔒 El mes está cerrado: no se puede editar ni anular.</p>' : '') +
+    (anul ? '<p class="sub"><b>Anulado</b> por ' + esc(t.anulado_por || '') + ': ' + esc(t.motivo_anulacion || '') + '</p>' : '') +
+    '<table><tbody>' + fila('Fecha', conFecha(t.fecha)) + fila('Categoría', t.categoria) + fila(esI ? 'Cliente' : 'Proveedor', esI ? t.cliente : t.proveedor) + fila('Código de cliente', t.caso_codigo) + fila('Método de pago', t.metodo_pago) + (esI ? '' : fila('Pagó', CON_PAG[t.pagado_por] || t.pagado_por)) + fila('N.º de factura', t.numero_factura || t.factura_numero) +
+    (t.subtotal != null ? fila('Subtotal', usd(t.subtotal, true)) + fila('IVA', usd(t.iva, true)) : '<tr><th style="text-align:left">IVA</th><td><span class="pill warn">sin desglose</span></td></tr>') + fila('Proforma', t.proforma_numero) + fila('Registrado por', t.registrado_por) + '</tbody></table>';
+  h += '<h4 style="margin:18px 0 6px">Soportes (' + r.soportes.length + ')</h4>';
+  h += r.soportes.length ? '<div class="rows">' + r.soportes.map(function(s){ return '<div class="row"><span class="what"><span class="who">' + esc(CON_SOP[s.tipo] || s.tipo) + '</span> — ' + esc(s.nombre) + (s.tamano ? ' · ' + Math.max(1, Math.round(s.tamano / 1024)) + ' KB' : '') + '<br><span class="tag">Subido por ' + esc(s.subido_por || s.origen || '') + ' · ' + esc(cuando(s.created_at)) + '</span></span><button type="button" class="btn ghost sm" data-consop="' + esc(s.id) + '"' + (s.externo ? ' data-ext="' + esc(s.url_externa || '') + '"' : '') + '>Ver</button></div>'; }).join('') + '</div>' : '<p class="empty" style="padding:6px 0">' + (esI ? 'Aún no hay factura ni comprobante de este cobro.' : 'Aún no hay factura ni comprobante de este gasto.') + '</p>';
+  if (!anul) h += '<form class="fm" id="conSopForm" style="margin-top:10px"><label class="fld">Tipo de documento<select name="tipo_soporte" required>' + CON.catalogos.tipos_soporte.map(function(k){ return '<option value="' + k + '"' + ((esI ? 'factura_emitida' : 'factura_proveedor') === k ? ' selected' : '') + '>' + esc(CON_SOP[k] || k) + '</option>'; }).join('') + '</select></label><label class="fld">Archivo (PDF, JPG, PNG o XML, máx. 6 MB)<input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png,.xml" required></label><div class="fgo"><button class="btn" type="submit">Subir documento</button><span class="msg" id="conSopMsg" role="status"></span></div></form>';
+  if (!anul && !cerr) h += '<p style="margin-top:16px"><button type="button" class="btn ghost" id="conEditar">Editar</button> <button type="button" class="btn ghost" id="conAnular">Anular</button></p><div id="conAccion"></div>';
+  h += '<h4 style="margin:18px 0 6px">Historial</h4>' + (r.historial.length ? '<ul class="dp-ul">' + r.historial.map(function(x){ var d = x.despues && x.antes ? Object.keys(x.despues).map(function(k){ return esc(k) + ': ' + esc(x.antes[k]) + ' → ' + esc(x.despues[k]); }).join('; ') : ''; return '<li><b>' + esc({creado:'Creado',editado:'Editado',anulado:'Anulado',soporte_agregado:'Soporte agregado',unificado:'Nombres unificados'}[x.accion] || x.accion) + '</b> · ' + esc(cuando(x.created_at)) + ' · ' + esc(x.quien === 'CEO' ? 'Mario' : x.quien === 'CIO' ? 'Alejandro' : x.quien) + (d ? '<br><span class="tag">' + d + '</span>' : '') + (x.detalle ? '<br><span class="tag">Motivo: ' + esc(x.detalle) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="empty" style="padding:6px 0">Sin cambios registrados.</p>') + '</div>';
+  reqMostrar(h); reqPanel().dataset.id = 'con' + t.id;
+  $('#rqCerrar').addEventListener('click', function(){ CON_ABIERTO = null; cerrarReq(); });
+  $$('[data-consop]').forEach(function(b){ b.addEventListener('click', function(){
+    if (b.dataset.ext) { var u = safeUrl(b.dataset.ext); if (u) window.open(u, '_blank', 'noopener'); return; }
+    b.disabled = true; api('con_soporte_ver', { id: b.dataset.consop, quien: rolActual() }).then(function(x){
+      b.disabled = false;
+      if (!x || x.ok !== true) { alert((x && x.mensaje) || 'No se pudo abrir el documento.'); return; }
+      if (x.url_externa) { var u2 = safeUrl(x.url_externa); if (u2) window.open(u2, '_blank', 'noopener'); return; }
+      try { var bin = atob(x.contenido_b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); var url = URL.createObjectURL(new Blob([arr], { type: x.mime })); window.open(url, '_blank', 'noopener'); setTimeout(function(){ URL.revokeObjectURL(url); }, 60000); } catch (e) { alert('No se pudo abrir el documento.'); }
+    });
+  }); });
+  var sf = $('#conSopForm'); if (sf) sf.addEventListener('submit', function(e){ e.preventDefault(); conSubir(t.id, sf, false); });
+  var be = $('#conEditar'); if (be) be.addEventListener('click', function(){ conFormEditar(t); });
+  var ba = $('#conAnular'); if (ba) ba.addEventListener('click', function(){
+    $('#conAccion').innerHTML = '<form class="fm" id="conAnForm"><label class="fld" style="grid-column:1/-1">¿Por qué se anula? (queda guardado, el movimiento no se borra)<input name="motivo" required minlength="5" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Confirmar anulación</button><span class="msg" id="conAnMsg" role="status"></span></div></form>';
+    $('#conAnForm').addEventListener('submit', function(e){ e.preventDefault(); var f = e.target, btn = f.querySelector('button'); btn.disabled = true;
+      api('con_anular', { id: t.id, motivo: f.elements.motivo.value, quien: rolActual() }).then(function(x){ if (x && x.ok === true) { conRefrescar(function(){ conAbrir(t.id, 'Movimiento anulado.'); }); } else { btn.disabled = false; $('#conAnMsg').className = 'msg'; $('#conAnMsg').textContent = limpio((x && x.mensaje) || 'No se pudo anular.'); } }); });
+  });
+}
+function conLeer(file){
+  return new Promise(function(res, rej){
+    if (!file) return rej('Elige un archivo.');
+    if (file.size > 6 * 1024 * 1024) return rej('El archivo pesa más de 6 MB.');
+    var fr = new FileReader(); fr.onload = function(){ res(String(fr.result).split(',')[1] || ''); }; fr.onerror = function(){ rej('No se pudo leer el archivo.'); }; fr.readAsDataURL(file);
+  });
+}
+function conSubir(id, f, forzar, tipo, archivo){
+  var msg = $('#conSopMsg'), btn = f.querySelector('button[type=submit]'); if (btn) btn.disabled = true; if (msg) { msg.className = 'msg'; msg.textContent = 'Subiendo…'; }
+  var file = archivo || f.elements.archivo.files[0];
+  return conLeer(file).then(function(b64){
+    return api('con_soporte_subir', { id: id, tipo_soporte: tipo || f.elements.tipo_soporte.value, nombre: file.name, contenido_b64: b64, forzar: !!forzar, quien: rolActual() });
+  }).then(function(r){
+    if (r && r.ok === true) { conRefrescar(function(){ conAbrir(id, 'Documento guardado.'); }); return; }
+    if (btn) btn.disabled = false;
+    if (r && r.error === 'DUPLICADO' && confirm(r.mensaje + '\n\n¿Subirlo igual a este movimiento?')) return conSubir(id, f, true, tipo, file);
+    if (msg) msg.textContent = limpio((r && r.mensaje) || 'No se pudo subir.');
+  }, function(m){ if (btn) btn.disabled = false; if (msg) msg.textContent = String(m); });
+}
+
+/* ── formularios: nuevo y editar ── */
+function conCampos(t, nuevo){
+  var tipo = t.tipo, esI = tipo === 'ingreso', cat = CON.catalogos;
+  var casos = (D && D.casos ? D.casos : []).slice().sort(function(a, b){ return String(a._nombre).localeCompare(String(b._nombre)); });
+  var sel = function(n, opts, v, ph){ return '<select name="' + n + '" required><option value="">' + (ph || '— Elige —') + '</option>' + opts.map(function(o){ return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+  var h = '<label class="fld">Fecha<input type="date" name="fecha" required max="' + esc(CON.hoy) + '" value="' + esc(t.fecha || CON.hoy) + '"></label>' +
+    '<label class="fld">Monto total (USD, con IVA)<input type="number" name="monto" required min="0.01" step="0.01" value="' + esc(t.monto == null ? '' : t.monto) + '"></label>' +
+    '<label class="fld">Subtotal sin IVA (opcional)<input type="number" name="subtotal" min="0" step="0.01" value="' + esc(t.subtotal == null ? '' : t.subtotal) + '"></label>' +
+    '<label class="fld">IVA (si pusiste subtotal)<input type="number" name="iva" min="0" step="0.01" value="' + esc(t.iva == null ? '' : t.iva) + '"></label>' +
+    '<label class="fld">Categoría' + sel('categoria', (esI ? cat.ingreso : cat.gasto).map(function(c){ return [c, c]; }), t.categoria) + '</label>' +
+    '<label class="fld">Método de pago' + sel('metodo_pago', cat.metodos.map(function(c){ return [c, c]; }), t.metodo_pago) + '</label>' +
+    '<label class="fld" style="grid-column:1/-1">Detalle<input name="descripcion" required minlength="3" maxlength="300" value="' + esc(t.descripcion || '') + '" placeholder="' + (esI ? 'Ej. Pago de la suscripción de diciembre' : 'Ej. Renovación del dominio') + '"></label>' +
+    (esI ? '<label class="fld">Cliente (nombre)<input name="cliente" required maxlength="120" value="' + esc(t.cliente || '') + '"></label><label class="fld">Código del cliente<select name="caso_codigo"><option value="">— Sin código —</option>' + casos.map(function(c){ return '<option value="' + esc(c.codigo) + '"' + (c.codigo === t.caso_codigo ? ' selected' : '') + '>' + esc(c._nombre + ' (' + c.codigo + ')') + '</option>'; }).join('') + '</select></label>'
+      : '<label class="fld">Proveedor<input name="proveedor" required maxlength="120" value="' + esc(t.proveedor || '') + '"></label><label class="fld">¿Quién lo pagó?' + sel('pagado_por', cat.pagado_por.map(function(k){ return [k, CON_PAG[k] || k]; }), t.pagado_por || 'empresa') + '</label>') +
+    '<label class="fld">N.º de factura (001-001-000000123)<input name="numero_factura" pattern="[0-9]{3}-[0-9]{3}-[0-9]{9}" maxlength="17" value="' + esc(t.numero_factura || '') + '" placeholder="001-001-000000123"></label>';
+  return h;
+}
+function conLeerForm(f, tipo, soloCambios, orig){
+  var d = {}, ks = ['fecha','monto','subtotal','iva','categoria','metodo_pago','descripcion','cliente','proveedor','pagado_por','caso_codigo','numero_factura'];
+  ks.forEach(function(k){ if (f.elements[k]) d[k] = f.elements[k].value; });
+  ['monto','subtotal','iva'].forEach(function(k){ if (k in d) d[k] = d[k] === '' ? null : Number(d[k]); });
+  return d;
+}
+function conNuevo(){
+  CON_ABIERTO = null; REQ_ABIERTO = null; SOL_ABIERTO = null;
+  var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">NUEVO MOVIMIENTO</div><h3>Registrar un cobro o un pago</h3>' +
+    '<div class="fchips" style="margin:10px 0"><button type="button" class="chip" data-nt="gasto" aria-pressed="true">Egreso (pagué)</button><button type="button" class="chip" data-nt="ingreso" aria-pressed="false">Ingreso (cobré)</button></div><div id="conForm"></div></div>';
+  reqMostrar(h); reqPanel().dataset.id = 'connuevo';
+  $('#rqCerrar').addEventListener('click', cerrarReq);
+  var pintarForm = function(tipo){
+    $$('[data-nt]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.nt === tipo); });
+    $('#conForm').innerHTML = '<form class="fm" id="conNForm" autocomplete="off">' + conCampos({ tipo: tipo }, true) +
+      '<label class="fld" style="grid-column:1/-1">Soporte ahora (opcional, también se puede subir después)<input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png,.xml"></label>' +
+      '<div class="fgo"><button class="btn" type="submit">Guardar movimiento</button><span class="msg" id="conMsg" role="status"></span></div></form>';
+    var f = $('#conNForm');
+    f.addEventListener('submit', function(e){
+      e.preventDefault(); var btn = f.querySelector('button[type=submit]'); btn.disabled = true; conMsg('Guardando…', true);
+      var d = conLeerForm(f); d.tipo = tipo; d.quien = rolActual();
+      api('con_crear', d).then(function(r){
+        if (!r || r.ok !== true) { btn.disabled = false; conMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); return; }
+        var arch = f.elements.archivo.files[0], id = r.movimiento.id;
+        var fin = function(av){ conRefrescar(function(){ conAbrir(id, av); }); };
+        if (!arch) return fin('Guardado. Falta subir el soporte: ' + (tipo === 'gasto' ? 'la factura o comprobante del gasto.' : 'la factura emitida.'));
+        conLeer(arch).then(function(b64){ return api('con_soporte_subir', { id: id, tipo_soporte: tipo === 'gasto' ? 'factura_proveedor' : 'factura_emitida', nombre: arch.name, contenido_b64: b64, quien: rolActual() }); })
+          .then(function(x){ fin(x && x.ok === true ? 'Guardado con su soporte.' : 'Guardado, pero el documento no se pudo subir: ' + ((x && x.mensaje) || 'intenta de nuevo desde aquí.')); }, function(m){ fin('Guardado, pero el documento falló: ' + m); });
+      });
+    });
+  };
+  $$('[data-nt]').forEach(function(b){ b.addEventListener('click', function(){ pintarForm(b.dataset.nt); }); });
+  pintarForm('gasto');
+}
+function conFormEditar(t){
+  $('#conAccion').innerHTML = '<form class="fm" id="conEForm" style="margin-top:12px">' + conCampos(t, false) + '<label class="fld" style="grid-column:1/-1">Motivo del cambio (queda en el historial)<input name="motivo" required minlength="3" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Guardar cambios</button><span class="msg" id="conMsg" role="status"></span></div></form>';
+  var f = $('#conEForm');
+  f.addEventListener('submit', function(e){
+    e.preventDefault(); var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    var d = conLeerForm(f), env = { id: t.id, motivo: f.elements.motivo.value, quien: rolActual() };
+    Object.keys(d).forEach(function(k){ var a = t[k] == null ? '' : String(t[k]), b = d[k] == null ? '' : String(d[k]); if (a !== b) env[k] = d[k]; });
+    if (Object.keys(env).length <= 3) { btn.disabled = false; conMsg('No cambiaste nada.'); return; }
+    if ('subtotal' in env || 'iva' in env) { env.subtotal = d.subtotal; env.iva = d.iva; }
+    api('con_editar', env).then(function(r){ if (r && r.ok === true) conRefrescar(function(){ conAbrir(t.id, 'Cambios guardados.'); }); else { btn.disabled = false; conMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); } });
+  });
+}
+
+/* ── Auditoría ── */
+function vAuditoria(){
+  var g = conGuardia(); if (g) return g;
+  if (CON_AUD === null) { conAud().then(function(){ pintar(); }); return vContaCargando('Revisando los libros…'); }
+  if (CON_AUD.error) return '<p class="empty">' + esc(CON_AUD.error) + '</p>';
+  var a = CON_AUD, tot = 0, h = '';
+  CON_AUDT.forEach(function(x){ tot += a.resumen[x[0]] || 0; });
+  h += '<p class="sub">Aquí aparece todo lo que está incompleto o raro en los libros. La meta es que esta pantalla quede vacía: cada pendiente es un riesgo ante un socio, un comprador del sistema o el SRI.</p>';
+  h += '<div class="kpis">' + kpi('Pendientes por corregir', String(tot), tot ? 'revisar abajo' : 'libros en orden', tot ? 'neg' : 'pos') + kpi('Meses sin cerrar', String(a.meses_sin_cerrar.length), 'pasados y abiertos') + kpi('Se le debe a Mario', usd(a.por_reembolsar.CEO, true), 'gastos que pagó de su bolsillo') + kpi('Se le debe a Alejandro', usd(a.por_reembolsar.CIO, true), 'gastos que pagó de su bolsillo') + '</div>';
+  var abierto = false;
+  CON_AUDT.forEach(function(x){
+    var n = a.resumen[x[0]] || 0; if (!n) return;
+    var lista = a.listas[x[0]] || [];
+    h += '<details class="block"' + (abierto ? '' : ' open') + '><summary style="cursor:pointer"><b>' + esc(x[1]) + '</b> <span class="pill ' + x[3] + '">' + n + '</span></summary><p class="sub" style="margin-top:8px">' + esc(x[2]) + '</p>';
+    abierto = true;
+    if (x[0] === 'categoria_sin_unificar' || x[0] === 'metodo_sin_unificar') {
+      var conSug = lista.filter(function(i){ return i.sugerida || i.sugerido; });
+      h += '<table><thead><tr><th>Fecha</th><th>Detalle</th><th>Ahora dice</th><th>Quedaría</th></tr></thead><tbody>' + lista.map(function(i){ return '<tr class="clic" data-contx="' + i.id + '" tabindex="0"><td class="num">' + conFecha(i.fecha) + '</td><td>' + esc(i.descripcion) + '</td><td>' + esc(i.actual) + '</td><td>' + (i.sugerida || i.sugerido ? esc(i.sugerida || i.sugerido) : '<span class="pill warn">elegir a mano</span>') + '</td></tr>'; }).join('') + '</tbody></table>' +
+        (conSug.length ? '<p style="margin-top:10px"><button type="button" class="btn" id="conUnificar">Unificar los ' + conSug.length + ' que tienen sugerencia</button> <span class="msg" id="conMsg" role="status"></span></p>' : '');
+    } else {
+      h += '<table><thead><tr><th>Fecha</th><th>Detalle</th><th class="r">Monto</th></tr></thead><tbody>' + lista.slice(0, 40).map(function(i){ return '<tr class="clic" data-contx="' + i.id + '" tabindex="0"><td class="num">' + conFecha(i.fecha) + '</td><td>' + esc(i.descripcion) + '<br><span class="tag">' + esc(i.contraparte || 'sin contraparte') + (i.dias != null ? ' · hace ' + i.dias + ' días' : '') + '</span></td><td class="r num">' + usd(i.monto, true) + '</td></tr>'; }).join('') + '</tbody></table>' + (lista.length > 40 ? '<p class="sub">Mostrando 40 de ' + n + '. Corrige estos y aparecen los siguientes.</p>' : '');
+    }
+    h += '</details>';
+  });
+  if (!tot) h += '<p class="empty">Todo está en orden. No hay pendientes en los libros.</p>';
+  if (a.meses_sin_cerrar.length) h += '<div class="block"><h3>Meses que ya pasaron y siguen abiertos</h3><p class="sub">' + a.meses_sin_cerrar.map(function(m){ return mesLargo(m.mes) + ' (' + m.movimientos + ' mov.)'; }).join(' · ') + '. Se cierran en la pestaña "Cierre de mes", cuando todo esté respaldado.</p></div>';
+  return h;
+}
+
+/* ── Cierre de mes ── */
+function vCierres(){
+  var g = conGuardia(); if (g) return g;
+  if (CON_RES === null) { conRes().then(function(){ pintar(); }); return vContaCargando('Calculando los meses…'); }
+  if (CON_RES.error) return '<p class="empty">' + esc(CON_RES.error) + '</p>';
+  var ceo = rolActual() === 'CEO', ma = CON.mes_actual;
+  var h = '<p class="sub">Cerrar un mes lo deja bloqueado: nadie puede cambiar sus movimientos por accidente. Solo el CEO cierra y reabre (y queda registrado).' + (ceo ? '' : ' Tú puedes verlo, pero cerrar es decisión del CEO.') + '</p>';
+  h += '<table><thead><tr><th>Mes</th><th class="r">Ingresos</th><th class="r">Egresos</th><th class="r">Resultado</th><th class="r hide-s">IVA ventas</th><th class="r hide-s">IVA compras</th><th>Estado</th></tr></thead><tbody>' + CON_RES.meses.map(function(m){
+    var acc = m.cerrado ? (ceo ? '<button type="button" class="btn ghost sm" data-reabrir="' + m.mes + '">Reabrir</button>' : '') : (m.mes < ma && ceo && m.movimientos ? '<button type="button" class="btn sm" data-cerrar="' + m.mes + '">Cerrar mes</button>' : '');
+    return '<tr><td>' + mesLargo(m.mes) + '</td><td class="r num">' + usd(m.ingresos, true) + '</td><td class="r num">' + usd(m.egresos, true) + '</td><td class="r num ' + (m.resultado >= 0 ? 'pos' : 'neg') + '">' + usd(m.resultado, true) + '</td><td class="r num hide-s">' + usd(m.iva_ventas, true) + '</td><td class="r num hide-s">' + usd(m.iva_compras, true) + '</td><td>' + (m.cerrado ? '<span class="pill ok">🔒 cerrado</span>' : m.mes >= ma ? '<span class="pill">en curso</span>' : '<span class="pill warn">abierto</span>') + ' ' + acc + '</td></tr>'; }).join('') + '</tbody></table><div id="conAccionC"></div>';
+  h += '<p class="sub" style="margin-top:12px">El IVA mostrado sale solo de los movimientos que tienen desglose. No es una declaración: valida siempre los valores con tu contador antes de presentar al SRI.</p>';
+  return h;
+}
+function conCerrarMes(mes, acepto){
+  api('con_cerrar_mes', { mes: mes, acepto: !!acepto, quien: rolActual() }).then(function(r){
+    if (r && r.ok === true) { conRefrescar(); return; }
+    if (r && r.error === 'EXCEPCIONES') { if (confirm(r.mensaje + '\n\n¿Cerrar de todas formas?')) conCerrarMes(mes, true); return; }
+    alert((r && r.mensaje) || 'No se pudo cerrar el mes.');
+  });
+}
+
+/* ── pestañas y conexión con el resto ── */
+var _L0 = LEGACY; LEGACY = { clientes:_L0.clientes, contratos:_L0.contratos, finanzas:_L0.finanzas, movimientos:['04','movimientos'], auditoria:['04','auditoria'], cierres:['04','cierres'], proveedores:_L0.proveedores, equipo:_L0.equipo, gerencial:_L0.gerencial };
+LEGACY_NOM.finanzas = 'Resumen'; LEGACY_NOM.movimientos = 'Movimientos y soportes'; LEGACY_NOM.auditoria = 'Auditoría'; LEGACY_NOM.cierres = 'Cierre de mes';
+var _legV0 = legacyVista;
+legacyVista = function(k){ return ({ movimientos: vMovimientos, auditoria: vAuditoria, cierres: vCierres })[k] ? ({ movimientos: vMovimientos, auditoria: vAuditoria, cierres: vCierres })[k]() : _legV0(k); };
+var _enlazarCon0 = enlazar;
+enlazar = function(){
+  _enlazarCon0();
+  var ab = function(el){ conAbrir(Number(el.dataset.contx)); };
+  $$('[data-contx]').forEach(function(el){ el.addEventListener('click', function(){ ab(el); }); el.addEventListener('keydown', function(e){ if (e.key === 'Enter') ab(el); }); });
+  var n = $('#conNuevo'); if (n) n.addEventListener('click', conNuevo);
+  var ri = $('#conReint'); if (ri) ri.addEventListener('click', function(){ CON = null; pintar(); });
+  $$('[data-cftipo]').forEach(function(b){ b.addEventListener('click', function(){ CON_F.tipo = b.dataset.cftipo; CON_F.lim = 60; pintar(); }); });
+  var s = $('#conFsin'); if (s) s.addEventListener('click', function(){ CON_F.sin = !CON_F.sin; pintar(); });
+  var p = $('#conFpend'); if (p) p.addEventListener('click', function(){ CON_F.pend = !CON_F.pend; pintar(); });
+  var m = $('#conFmes'); if (m) m.addEventListener('change', function(){ CON_F.mes = m.value; pintar(); });
+  var q = $('#conFq'); if (q) q.addEventListener('change', function(){ CON_F.q = q.value; CON_F.lim = 60; pintar(); });
+  var mas = $('#conMas'); if (mas) mas.addEventListener('click', function(){ CON_F.lim += 60; pintar(); });
+  var u = $('#conUnificar'); if (u) u.addEventListener('click', function(){
+    if (!confirm('Se cambiarán los nombres de las categorías y métodos que tienen sugerencia (queda registrado en el historial de cada movimiento). ¿Seguir?')) return;
+    u.disabled = true; api('con_unificar', { quien: rolActual() }).then(function(r){ if (r && r.ok === true) conRefrescar(function(){ alert('Listo: ' + r.cambiados + ' movimientos unificados' + (r.omitidos_por_mes_cerrado ? ' (' + r.omitidos_por_mes_cerrado + ' omitidos por mes cerrado)' : '') + '.'); }); else { u.disabled = false; alert((r && r.mensaje) || 'No se pudo unificar.'); } });
+  });
+  $$('[data-cerrar]').forEach(function(b){ b.addEventListener('click', function(){ if (confirm('¿Cerrar ' + mesLargo(b.dataset.cerrar) + '? Nadie podrá modificar sus movimientos hasta que lo reabras.')) conCerrarMes(b.dataset.cerrar, false); }); });
+  $$('[data-reabrir]').forEach(function(b){ b.addEventListener('click', function(){
+    var mo = prompt('¿Por qué se reabre ' + mesLargo(b.dataset.reabrir) + '? (queda registrado)'); if (!mo || mo.trim().length < 5) return;
+    api('con_reabrir_mes', { mes: b.dataset.reabrir, motivo: mo, quien: rolActual() }).then(function(r){ if (r && r.ok === true) conRefrescar(); else alert((r && r.mensaje) || 'No se pudo reabrir.'); });
+  }); });
+};
+/* demo */
+var _demoCon0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (!/^con_/.test(accion)) return _demoCon0(accion, extra);
+  var hoy = ecuNow().toISOString().slice(0,10), mes = hoy.slice(0,7), ant = mesMas(mes, -1) + '-10';
+  var mv = [
+    { id:3, tipo:'ingreso', estado:'confirmado', monto:230, subtotal:200, iva:30, categoria:'Venta de servicios', descripcion:'Suscripción mensual', cliente:'Mc Automotriz', proveedor:null, metodo_pago:'Transferencia', pagado_por:'empresa', fecha:hoy, caso_codigo:'CLI-001', soportes:1, con_factura:true, numero_factura:'001-001-000000045', registrado_por:'Mario' },
+    { id:2, tipo:'gasto', estado:'confirmado', monto:57.6, subtotal:null, iva:null, categoria:'Hosting y Servidores', descripcion:'Servidor del mes', cliente:null, proveedor:'DigitalOcean', metodo_pago:'Tarjeta', pagado_por:'CEO', fecha:ant, caso_codigo:null, soportes:0, con_factura:false, registrado_por:'Mario' },
+    { id:1, tipo:'gasto', estado:'confirmado', monto:11.5, subtotal:10, iva:1.5, categoria:'Software y Licencias', descripcion:'Dominio', cliente:null, proveedor:'Namecheap', metodo_pago:'Tarjeta', pagado_por:'empresa', fecha:ant, caso_codigo:null, soportes:1, con_factura:false, registrado_por:'Alejandro' }
+  ];
+  if (accion === 'con_listar') return { ok:true, hoy:hoy, mes_actual:mes, catalogos:{ gasto:['Hosting y Servidores','Software y Licencias','Publicidad','Oficina y Equipos','Internet y Telefonía','Servicios','Sueldos y Honorarios','Impuestos y Tasas','Viáticos y Transporte','Otros Gastos'], ingreso:['Venta de servicios','Suscripción mensual','Otros ingresos'], metodos:['Transferencia','Tarjeta','Efectivo','Payphone'], pagado_por:['empresa','CEO','CIO'], tipos_soporte:['factura_proveedor','comprobante_pago','factura_emitida','xml_factura','retencion','contrato','otro'] }, cierres:[], movimientos:mv };
+  if (accion === 'con_ver') { var t = mv.filter(function(x){ return x.id === Number(extra.id); })[0] || mv[0]; return { ok:true, movimiento:t, soportes: t.soportes ? [{ id:'s1', tipo:'factura_proveedor', nombre:'factura.pdf', tamano:48000, subido_por:'CIO', created_at:new Date().toISOString() }] : [], historial:[{ accion:'creado', quien:'CEO', created_at:new Date().toISOString() }] }; }
+  if (accion === 'con_auditoria') return { ok:true, resumen:{ gastos_sin_soporte:1, ingresos_sin_factura:0, ingresos_sin_cliente:0, gastos_sin_proveedor:0, categoria_sin_unificar:0, metodo_sin_unificar:0, sin_desglose_iva:1, proformas_como_ingreso:0, posibles_duplicados:0, soportes_repetidos:0 }, listas:{ gastos_sin_soporte:[{ id:2, fecha:ant, monto:57.6, descripcion:'Servidor del mes', contraparte:'DigitalOcean' }], sin_desglose_iva:[{ id:2, fecha:ant, monto:57.6, descripcion:'Servidor del mes', contraparte:'DigitalOcean' }] }, meses_sin_cerrar:[{ mes:ant.slice(0,7), movimientos:2 }], por_reembolsar:{ CEO:57.6, CIO:0 }, total_movimientos:3 };
+  if (accion === 'con_resumen') { var ms = []; for (var i = 0; i < 12; i++) { var k = mesMas(mes, -i); ms.push({ mes:k, ingresos: i === 0 ? 230 : 0, egresos: i === 1 ? 69.1 : 0, iva_ventas: i === 0 ? 30 : 0, iva_compras: i === 1 ? 1.5 : 0, movimientos: i < 2 ? 2 : 0, cerrado:false, resultado: i === 0 ? 230 : i === 1 ? -69.1 : 0 }); } return { ok:true, meses:ms, cierres:[] }; }
+  if (accion === 'con_crear') return { ok:true, movimiento: Object.assign({ id:99, soportes:0, con_factura:false, estado:'confirmado', registrado_por:'Demo' }, extra) };
+  return { ok:true, cambiados:0, id:'demo' };
 };
 
 })();
