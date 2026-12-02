@@ -2143,6 +2143,206 @@ function pipeline03(){
   return h + '</div></div>';
 }
 
+
+/* ═════════ SOLICITUDES DE CLIENTES (lo que el cliente pide después de contratar) ═════════ */
+// Cada solicitud cuelga de un cliente (CLI-xxx) y va a un departamento. Se ve en 03, en el departamento destino y en la ficha del cliente.
+var SOL = null, SOL_ABIERTO = null;
+var SOL_EST = { nueva:['Nueva','warn'], en_proceso:['En proceso',''], resuelta:['Resuelta','ok'] };
+function cargarSol(){
+  return api('req_sol_listar', { quien: rolActual() }).then(function(r){ SOL = (r && r.ok === true && Array.isArray(r.solicitudes)) ? r.solicitudes : null; });
+}
+function solAbierta(s){ return s.estado !== 'resuelta'; }
+function solNombre(cod){ var c = D && D.casos ? D.casos.filter(function(x){ return x.codigo === cod; })[0] : null; return c ? c._nombre : cod; }
+function solDeCaso(cod){ return (SOL || []).filter(function(s){ return s.caso_codigo === cod; }); }
+function solDeDep(n){ return (SOL || []).filter(function(s){ return s.departamento === n || s.departamento.indexOf(n + '.') === 0; }); }
+function pedDeCaso(cod){ return (REQ || []).filter(function(r){ return r.caso_codigo === cod; }); }
+function solOrden(a, b){ var pa = { urgente:0, normal:1, baja:2 }; if (pa[a.prioridad] !== pa[b.prioridad]) return pa[a.prioridad] - pa[b.prioridad]; return a.numero - b.numero; }
+function filaSol(s, conCliente){
+  var es = SOL_EST[s.estado] || ['', ''], urg = s.prioridad === 'urgente' && solAbierta(s);
+  return '<button type="button" class="rqrow" data-sol="' + esc(s.id) + '"><span class="sev ' + (urg ? 'rojo' : '') + '"></span><span class="rq-main"><div class="rq-t"><em>' + esc(s.codigo) + '</em>' + esc(s.titulo) + '</div>' +
+    '<div class="rq-s">' + (conCliente ? esc(solNombre(s.caso_codigo)) + ' (' + esc(s.caso_codigo) + ') · ' : '') + 'va a ' + esc(depNombre(s.departamento)) + ' · ' + esc(hace(s.created_at)) + '</div></span>' +
+    '<span class="rq-p">' + (s.prioridad !== 'normal' ? '<span class="pill ' + ((REQ_PRIO[s.prioridad] || [])[1] || '') + '">' + ((REQ_PRIO[s.prioridad] || [])[0] || '') + '</span>' : '') + '<span class="pill ' + es[1] + '">' + es[0] + '</span></span></button>';
+}
+function bloqueSol(lista, titulo, ayuda, nuevoDep){
+  var ab = lista.filter(solAbierta).sort(solOrden), cerr = lista.length - ab.length;
+  return '<div class="block"><h3>' + esc(titulo) + ' <span class="sub" style="font-weight:500;font-size:13px">· ' + esc(ayuda) + '</span> <button type="button" class="btn sm" data-solnueva="' + esc(nuevoDep || '') + '" style="margin-left:10px">+ Nueva solicitud</button></h3>' +
+    (SOL ? (ab.length ? '<div class="rows">' + ab.map(function(s){ return filaSol(s, true); }).join('') + '</div>' : '<p class="empty" style="padding:6px 0">No hay solicitudes abiertas. Cuando un cliente pida algo, regístralo aquí y llega al departamento que corresponde.</p>') +
+      (cerr ? '<p class="sub" style="margin-top:8px">' + cerr + ' resuelta' + (cerr === 1 ? '' : 's') + '.</p>' : '') : '<p class="empty">No se pudo leer la lista de solicitudes.</p>') + '</div>';
+}
+/* ── ventana lateral: nueva / detalle (usa el mismo panel de pedidos) ── */
+function solMsg(t, ok){ var m = $('#solMsg'); if (m) { m.className = 'msg' + (ok ? ' ok' : ''); m.textContent = t || ''; } }
+function abrirSolNueva(dep, caso){
+  var casos = (D && D.casos ? D.casos : []).filter(function(c){ return CERRADOS.indexOf(c.estado) < 0; }).sort(function(a, b){ return String(a._nombre).localeCompare(String(b._nombre)); });
+  var deps = (DEP || []).filter(function(x){ return x.estado !== 'definir'; });
+  var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">NUEVA SOLICITUD DE CLIENTE</div><h3>¿Qué pide el cliente?</h3>' +
+    '<form class="fm" id="solForm" autocomplete="off" style="margin-top:14px">' +
+    '<label class="fld" style="grid-column:1/-1">Cliente<select name="caso_codigo" required><option value="">— Elige el cliente —</option>' + casos.map(function(c){ return '<option value="' + esc(c.codigo) + '"' + (c.codigo === caso ? ' selected' : '') + '>' + esc(c._nombre) + ' (' + esc(c.codigo) + ')</option>'; }).join('') + '</select></label>' +
+    '<label class="fld" style="grid-column:1/-1">Qué pide<input name="titulo" required minlength="3" maxlength="140" placeholder="Ej. 2 artes extra para diciembre"></label>' +
+    '<label class="fld" style="grid-column:1/-1">Detalle (opcional)<textarea name="detalle" maxlength="4000" placeholder="Lo que dijo el cliente, con sus palabras."></textarea></label>' +
+    '<label class="fld">Departamento que lo atiende<select name="departamento" required><option value="">— Elige —</option>' + deps.map(function(x){ return '<option value="' + esc(x.numero) + '"' + (x.numero === dep ? ' selected' : '') + '>' + esc(x.numero + ' · ' + x.nombre) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="fld">Prioridad<select name="prioridad"><option value="normal">Normal</option><option value="urgente">Urgente</option><option value="baja">Puede esperar</option></select></label>' +
+    '<div class="fgo"><button class="btn" type="submit">Guardar solicitud</button><span class="msg" id="solMsg" role="status"></span></div></form></div>';
+  SOL_ABIERTO = null; REQ_ABIERTO = null; reqMostrar(h); reqPanel().dataset.id = '';
+  $('#rqCerrar').addEventListener('click', cerrarReq);
+  var f = $('#solForm');
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var d = { quien: rolActual() }; ['caso_codigo', 'titulo', 'detalle', 'departamento', 'prioridad'].forEach(function(k){ d[k] = f.elements[k].value; });
+    var btn = f.querySelector('button[type=submit]'); btn.disabled = true; solMsg('Guardando…', true);
+    api('req_sol_crear', d).then(function(r){
+      if (r && r.ok === true) { cargarSol().then(function(){ pintar(); abrirSol(r.solicitud.id, 'Guardada: ' + r.solicitud.codigo + '. Ya aparece en el departamento ' + r.solicitud.departamento + ' y en la ficha del cliente.'); }); }
+      else { btn.disabled = false; solMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); }
+    });
+  });
+}
+function abrirSol(id, aviso){
+  SOL_ABIERTO = id; REQ_ABIERTO = null;
+  if (reqPanel().hidden || reqPanel().dataset.id !== id) reqMostrar('<div class="vacio"><b>Cargando solicitud…</b></div>');
+  reqPanel().dataset.id = id;
+  return api('req_sol_ver', { id: id, quien: rolActual() }).then(function(r){
+    if (SOL_ABIERTO !== id) return;
+    if (!r || r.ok !== true) { reqMostrar('<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><p class="empty">' + esc(limpio((r && r.mensaje) || 'No se pudo abrir la solicitud.')) + '</p>'); $('#rqCerrar').addEventListener('click', cerrarReq); return; }
+    pintarSolDet(r, aviso);
+  });
+}
+function pintarSolDet(d, aviso){
+  var s = d.solicitud, es = SOL_EST[s.estado] || ['', ''], pr = REQ_PRIO[s.prioridad] || REQ_PRIO.normal;
+  var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">' + esc(s.codigo) + ' · SOLICITUD DE CLIENTE</div><h3>' + esc(s.titulo) + '</h3>' +
+    '<div><span class="pill ' + es[1] + '">' + es[0] + '</span> <span class="pill ' + pr[1] + '">' + pr[0] + '</span></div>' +
+    '<div class="rq-meta"><div><span>Cliente</span><b>' + esc(solNombre(s.caso_codigo)) + ' · ' + esc(s.caso_codigo) + '</b></div><div><span>Lo atiende</span><b>' + esc(depNombre(s.departamento)) + '</b></div><div><span>Registrada</span><b>' + esc(cuando(s.created_at)) + ' · ' + esc(s.creado_por) + '</b></div>' + (s.resuelta_en ? '<div><span>Resuelta</span><b>' + esc(cuando(s.resuelta_en)) + '</b></div>' : '') + '</div>' +
+    (s.detalle ? '<div class="rq-desc">' + esc(s.detalle) + '</div>' : '') + (s.nota_cierre ? '<div class="rq-c cierre"><div class="rq-ch"><span><b>Qué se hizo</b></span></div><p>' + esc(s.nota_cierre) + '</p></div>' : '');
+  var acc = [];
+  if (s.estado === 'nueva') acc.push(['solTomar', 'Tomarla (en proceso)', 'ghost']);
+  if (s.estado !== 'resuelta') acc.push(['solResolver', 'Marcar como resuelta', '']);
+  if (s.estado === 'resuelta') acc.push(['solReabrir', 'Reabrir', 'ghost']);
+  h += '<div class="rq-act"><label class="fld" style="display:block;font-size:12.5px;color:var(--muted)">' + (s.estado === 'resuelta' ? 'Nota (obligatoria para reabrir)' : 'Nota de lo que se hizo (obligatoria para resolver)') + '<textarea id="solTxt" maxlength="4000" placeholder="Escribe aquí…"></textarea></label><div class="rq-btns">' +
+    acc.map(function(a){ return '<button type="button" class="btn ' + a[2] + '" data-solacc="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '<button type="button" class="btn ghost" data-solver="' + esc(s.caso_codigo) + '">Ver cliente</button><span class="msg' + (aviso ? ' ok' : '') + '" id="solMsg" role="status">' + esc(aviso || '') + '</span></div></div>';
+  if (d.historial.length) h += '<div class="hist2"><h4>Historial</h4><ul>' + d.historial.map(function(x){ return '<li><b>' + esc(x.accion) + '</b>' + (x.detalle ? ' — ' + esc(x.detalle) : '') + '<span>' + esc(x.quien || '') + ' · ' + esc(cuando(x.created_at)) + '</span></li>'; }).join('') + '</ul></div>';
+  reqMostrar(h + '</div>'); reqPanel().dataset.id = s.id;
+  $('#rqCerrar').addEventListener('click', cerrarReq);
+  var ejec = function(estado, minimo){
+    var t = ($('#solTxt') || {}).value || '';
+    if (minimo && t.trim().length < 3) { solMsg(estado === 'resuelta' ? 'Deja una nota de qué se hizo para cerrarla.' : 'Cuéntame qué falta para poder reabrirla.'); return; }
+    solMsg('Guardando…', true);
+    api('req_sol_cambiar', { id: s.id, estado: estado, comentario: t, quien: rolActual() }).then(function(r){
+      if (r && r.ok === true) cargarSol().then(function(){ pintar(); abrirSol(s.id, estado === 'resuelta' ? 'Resuelta.' : estado === 'en_proceso' && s.estado === 'resuelta' ? 'Reabierta.' : 'Tomada: queda en proceso.'); });
+      else solMsg(limpio((r && r.mensaje) || 'No se pudo completar.'));
+    });
+  };
+  var A = { solTomar: function(){ ejec('en_proceso', false); }, solResolver: function(){ ejec('resuelta', true); }, solReabrir: function(){ ejec('en_proceso', true); } };
+  $$('[data-solacc]').forEach(function(b){ b.addEventListener('click', function(){ A[b.dataset.solacc](); }); });
+  $$('[data-solver]').forEach(function(b){ b.addEventListener('click', function(){ cerrarReq(); abrirFicha(b.dataset.solver); }); });
+}
+
+/* ── ficha del cliente: sus solicitudes y pedidos ── */
+function htmlLigados(c){
+  var s = solDeCaso(c.codigo), p = pedDeCaso(c.codigo);
+  var h = '<div class="rec-box"><div class="rec-h">Solicitudes y pedidos de este cliente <button type="button" class="btn ghost sm" data-solnueva="" data-solcaso="' + esc(c.codigo) + '" style="margin-left:8px">+ Solicitud</button></div>';
+  if (!s.length && !p.length) return h + '<p class="empty" style="padding:2px 0;margin:0">Todavía no tiene solicitudes ni pedidos ligados.</p></div>';
+  h += '<div class="rows">' + s.sort(solOrden).map(function(x){ return filaSol(x, false); }).join('') + p.sort(reqOrden).map(filaReq).join('') + '</div></div>';
+  return h;
+}
+var _fichaHtmlSol0 = fichaHtml;
+fichaHtml = function(c){
+  var h = _fichaHtmlSol0(c), k = '<div class="ftabs" role="tablist" aria-label="Secciones del cliente">', i = h.indexOf(k);
+  return i < 0 ? h : h.slice(0, i) + htmlLigados(c) + h.slice(i);
+};
+
+/* ── 05 Legal: contratos por etapa ── */
+var PIPE05 = [
+  ['Por crear', 'Ya pagaron y no tienen contrato', 'porcrear'],
+  ['Falta firma del cliente', 'Contrato enviado', 'enviado'],
+  ['Falta firma de Poseidón', 'El cliente ya firmó', 'firmado_cliente'],
+  ['Firmados', 'Vigentes, con copia', 'firmado']
+];
+function tarj05(c, ct){
+  var d = ct ? dias(ct.estado === 'firmado_cliente' ? ct.firmado_cliente_en : ct.estado === 'firmado' ? ct.firmado_equipo_en : ct.created_at) : c._dias;
+  var urg = ct ? (ct.estado === 'firmado_cliente' && d >= 1) || (ct.estado === 'enviado' && d >= 2) : true;
+  return '<button type="button" class="pc' + (urg && ct && ct.estado !== 'firmado' ? ' al-rojo' : !ct ? ' al-rojo' : '') + '" data-caso="' + esc(c.codigo) + '"><span class="pc-t"><b>' + esc(c._nombre) + '</b><i>' + esc(ct ? ct.numero : c.codigo) + '</i></span>' +
+    '<span class="pc-s">' + esc(ct ? textoContrato(ct) : 'Pagó y no tiene contrato: créalo') + '</span>' +
+    '<span class="pc-b"><span class="' + (urg && ct && ct.estado !== 'firmado' ? 'late' : '') + '">' + (d === 0 ? 'hoy' : 'hace ' + d + ' d') + '</span>' + (ct && ct.total != null ? '<b>' + usd(ct.total) + '</b>' : (c.proforma_total != null ? '<b>' + usd(c.proforma_total) + '</b>' : '')) + '</span>' +
+    (ct && ct.modo_prueba ? '<span class="pc-w">De prueba</span>' : '') + '</button>';
+}
+function pipeline05(){
+  var casos = D.casos.filter(function(c){ return CERRADOS.indexOf(c.estado) < 0; });
+  var porCrear = casos.filter(function(c){ return c.estado === 'pagado' && !c._ct; });
+  var cts = (D.contratos || []);
+  var colct = function(est){ return cts.filter(function(x){ return x.estado === est; }).map(function(x){ return { c: D.casos.filter(function(k){ return k.codigo === x.caso; })[0], ct: x }; }).filter(function(p){ return p.c; }); };
+  var env = colct('enviado'), fc = colct('firmado_cliente'), fir = colct('firmado');
+  var pend = env.length + fc.length, tot = fir.reduce(function(a, p){ return a + (Number(p.ct.total) || 0); }, 0);
+  var h = '<div class="kpis">' + kpi('Por crear', String(porCrear.length), porCrear.length ? 'ya pagaron, falta el contrato' : 'ninguno pendiente', porCrear.length ? 'neg' : '') +
+    kpi('Pendientes de firma', String(pend), env.length + ' del cliente · ' + fc.length + ' de Poseidón') +
+    kpi('Firmados', String(fir.length), 'contratos vigentes') + kpi('Valor firmado', usd(tot), 'suma de contratos firmados') + '</div>';
+  h += '<div class="block"><div class="pipe-h"><h3>Contratos por etapa</h3><span>Toca un cliente para ver el contrato y actuar.</span></div><div class="pipe" style="grid-template-columns:repeat(4,minmax(0,1fr))">';
+  var cols = [[PIPE05[0], porCrear.map(function(c){ return tarj05(c, null); })], [PIPE05[1], env.map(function(p){ return tarj05(p.c, p.ct); })], [PIPE05[2], fc.map(function(p){ return tarj05(p.c, p.ct); })], [PIPE05[3], fir.map(function(p){ return tarj05(p.c, p.ct); })]];
+  cols.forEach(function(k){ h += '<div class="pcol"><div class="pcol-h"><b>' + esc(k[0][0]) + '</b><i>' + k[1].length + '</i></div><div class="pcol-s">' + esc(k[0][1]) + '</div>' + (k[1].length ? k[1].join('') : '<div class="pcol-e">Nada en esta etapa</div>') + '</div>'; });
+  return h + '</div></div>';
+}
+
+/* ── enlaces con el resto del panel ── */
+var _vDepSol0 = vDep;
+vDep = function(d){
+  var h = _vDepSol0(d);
+  var extra = '', antes = '<div class="block"><h3>Pedidos de esta área';
+  if (d.numero === '05' && d.estado !== 'pronto') { var kp = h.indexOf('<div class="block"><h3>Lo que ya funciona'); extra = pipeline05(); if (kp >= 0) h = h.slice(0, kp) + extra + h.slice(kp); }
+  var bs = d.numero === '03' ? bloqueSol(SOL || [], 'Solicitudes de clientes', 'lo que el cliente pide', '') : bloqueSol(solDeDep(d.numero), 'Solicitudes de clientes para esta área', 'llegan desde Negocios y ventas', d.numero);
+  if (d.estado === 'definir') return h;
+  var i = h.indexOf(antes);
+  return i < 0 ? h + bs : h.slice(0, i) + bs + h.slice(i);
+};
+var _enlazarSol0 = enlazar;
+enlazar = function(){
+  _enlazarSol0();
+  $$('[data-sol]').forEach(function(el){ el.addEventListener('click', function(){ abrirSol(el.dataset.sol); }); });
+  $$('[data-solnueva]').forEach(function(el){ el.addEventListener('click', function(){ abrirSolNueva(el.dataset.solnueva, el.dataset.solcaso || ''); }); });
+};
+var _enlazarFichaSol0 = enlazarFicha;
+enlazarFicha = function(c){
+  _enlazarFichaSol0(c);
+  $$('#ficha [data-rq]').forEach(function(el){ el.addEventListener('click', function(){ abrirReq(el.dataset.rq); }); });
+  $$('#ficha [data-sol]').forEach(function(el){ el.addEventListener('click', function(){ abrirSol(el.dataset.sol); }); });
+  $$('#ficha [data-solnueva]').forEach(function(el){ el.addEventListener('click', function(){ abrirSolNueva('', el.dataset.solcaso || c.codigo); }); });
+};
+var _cargarSol0 = cargar;
+cargar = function(){ return _cargarSol0().then(function(ok){ return ok ? cargarSol().then(function(){ return true; }) : ok; }); };
+var _navDepSol0 = navDep;
+navDep = function(d){
+  var h = _navDepSol0(d), n = solDeDep(d.numero).filter(solAbierta).length;
+  if (!n) return h;
+  var tiene = /<span class="dot">(\d+)<\/span>/.exec(h);
+  return tiene ? h.replace(tiene[0], '<span class="dot">' + (parseInt(tiene[1], 10) + n) + '</span>') : h.replace('</button>', '<span class="dot">' + n + '</span></button>');
+};
+
+/* ── modo ejemplo (#demo) ── */
+var DEMO_SOL = null;
+var _demoSol0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (!/^req_sol_/.test(accion)) return _demoSol0(accion, extra);
+  var x = extra || {}, ahora = new Date().toISOString(), yo = x.quien, ago = function(d){ return new Date(Date.now() - d * 86400000).toISOString(); };
+  if (!DEMO_SOL) DEMO_SOL = { n: 2, lista: [
+    { id:'s1', numero:1, codigo:'SOL-001', caso_codigo:'CLI-002', titulo:'2 artes extra para diciembre', detalle:'Quiere dos artes más para la campaña navideña.', departamento:'02', prioridad:'normal', estado:'nueva', origen:'manual', creado_por:'CIO', created_at:ago(1), historial:[{ accion:'creada', quien:'CIO', detalle:'Para el departamento 02', created_at:ago(1) }] },
+    { id:'s2', numero:2, codigo:'SOL-002', caso_codigo:'CLI-003', titulo:'Cambiar el texto de bienvenida de Afrodita', detalle:'', departamento:'01', prioridad:'urgente', estado:'en_proceso', origen:'manual', creado_por:'CEO', created_at:ago(2), historial:[] }
+  ] };
+  var g = function(id){ return DEMO_SOL.lista.filter(function(q){ return q.id === id; })[0]; };
+  var pub = function(q){ var o = Object.assign({}, q); delete o.historial; return o; };
+  if (accion === 'req_sol_listar') return { ok:true, solicitudes:DEMO_SOL.lista.slice().sort(function(a, b){ return b.numero - a.numero; }).map(pub) };
+  if (accion === 'req_sol_crear') {
+    if (!x.titulo || x.titulo.trim().length < 3) return { ok:false, mensaje:'Escribe qué pide el cliente (mínimo 3 letras).' };
+    if (!x.caso_codigo) return { ok:false, mensaje:'Elige el cliente que hace la solicitud.' };
+    if (!x.departamento) return { ok:false, mensaje:'Elige a qué departamento va.' };
+    var n = ++DEMO_SOL.n, q = { id:'s' + n, numero:n, codigo:'SOL-' + String(n).padStart(3, '0'), caso_codigo:x.caso_codigo, titulo:x.titulo, detalle:x.detalle || '', departamento:x.departamento, prioridad:x.prioridad || 'normal', estado:'nueva', origen:'manual', creado_por:yo, created_at:ahora, historial:[{ accion:'creada', quien:yo, detalle:'Para el departamento ' + x.departamento, created_at:ahora }] };
+    DEMO_SOL.lista.push(q); return { ok:true, solicitud:pub(q) };
+  }
+  var s = g(x.id); if (!s) return { ok:false, mensaje:'No encuentro esa solicitud.' };
+  if (accion === 'req_sol_ver') return { ok:true, solicitud:pub(s), historial:s.historial || [] };
+  if (accion === 'req_sol_cambiar') {
+    var nota = (x.comentario || '').trim();
+    if (x.estado === 'resuelta') { if (nota.length < 3) return { ok:false, mensaje:'Deja una nota de qué se hizo para cerrarla.' }; s.estado = 'resuelta'; s.resuelta_en = ahora; s.nota_cierre = nota; s.historial.push({ accion:'resuelta', quien:yo, detalle:nota, created_at:ahora }); return { ok:true, solicitud:pub(s) }; }
+    if (x.estado === 'en_proceso') { if (s.estado === 'resuelta' && nota.length < 3) return { ok:false, mensaje:'Cuéntame qué falta para poder reabrirla.' }; s.historial.push({ accion:s.estado === 'resuelta' ? 'reabierta' : 'tomada', quien:yo, detalle:nota || null, created_at:ahora }); s.estado = 'en_proceso'; s.resuelta_en = null; return { ok:true, solicitud:pub(s) }; }
+  }
+  return { ok:false, mensaje:'Acción desconocida.' };
+};
+
 })();
 </script>
 </body>
