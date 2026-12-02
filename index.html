@@ -2517,15 +2517,17 @@ function conLeerForm(f, tipo, soloCambios, orig){
   ['monto','subtotal','iva'].forEach(function(k){ if (k in d) d[k] = d[k] === '' ? null : Number(d[k]); });
   return d;
 }
-function conNuevo(){
+function conNuevo(pre){
+  pre = pre || {};
   CON_ABIERTO = null; REQ_ABIERTO = null; SOL_ABIERTO = null;
   var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">NUEVO MOVIMIENTO</div><h3>Registrar un cobro o un pago</h3>' +
     '<div class="fchips" style="margin:10px 0"><button type="button" class="chip" data-nt="gasto" aria-pressed="true">Egreso (pagué)</button><button type="button" class="chip" data-nt="ingreso" aria-pressed="false">Ingreso (cobré)</button></div><div id="conForm"></div></div>';
   reqMostrar(h); reqPanel().dataset.id = 'connuevo';
   $('#rqCerrar').addEventListener('click', cerrarReq);
-  var pintarForm = function(tipo){
+  var pintarForm = function(tipo, pf){
+    pf = pf || {};
     $$('[data-nt]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.nt === tipo); });
-    $('#conForm').innerHTML = '<form class="fm" id="conNForm" autocomplete="off">' + conCampos({ tipo: tipo }, true) +
+    $('#conForm').innerHTML = '<form class="fm" id="conNForm" autocomplete="off">' + conCampos(Object.assign({ tipo: tipo }, pf), true) +
       '<label class="fld" style="grid-column:1/-1">Soporte ahora (opcional, también se puede subir después)<input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png,.xml"></label>' +
       '<div class="fgo"><button class="btn" type="submit">Guardar movimiento</button><span class="msg" id="conMsg" role="status"></span></div></form>';
     var f = $('#conNForm');
@@ -2543,7 +2545,7 @@ function conNuevo(){
     });
   };
   $$('[data-nt]').forEach(function(b){ b.addEventListener('click', function(){ pintarForm(b.dataset.nt); }); });
-  pintarForm('gasto');
+  pintarForm(pre.tipo || 'gasto', pre.tipo ? pre : null);
 }
 function conFormEditar(t){
   $('#conAccion').innerHTML = '<form class="fm" id="conEForm" style="margin-top:12px">' + conCampos(t, false) + '<label class="fld" style="grid-column:1/-1">Motivo del cambio (queda en el historial)<input name="motivo" required minlength="3" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Guardar cambios</button><span class="msg" id="conMsg" role="status"></span></div></form>';
@@ -2556,6 +2558,26 @@ function conFormEditar(t){
     if ('subtotal' in env || 'iva' in env) { env.subtotal = d.subtotal; env.iva = d.iva; }
     api('con_editar', env).then(function(r){ if (r && r.ok === true) conRefrescar(function(){ conAbrir(t.id, 'Cambios guardados.'); }); else { btn.disabled = false; conMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); } });
   });
+}
+
+
+/* ── Por cobrar: lo que ya se ofreció a clientes y todavía no entra ── */
+function vPorCobrar(){
+  var g = conGuardia(); if (g) return g;
+  var casos = (D.casos || []).filter(function(c){ return c.proforma_total && !c.pago_confirmado_en && CERRADOS.indexOf(c.estado) < 0; }).sort(function(a, b){ return b._dias - a._dias; });
+  var sub = casos.reduce(function(a, c){ return a + Number(c.proforma_total); }, 0), tot = Math.round(sub * 1.15 * 100) / 100;
+  var viejas = casos.filter(function(c){ return c._dias > 30; }).length;
+  var pend = (CON.movimientos || []).filter(function(t){ return t.estado === 'pendiente' && !t.caso_codigo; });
+  var h = '<p class="sub">Dinero que ya se ofreció con proforma y todavía no se cobra. <b>No es ingreso</b>: pasa al libro recién cuando el cliente paga y se registra el cobro con su factura.</p>';
+  h += '<div class="kpis">' + kpi('Por cobrar (con IVA)', usd(tot, true), casos.length + ' proforma' + (casos.length === 1 ? '' : 's') + ' abierta' + (casos.length === 1 ? '' : 's')) + kpi('Sin IVA', usd(sub, true), 'valor de las proformas') + kpi('Más de 30 días', String(viejas), viejas ? 'conviene dar seguimiento' : 'al día', viejas ? 'neg' : 'pos') + '</div>';
+  h += '<div class="block"><h3>Proformas esperando pago</h3>';
+  h += casos.length ? '<table><thead><tr><th>Cliente</th><th class="hide-s">Proforma</th><th>Estado</th><th class="r">Con IVA</th><th></th></tr></thead><tbody>' + casos.map(function(c){
+    var t = Math.round(Number(c.proforma_total) * 1.15 * 100) / 100;
+    return '<tr class="clic" data-caso="' + esc(c.codigo) + '" tabindex="0"><td>' + esc(c._nombre) + '<br><span class="tag">' + esc(c.codigo) + ' · hace ' + c._dias + ' días</span></td><td class="hide-s num">' + esc(c.proforma_numero || '—') + '</td><td>' + esc(NOM[c.estado] || c.estado) + (c._dias > 30 ? ' <span class="pill bad">+30 días</span>' : c._dias > 7 ? ' <span class="pill warn">+7 días</span>' : '') + '</td><td class="r num">' + usd(t, true) + '</td><td class="r"><button type="button" class="btn sm" data-cobrar="' + esc(c.codigo) + '">Registrar cobro</button></td></tr>';
+  }).join('') + '</tbody></table><p class="sub" style="margin-top:10px">"Registrar cobro" abre el formulario del libro ya llenado con el cliente, el código y el IVA del 15%; revisa el monto real recibido antes de guardar.</p>' : '<p class="empty">No hay proformas esperando pago. Cuando se envíe una, aparece aquí con su cliente.</p>';
+  h += '</div>';
+  if (pend.length) h += '<div class="block"><h3>Registros antiguos sin cliente ligado (' + pend.length + ')</h3><p class="sub">Proformas viejas guardadas como "ingreso pendiente" que no están ligadas a ningún código de cliente. Revísalas una por una: si ya no aplican, anúlalas con su motivo.</p><table><tbody>' + pend.slice(0, 20).map(function(t){ return '<tr class="clic" data-contx="' + t.id + '" tabindex="0"><td class="num">' + conFecha(t.fecha) + '</td><td>' + esc(t.descripcion) + '</td><td class="r num">' + usd(t.monto, true) + '</td></tr>'; }).join('') + '</tbody></table>' + (pend.length > 20 ? '<p class="sub">Mostrando 20 de ' + pend.length + '.</p>' : '') + '</div>';
+  return h;
 }
 
 /* ── Auditoría ── */
@@ -2609,16 +2631,18 @@ function conCerrarMes(mes, acepto){
 }
 
 /* ── pestañas y conexión con el resto ── */
-var _L0 = LEGACY; LEGACY = { clientes:_L0.clientes, contratos:_L0.contratos, finanzas:_L0.finanzas, movimientos:['04','movimientos'], auditoria:['04','auditoria'], cierres:['04','cierres'], proveedores:_L0.proveedores, equipo:_L0.equipo, gerencial:_L0.gerencial };
-LEGACY_NOM.finanzas = 'Resumen'; LEGACY_NOM.movimientos = 'Movimientos y soportes'; LEGACY_NOM.auditoria = 'Auditoría'; LEGACY_NOM.cierres = 'Cierre de mes';
+var _L0 = LEGACY; LEGACY = { clientes:_L0.clientes, contratos:_L0.contratos, finanzas:_L0.finanzas, movimientos:['04','movimientos'], porcobrar:['04','porcobrar'], auditoria:['04','auditoria'], cierres:['04','cierres'], proveedores:_L0.proveedores, equipo:_L0.equipo, gerencial:_L0.gerencial };
+LEGACY_NOM.finanzas = 'Resumen'; LEGACY_NOM.movimientos = 'Movimientos y soportes'; LEGACY_NOM.porcobrar = 'Por cobrar'; LEGACY_NOM.auditoria = 'Auditoría'; LEGACY_NOM.cierres = 'Cierre de mes';
 var _legV0 = legacyVista;
-legacyVista = function(k){ return ({ movimientos: vMovimientos, auditoria: vAuditoria, cierres: vCierres })[k] ? ({ movimientos: vMovimientos, auditoria: vAuditoria, cierres: vCierres })[k]() : _legV0(k); };
+var CON_VISTAS = { movimientos: vMovimientos, porcobrar: vPorCobrar, auditoria: vAuditoria, cierres: vCierres };
+legacyVista = function(k){ return CON_VISTAS[k] ? CON_VISTAS[k]() : _legV0(k); };
 var _enlazarCon0 = enlazar;
 enlazar = function(){
   _enlazarCon0();
   var ab = function(el){ conAbrir(Number(el.dataset.contx)); };
   $$('[data-contx]').forEach(function(el){ el.addEventListener('click', function(){ ab(el); }); el.addEventListener('keydown', function(e){ if (e.key === 'Enter') ab(el); }); });
-  var n = $('#conNuevo'); if (n) n.addEventListener('click', conNuevo);
+  var n = $('#conNuevo'); if (n) n.addEventListener('click', function(){ conNuevo(); });
+  $$('[data-cobrar]').forEach(function(b){ b.addEventListener('click', function(e){ e.stopPropagation(); var c = (D.casos || []).filter(function(x){ return x.codigo === b.dataset.cobrar; })[0]; if (!c) return; var tot = Math.round((Number(c.proforma_total) || 0) * 1.15 * 100) / 100, sub = Number(c.proforma_total) || 0; conNuevo({ tipo:'ingreso', cliente:c._nombre, caso_codigo:c.codigo, monto:tot, subtotal:sub, iva:Math.round((tot - sub) * 100) / 100, categoria:'Venta de servicios', descripcion:'Pago de proforma ' + (c.proforma_numero || '') + ' - ' + c._nombre }); }); });
   var ri = $('#conReint'); if (ri) ri.addEventListener('click', function(){ CON = null; pintar(); });
   $$('[data-cftipo]').forEach(function(b){ b.addEventListener('click', function(){ CON_F.tipo = b.dataset.cftipo; CON_F.lim = 60; pintar(); }); });
   var s = $('#conFsin'); if (s) s.addEventListener('click', function(){ CON_F.sin = !CON_F.sin; pintar(); });
