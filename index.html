@@ -527,6 +527,31 @@ button.nav-tg{cursor:pointer}button.nav-tg:hover{color:var(--ink)}
 .dp-lista ul,.dp-ul{margin:8px 0 0;padding-left:18px;line-height:1.7}
 .dp-at{margin:12px 0 0}
 @media(max-width:860px){#navDeps{display:contents}#navDeps .nav-gr,.nav-emp{display:none}#navDeps .nav-b.pr{display:none}.nav-b .nn{display:none}.dp-obra{grid-template-columns:1fr;padding:18px}}
+
+/* ── recorrido y pipeline ── */
+#main{min-width:0}
+.rec-box{margin:16px 0 6px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.rec-h{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}.rec-h span{text-transform:none;letter-spacing:0;color:var(--ink);font-weight:600}
+.rec{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}
+.rec-i{flex:1 0 74px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:12px;color:var(--muted)}
+.rec-i b{font-size:12.5px;color:var(--ink);font-weight:600}.rec-i.todo b{color:var(--muted)}.rec-i em{font-style:normal;font-size:11.5px}
+.rec-d{font:700 11px var(--head);letter-spacing:.08em;margin-top:6px}
+.rec-c{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px dashed #2a4a78;color:var(--muted)}
+.rec-i.ok .rec-c{border:2px solid rgba(47,212,160,.6);background:rgba(47,212,160,.16);color:#2fd4a0}
+.rec-i.now .rec-c{border:2px solid var(--gold);background:rgba(254,212,5,.16);color:var(--gold)}
+.cc-dep{color:var(--teal)}
+.pipe-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}.pipe-h h3{margin:0}.pipe-h span{font-size:13px;color:var(--muted)}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.pcol{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pcol.ext{border-style:dashed;background:transparent}
+.pcol-h{display:flex;justify-content:space-between;align-items:center}.pcol-h b{font:700 15px var(--head)}.pcol-h i{font-style:normal;font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:99px;background:var(--line2);color:var(--ink2)}
+.pcol-s{font-size:12.5px;color:var(--muted);min-height:32px}.pcol-e{font-size:13px;color:var(--muted);padding:14px 4px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.pc{display:flex;flex-direction:column;gap:5px;text-align:left;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);color:var(--ink);min-width:0}
+.pc:hover{border-color:var(--teal)}.pc.al-rojo{border-color:rgba(255,107,87,.6)}.pc.al-amarillo{border-color:rgba(254,212,5,.5)}
+.pc-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pc-t b{font-size:14.5px;overflow-wrap:anywhere}.pc-t i{font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.pc-s{font-size:12.5px;color:var(--ink2);line-height:1.4}.pc-b{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}.pc-b .late{color:var(--rust);font-weight:700}.pc-b b{color:var(--ink)}
+.pc-w{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:8px;background:rgba(0,158,231,.16);color:#7fd0ff;align-self:flex-start}
+@media(max-width:1180px){.pipe{grid-template-columns:repeat(5,240px);overflow-x:auto;padding-bottom:6px}}
 </style>
 </head>
 <body>
@@ -1956,7 +1981,8 @@ function vDep(d){
       (prop.length ? '<div class="dp-lista"><b>Lo que llevará (propuesta, falta confirmarla)</b><ul>' + prop.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>' : '') + '</div></div>';
   } else {
     var at = DEP_ATAJOS[d.numero] || [];
-    h += '<div class="block"><h3>Lo que ya funciona</h3>' + (ya.length ? '<ul class="dp-ul">' + ya.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '<p class="empty" style="padding:6px 0">Aún no hay nada en marcha.</p>') +
+    if (d.numero === '03') h += pipeline03();
+    if (d.numero !== '03') h += '<div class="block"><h3>Lo que ya funciona</h3>' + (ya.length ? '<ul class="dp-ul">' + ya.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '<p class="empty" style="padding:6px 0">Aún no hay nada en marcha.</p>') +
       (at.length ? '<p class="dp-at">' + at.map(function(a){ return '<button type="button" class="btn ghost" data-ir="' + a[0] + '">Abrir ' + esc(a[1]) + '</button>'; }).join(' ') + '</p>' : '') + '</div>';
   }
   var hij = depHijos(d.numero);
@@ -1976,7 +2002,7 @@ function vDepVista(){
     if (d) {
       var h = vDep(d), ks = legacyDe(d.numero);
       if (!ks.length) return h;
-      var i1 = h.indexOf('<div class="block">'), i2 = h.indexOf('<div class="dp-obra">'), i = i1 < 0 ? i2 : i2 < 0 ? i1 : Math.min(i1, i2);
+      var i1 = h.indexOf('<div class="block">'), i2 = h.indexOf('<div class="dp-obra">'), i = i1 < 0 ? i2 : i2 < 0 ? i1 : Math.min(i1, i2); var i3 = h.indexOf('<div class="kpis">'); if (i3 >= 0 && (i < 0 || i3 < i)) i = i3;
       var cur = DEP_TAB[d.numero] || 'general';
       var tab = function(k, t){ return '<button type="button" class="chip" data-deptab="' + d.numero + '|' + k + '" aria-pressed="' + (cur === k) + '">' + t + '</button>'; };
       var tabs = '<div class="fchips" style="margin:14px 0 18px">' + tab('general', 'General') + ks.map(function(k){ return tab(k, LEGACY_NOM[k]); }).join('') + '</div>';
@@ -2040,6 +2066,82 @@ demoRespuesta = function(accion, extra){
   if (accion === 'req_departamentos') return { ok:true, departamentos:DEMO_DEP };
   return _demoDep0(accion, extra);
 };
+
+
+/* ═════════ RECORRIDO: el cliente atraviesa los departamentos (todo atado al mismo código CLI-xxx) ═════════ */
+// Se calcula con los datos que ya existen (estado del caso, pago, contrato, marketing): no se duplica nada.
+function recorrido(c){
+  var r = RANGO[c.estado]; if (r == null) r = -1;
+  var ct = c._ct, m = MKT[c.codigo];
+  var req = r >= 0 || !!c.req_codigo, prop = r >= 2 || !!c.propuesta_enviada_en, prof = r >= 4 || !!c.proforma_numero;
+  var pago = r >= 5 || !!c.pago_confirmado_en, cont = (ct && ct.estado === 'firmado') || r >= 7, activo = r >= 8;
+  var sec = [
+    { d:'03', t:'Requerimiento', ok:req, sub: req ? (c.req_codigo || 'recibido') : 'pendiente' },
+    { d:'03', t:'Propuesta', ok:prop, sub: prop ? 'enviada' : (c.estado === 'propuesta_en_elaboracion' ? 'en elaboración' : 'pendiente') },
+    { d:'03', t:'Proforma', ok:prof, sub: prof ? (c.proforma_numero || 'enviada') : 'pendiente' },
+    { d:'04', t:'Pago', ok:pago, sub: pago ? 'confirmado' : 'sin pagar' },
+    { d:'05', t:'Contrato', ok:cont, sub: cont ? 'firmado' : (ct ? textoContrato(ct) : (pago ? 'por crear' : 'después del pago')) },
+    { d:'01', t:'Construcción', ok:activo, sub: activo ? 'en marcha' : (cont ? 'por iniciar' : 'tras el contrato') }
+  ];
+  var cerrado = CERRADOS.indexOf(c.estado) >= 0, now = -1;
+  if (!cerrado) for (var i = 0; i < sec.length; i++) if (!sec[i].ok) { now = i; break; }
+  sec.forEach(function(s, i){ s.est = s.ok ? 'ok' : (i === now ? 'now' : 'todo'); });
+  sec.push(m ? { d:'02', t:'Marketing', ok:false, est:'ok', sub: m.mes_publicadas + '/' + m.mes_total + ' publicadas' } : { d:'02', t:'Marketing', ok:false, est:'todo', sub:'no contratado' });
+  sec.push({ d:'10', t:'Soporte', ok:activo, est: activo ? 'ok' : 'todo', sub: activo ? 'atendiendo' : 'al activarse' });
+  return { pasos:sec, ahora: cerrado ? null : (now >= 0 ? sec[now].d : '10') };
+}
+function dondeEsta(c){ return recorrido(c).ahora; }
+function htmlRecorrido(c){
+  var rc = recorrido(c);
+  return '<div class="rec-box"><div class="rec-h">Recorrido por la empresa' + (rc.ahora ? ' <span>· ahora en ' + esc(depNombre(rc.ahora)) + '</span>' : '') + '</div><div class="rec">' +
+    rc.pasos.map(function(p){ return '<div class="rec-i ' + p.est + '"><span class="rec-c">' + (p.est === 'ok' ? '✓' : p.est === 'now' ? '●' : '·') + '</span><span class="rec-d">' + esc(p.d) + '</span><b>' + esc(p.t) + '</b><em>' + esc(p.sub) + '</em></div>'; }).join('') + '</div></div>';
+}
+var _fichaHtmlRec0 = fichaHtml;
+fichaHtml = function(c){
+  var h = _fichaHtmlRec0(c), k = '<div class="ftabs" role="tablist" aria-label="Secciones del cliente">', i = h.indexOf(k);
+  return i < 0 ? h : h.slice(0, i) + htmlRecorrido(c) + h.slice(i);
+};
+var _tarjetaClienteRec0 = tarjetaCliente;
+tarjetaCliente = function(c){
+  var h = _tarjetaClienteRec0(c), w = dondeEsta(c);
+  return w ? h.replace('<span class="cx">', '<span class="cx"><span class="cc cc-dep">Ahora en ' + esc(w) + ' · ' + esc((depPorNum(w) || { nombre:'' }).nombre) + '</span>') : h;
+};
+
+/* ── 03 Negocios y ventas: pipeline ── */
+var PIPE03 = [
+  ['Requerimiento', 'Entró por WhatsApp o formulario', ['requerimiento_recibido']],
+  ['Propuesta', 'Se prepara y se envía', ['propuesta_en_elaboracion', 'propuesta_enviada']],
+  ['Reunión', 'Agendada con el cliente', ['reunion_agendada']],
+  ['Proforma', 'Esperando que el cliente pague', ['proforma_enviada']]
+];
+var OTROS03 = ['pagado', 'contrato_enviado', 'contrato_firmado', 'activo'];
+function tarj03(c, ext){
+  var w = dondeEsta(c), al = c._al;
+  return '<button type="button" class="pc' + (al ? ' al-' + al.nivel : '') + '" data-caso="' + esc(c.codigo) + '"><span class="pc-t"><b>' + esc(c._nombre) + '</b><i>' + esc(c.codigo) + '</i></span>' +
+    '<span class="pc-s">' + esc(ext ? (al ? al.texto : siguientePaso(c)) : siguientePaso(c)) + '</span>' +
+    '<span class="pc-b"><span class="' + (al ? 'late' : '') + '">' + (c._dias === 0 ? 'hoy' : 'hace ' + c._dias + ' d') + '</span>' + (c.proforma_total != null ? '<b>' + usd(c.proforma_total) + '</b>' : '') + '</span>' +
+    (ext && w ? '<span class="pc-w">Ahora en ' + esc(w) + ' · ' + esc((depPorNum(w) || { nombre:'' }).nombre) + '</span>' : '') + '</button>';
+}
+function pipeline03(){
+  var ab = abiertos().filter(function(c){ return c.estado !== 'pausado'; });
+  var enVentas = ab.filter(function(c){ return PIPE03.some(function(p){ return p[2].indexOf(c.estado) >= 0; }); });
+  var otros = ab.filter(function(c){ return OTROS03.indexOf(c.estado) >= 0; });
+  var porCobrar = D.casos.filter(function(c){ return c.estado === 'proforma_enviada' || c.estado === 'contrato_enviado' || c.estado === 'contrato_firmado'; }).reduce(function(a, c){ return a + (Number(c.proforma_total) || 0); }, 0);
+  var sinPago = D.casos.filter(function(c){ return c.estado === 'proforma_enviada'; }).length;
+  var todos = D.casos.filter(function(c){ return CERRADOS.indexOf(c.estado) < 0; }), pagaron = todos.filter(function(c){ return (RANGO[c.estado] || 0) >= 5 || !!c.pago_confirmado_en; }).length;
+  var al = alertas().length;
+  var h = '<div class="kpis">' + kpi('Clientes en el embudo', String(ab.length), enVentas.length + ' en ventas · ' + otros.length + ' ya en otros departamentos') +
+    kpi('Por cobrar', usd(porCobrar), sinPago + ' proforma' + (sinPago === 1 ? '' : 's') + ' sin pagar') +
+    kpi('Piden atención', String(al), al ? 'mira los marcados en rojo' : 'todo al día', al ? 'neg' : '') +
+    kpi('Han pagado', todos.length ? Math.round(pagaron / todos.length * 100) + '%' : '—', pagaron + ' de ' + todos.length + ' clientes') + '</div>';
+  h += '<div class="block"><div class="pipe-h"><h3>Pipeline de ventas</h3><span>Rojo: pide atención en esa etapa. Toca un cliente para ver su recorrido completo.</span></div><div class="pipe">';
+  PIPE03.forEach(function(p){
+    var l = ab.filter(function(c){ return p[2].indexOf(c.estado) >= 0; });
+    h += '<div class="pcol"><div class="pcol-h"><b>' + esc(p[0]) + '</b><i>' + l.length + '</i></div><div class="pcol-s">' + esc(p[1]) + '</div>' + (l.length ? l.map(function(c){ return tarj03(c, false); }).join('') : '<div class="pcol-e">Nadie en esta etapa</div>') + '</div>';
+  });
+  h += '<div class="pcol ext"><div class="pcol-h"><b>En otros departamentos</b><i>' + otros.length + '</i></div><div class="pcol-s">Ya no dependen de ventas, pero se siguen viendo aquí</div>' + (otros.length ? otros.map(function(c){ return tarj03(c, true); }).join('') : '<div class="pcol-e">Nadie todavía</div>') + '</div>';
+  return h + '</div></div>';
+}
 
 })();
 </script>
