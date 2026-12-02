@@ -2495,6 +2495,7 @@ function conSubir(id, f, forzar, tipo, archivo){
 }
 
 /* ── formularios: nuevo y editar ── */
+function conProvs(){ var m = {}; (CON.movimientos || []).forEach(function(t){ if (t.proveedor) m[t.proveedor.trim()] = 1; }); ((typeof PROV !== 'undefined' && PROV && PROV.proveedores) || []).forEach(function(p){ if (p.nombre) m[p.nombre] = 1; }); return Object.keys(m).sort(); }
 function conCampos(t, nuevo){
   var tipo = t.tipo, esI = tipo === 'ingreso', cat = CON.catalogos;
   var casos = (D && D.casos ? D.casos : []).slice().sort(function(a, b){ return String(a._nombre).localeCompare(String(b._nombre)); });
@@ -2507,7 +2508,7 @@ function conCampos(t, nuevo){
     '<label class="fld">Método de pago' + sel('metodo_pago', cat.metodos.map(function(c){ return [c, c]; }), t.metodo_pago) + '</label>' +
     '<label class="fld" style="grid-column:1/-1">Detalle<input name="descripcion" required minlength="3" maxlength="300" value="' + esc(t.descripcion || '') + '" placeholder="' + (esI ? 'Ej. Pago de la suscripción de diciembre' : 'Ej. Renovación del dominio') + '"></label>' +
     (esI ? '<label class="fld">Cliente (nombre)<input name="cliente" required maxlength="120" value="' + esc(t.cliente || '') + '"></label><label class="fld">Código del cliente<select name="caso_codigo"><option value="">— Sin código —</option>' + casos.map(function(c){ return '<option value="' + esc(c.codigo) + '"' + (c.codigo === t.caso_codigo ? ' selected' : '') + '>' + esc(c._nombre + ' (' + c.codigo + ')') + '</option>'; }).join('') + '</select></label>'
-      : '<label class="fld">Proveedor<input name="proveedor" required maxlength="120" value="' + esc(t.proveedor || '') + '"></label><label class="fld">¿Quién lo pagó?' + sel('pagado_por', cat.pagado_por.map(function(k){ return [k, CON_PAG[k] || k]; }), t.pagado_por || 'empresa') + '</label>') +
+      : '<label class="fld">Proveedor<input name="proveedor" required maxlength="120" list="conProvs" value="' + esc(t.proveedor || '') + '"><datalist id="conProvs">' + conProvs().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label><label class="fld">¿Quién lo pagó?' + sel('pagado_por', cat.pagado_por.map(function(k){ return [k, CON_PAG[k] || k]; }), t.pagado_por || 'empresa') + '</label>') +
     '<label class="fld">N.º de factura (001-001-000000123)<input name="numero_factura" pattern="[0-9]{3}-[0-9]{3}-[0-9]{9}" maxlength="17" value="' + esc(t.numero_factura || '') + '" placeholder="001-001-000000123"></label>';
   return h;
 }
