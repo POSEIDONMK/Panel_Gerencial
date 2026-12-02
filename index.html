@@ -555,13 +555,7 @@ button.nav-tg{cursor:pointer}button.nav-tg:hover{color:var(--ink)}
     <button class="nav-b" data-v="requerimientos">Pedidos entre áreas <span class="dot" id="navRq" hidden></span></button>
     <button class="nav-b" data-v="departamentos">Departamentos</button>
     <div id="navDeps"></div>
-    <div class="nav-gr nav-emp">Empresa</div>
-    <button class="nav-b" data-v="clientes">Clientes <span class="dot" id="navAl" hidden></span></button>
-    <button class="nav-b" data-v="contratos">Contratos</button>
-    <button class="nav-b" data-v="finanzas">Finanzas</button>
-    <button class="nav-b" data-v="proveedores">Proveedores <span class="dot" id="navPv" hidden></span></button>
-    <button class="nav-b" data-v="equipo">Equipo</button>
-    <button class="nav-b" data-v="gerencial">Gerencial</button>
+    <span hidden><span id="navAl" hidden></span><span id="navPv" hidden></span></span>
     <a class="nav-ext" href="https://chat.mkposeidon.com/app/login" target="_blank" rel="noopener noreferrer" title="Abrir Chatwoot (CRM) en una pestaña nueva">Chatwoot (CRM) <span aria-hidden="true">↗</span></a>
     <div class="rail-foot"><span id="gen">—</span><br><button class="btn ghost" id="btnRef" type="button">Actualizar</button> <button class="btn ghost" id="btnOut" type="button">Salir</button></div>
   </nav>
@@ -1894,7 +1888,7 @@ demoRespuesta = function(accion, extra){
 var DEP = null, DEP_PRON = false;
 var DEP_EST = { marcha:['En marcha','ok'], parte:['En parte','warn'], pronto:['Próximamente','mute'], definir:['Por definir','mute'] };
 // Pantallas del panel que ya existen y pertenecen a cada departamento (atajos)
-var DEP_ATAJOS = { '03':[['clientes','Clientes'],['contratos','Contratos']], '04':[['finanzas','Finanzas'],['proveedores','Proveedores']], '05':[['contratos','Contratos']], '12':[['gerencial','Gerencial']] };
+var DEP_ATAJOS_VIEJO = { '03':[['clientes','Clientes'],['contratos','Contratos']], '04':[['finanzas','Finanzas'],['proveedores','Proveedores']], '05':[['contratos','Contratos']], '12':[['gerencial','Gerencial']] };
 function cargarDep(){
   return api('req_departamentos', { quien: rolActual() }).then(function(r){
     DEP = (r && r.ok === true && Array.isArray(r.departamentos)) ? r.departamentos : null;
@@ -1908,11 +1902,17 @@ function depPedidos(n){ return (REQ || []).filter(function(r){ return r.departam
 function depPedAbiertos(n){ return depPedidos(n).filter(reqAbierto).length; }
 function depPill(d){ var e = DEP_EST[d.estado] || DEP_EST.pronto; return '<span class="pill ' + e[1] + '">' + e[0] + '</span>'; }
 
+var DEP_ATAJOS = {};
+var DEP_TAB = {};
+var LEGACY = { clientes:['03','clientes'], contratos:['05','contratos'], finanzas:['04','finanzas'], proveedores:['04','proveedores'], equipo:['07','equipo'], gerencial:['12','gerencial'] };
+var LEGACY_NOM = { clientes:'Clientes', contratos:'Contratos', finanzas:'Finanzas', proveedores:'Proveedores', equipo:'Equipo', gerencial:'Gerencial' };
+function legacyVista(k){ return ({clientes:vClientes, contratos:vContratos, finanzas:vFinanzas, proveedores:vProveedores, equipo:vEquipo, gerencial:vGerencial})[k](); }
+function legacyDe(n){ return Object.keys(LEGACY).filter(function(k){ return LEGACY[k][0] === n; }); }
 var DEP_SVG = '<svg viewBox="0 0 400 300" width="100%" style="max-width:420px;display:block" role="img" aria-label="Un trabajador con casco arma un tablero de control"><ellipse cx="200" cy="272" rx="160" ry="13" fill="#0b1a33"/><circle cx="190" cy="150" r="122" fill="rgba(0,158,231,.10)"/><rect x="60" y="62" width="200" height="158" rx="12" fill="#0d1d38" stroke="#2a6fa8" stroke-width="2"/><rect x="60" y="62" width="200" height="26" rx="12" fill="#142744"/><circle cx="76" cy="75" r="4" fill="#ff6b57"/><circle cx="90" cy="75" r="4" fill="#fed405"/><circle cx="104" cy="75" r="4" fill="#2fd4a0"/><rect x="76" y="102" width="72" height="42" rx="7" fill="#1f5f8f"/><rect x="76" y="112" width="40" height="5" rx="2.5" fill="#7fd0ff"/><rect x="76" y="124" width="26" height="5" rx="2.5" fill="#4cc3ff" opacity=".7"/><rect x="158" y="102" width="88" height="42" rx="7" fill="none" stroke="#4cc3ff" stroke-width="2" stroke-dasharray="7 6"/><rect x="76" y="154" width="170" height="52" rx="7" fill="none" stroke="#4cc3ff" stroke-width="2" stroke-dasharray="7 6"/><circle cx="112" cy="250" r="15" fill="none" stroke="#fed405" stroke-width="7" stroke-dasharray="5 4.4"/><circle cx="112" cy="250" r="7" fill="#0d1d38" stroke="#fed405" stroke-width="3"/><circle cx="150" cy="238" r="9" fill="none" stroke="#4cc3ff" stroke-width="5" stroke-dasharray="4 3.4"/><circle cx="150" cy="238" r="4" fill="#0d1d38" stroke="#4cc3ff" stroke-width="2"/><rect x="296" y="208" width="13" height="56" rx="6" fill="#1b3358"/><rect x="314" y="208" width="13" height="56" rx="6" fill="#1b3358"/><ellipse cx="301" cy="266" rx="14" ry="6" fill="#0b1a33"/><ellipse cx="322" cy="266" rx="14" ry="6" fill="#0b1a33"/><rect x="290" y="146" width="42" height="68" rx="14" fill="#0f6fa8"/><rect x="290" y="178" width="42" height="7" fill="#fed405"/><line x1="294" y1="158" x2="268" y2="146" stroke="#0f6fa8" stroke-width="11" stroke-linecap="round"/><line x1="328" y1="160" x2="342" y2="190" stroke="#0f6fa8" stroke-width="11" stroke-linecap="round"/><circle cx="341" cy="195" r="6" fill="#f1c9a5"/><g transform="rotate(-10 262 140)"><rect x="244" y="126" width="46" height="34" rx="7" fill="#009ee7"/><rect x="252" y="135" width="22" height="5" rx="2.5" fill="#bfe9ff"/></g><circle cx="266" cy="148" r="6" fill="#f1c9a5"/><circle cx="311" cy="126" r="19" fill="#f1c9a5"/><path d="M290 124 a21 21 0 0 1 42 0 z" fill="#fed405"/><rect x="286" y="122" width="50" height="7" rx="3.5" fill="#f5a524"/><circle cx="305" cy="130" r="2" fill="#0b1a33"/><circle cx="317" cy="130" r="2" fill="#0b1a33"/><path d="M305 137 q6 5 12 0" stroke="#0b1a33" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M232 108 l8 -10 M246 98 l4 -12 M222 96 l-2 -12" stroke="#fed405" stroke-width="3" stroke-linecap="round"/></svg>';
 
 /* ── menú lateral ── */
 function navDep(d){
-  var n = depPedAbiertos(d.numero);
+  var n = depPedAbiertos(d.numero) + (d.numero === '03' ? alertas().length : 0) + (d.numero === '04' ? provAtencion().length : 0);
   return '<button type="button" class="nav-b' + (d.estado === 'pronto' ? ' pr' : '') + '" data-v="dep:' + esc(d.numero) + '"' + (VISTA === 'dep:' + d.numero ? ' aria-current="page"' : '') + '><span class="nn">' + esc(d.numero) + '</span><span class="nt">' + esc(d.nombre) + '</span>' + (n ? '<span class="dot">' + n + '</span>' : '') + '</button>';
 }
 function pintarNavDeps(){
@@ -1973,7 +1973,16 @@ function vDepVista(){
   if (/^dep:/.test(VISTA)) {
     if (!DEP) return '<p class="empty">No se pudo leer la lista de departamentos.</p>';
     var d = depPorNum(VISTA.slice(4));
-    if (d) return vDep(d);
+    if (d) {
+      var h = vDep(d), ks = legacyDe(d.numero);
+      if (!ks.length) return h;
+      var i1 = h.indexOf('<div class="block">'), i2 = h.indexOf('<div class="dp-obra">'), i = i1 < 0 ? i2 : i2 < 0 ? i1 : Math.min(i1, i2);
+      var cur = DEP_TAB[d.numero] || 'general';
+      var tab = function(k, t){ return '<button type="button" class="chip" data-deptab="' + d.numero + '|' + k + '" aria-pressed="' + (cur === k) + '">' + t + '</button>'; };
+      var tabs = '<div class="fchips" style="margin:14px 0 18px">' + tab('general', 'General') + ks.map(function(k){ return tab(k, LEGACY_NOM[k]); }).join('') + '</div>';
+      if (cur !== 'general' && ks.indexOf(cur) >= 0) return h.slice(0, i < 0 ? h.length : i) + tabs + legacyVista(cur);
+      return h.slice(0, i < 0 ? h.length : i) + tabs + (i < 0 ? '' : h.slice(i));
+    }
   }
   return '<p class="empty">No encuentro esta pantalla.</p>';
 }
@@ -1982,8 +1991,11 @@ function vDepVista(){
 var _enlazarDep0 = enlazar;
 enlazar = function(){
   _enlazarDep0();
+  $$('[data-deptab]').forEach(function(el){ el.addEventListener('click', function(){ var p = el.dataset.deptab.split('|'); DEP_TAB[p[0]] = p[1]; pintar(); }); });
   var n = $('#dpNuevo'); if (n) n.addEventListener('click', function(){ abrirReqNuevo(n.dataset.dep); });
 };
+var _irDep0 = ir;
+ir = function(v){ if (LEGACY[v]) { DEP_TAB[LEGACY[v][0]] = v; v = 'dep:' + LEGACY[v][0]; } _irDep0(v); };
 var _pintarDep0 = pintar;
 pintar = function(){
   _pintarDep0.apply(this, arguments);
@@ -2014,7 +2026,7 @@ var DEMO_DEP = [
   ['04','Contabilidad y auditoría','marcha',null,'Ingresos, gastos, proveedores y control.',['Ingresos y gastos','Proveedores'],['Comprobantes de cada gasto']],
   ['05','Legal','parte',null,'Contratos y cumplimiento.',['Contratos con firma por código'],['Plantillas de contrato']],
   ['06','Logística y eventos','pronto',null,'Eventos y logística de clientes.',[],['Calendario de eventos']],
-  ['07','Recursos humanos','pronto',null,'Equipo, freelancers y accesos.',[],['Directorio del equipo','Freelancers y pagos','Accesos y roles del panel']],
+  ['07','Recursos humanos','parte',null,'Equipo, freelancers y accesos.',['Qué espera a cada uno (CEO y CIO)'],['Directorio del equipo','Freelancers y pagos','Accesos y roles del panel']],
   ['08','Administración','pronto',null,'Trámites, compras y archivo.',[],['Vencimientos de dominios y licencias']],
   ['09','Investigación y capacitación','pronto',null,'Pruebas, conocimiento y formación.',[],['Base de conocimiento de Afrodita']],
   ['10','Soporte y servicios','parte',null,'Atención y soporte a los clientes.',['Atención por Chatwoot'],['Tickets de soporte']],
