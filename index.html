@@ -581,6 +581,7 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .eco-pz{padding:12px;border:1px solid var(--line2);border-radius:14px;margin-bottom:10px;background:rgba(255,255,255,.03)}.eco-pzh{display:flex;justify-content:space-between;margin-bottom:8px}
 .eco-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eco-g .fld,#ecoEst .fld{display:flex;flex-direction:column;gap:4px;font-size:13px}.eco-g select,.eco-g input,#ecoEst select,#ecoEst input{width:100%}.eco-pz .fgo{margin-top:8px}
 .eco-rs{display:grid;gap:8px}.eco-r{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--ink);text-align:left;width:100%}.eco-r:hover{border-color:#02d4fc}
+.eco-sm{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--muted)}.eco-sg{margin:0 0 8px;font-size:13px}.eco-fl{display:grid;gap:8px}.eco-f1{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.03)}.eco-fn{display:flex;flex-direction:column;min-width:0}.eco-fn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -2758,10 +2759,40 @@ function ecoCargar(){
   return api('eco_listar', { quien: rolActual() }).then(function(r){
     ECO_CARGANDO = false;
     ECO = (r && r.ok === true) ? r : { error: limpio((r && r.mensaje) || 'No se pudo leer Ecosistemas.'), ecosistemas: [] };
+    if (!ECO.error) ecoN8n();
   });
 }
+var ECO_N8N = null, ECO_N8N_ERR = null;
+function ecoN8n(){
+  return api('eco_n8n', { quien: rolActual() }).then(function(r){
+    if (r && r.ok === true) { ECO_N8N = {}; ECO_N8N_ERR = null; r.flujos.forEach(function(f){ ECO_N8N[f.id] = f; }); }
+    else { ECO_N8N = {}; ECO_N8N_ERR = limpio((r && r.mensaje) || 'No se pudo leer n8n.'); }
+    pintar();
+    if (ECO_ABIERTO) ecoAbrir(ECO_ABIERTO);
+  });
+}
+/* semáforo de una pieza: apagado = rojo, con fallas = ámbar, funcionando = verde, sin datos = gris */
+function ecoSem(p){
+  if (!p.workflow_n8n_id) return { c:'#8aa0bd', t:'Sin conectar a n8n', k:'' };
+  if (ECO_N8N === null) return { c:'#8aa0bd', t:'Leyendo n8n…', k:'' };
+  var f = ECO_N8N[p.workflow_n8n_id];
+  if (!f) return { c:'#ef6f6c', t:'El flujo ya no existe en n8n', k:'neg' };
+  if (!f.activo) return { c:'#ef6f6c', t:'Flujo apagado', k:'neg' };
+  if (f.err7 > 0) return { c:'#f5b942', t:f.err7 + (f.err7 === 1 ? ' falla' : ' fallas') + ' en 7 días · última ' + hace(f.ultimo_error), k:'warn' };
+  if (f.ultima) return { c:'#2fd39a', t:'Funcionando · última ejecución ' + hace(f.ultima), k:'ok' };
+  return { c:'#8aa0bd', t:'Encendido, sin ejecuciones recientes', k:'' };
+}
+function ecoPrefijo(e){ return String(e.cliente || '').trim().split(/\s+/)[0].toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, ''); }
+function ecoFlujosDe(e){ var pre = ecoPrefijo(e); if (!ECO_N8N || pre.length < 2) return []; return Object.keys(ECO_N8N).map(function(k){ return ECO_N8N[k]; }).filter(function(f){ return f.nombre.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ ]/g, '').split(/\s+/)[0] === pre; }).sort(function(a, b){ return (b.activo - a.activo) || a.nombre.localeCompare(b.nombre); }); }
+function ecoSugerido(e, p){
+  var stop = ['agente','completo','pagina','página','web','para','digitales','insumos','informativa','integrada'];
+  var ks = String(p.nombre).toLowerCase().split(/[^a-záéíóúñ0-9]+/).filter(function(w){ return w.length >= 4 && stop.indexOf(w) < 0; });
+  var usados = e.piezas.map(function(x){ return x.workflow_n8n_id; });
+  return ecoFlujosDe(e).filter(function(f){ return usados.indexOf(f.id) < 0 && ks.some(function(k){ return f.nombre.toLowerCase().indexOf(k) >= 0; }); })[0] || null;
+}
 function ecoRefrescar(fn){ ECO = null; ecoCargar().then(function(){ pintar(); if (fn) fn(); }); }
-function ecoPunto(p){ var c = { por_construir:'#8aa0bd', en_construccion:'#f5b942', en_qa:'#02d4fc', entregada:'#7f8cff', activa:'#2fd39a', pausa:'#9a6bff' }[p.estado] || '#8aa0bd'; return '<i class="eco-d" style="background:'+c+'" title="'+esc(p.nombre)+' · '+esc(ECO_NOM[p.estado]||p.estado)+'"></i>'; }
+function ecoPunto(p){ if (p.workflow_n8n_id && ECO_N8N && ECO_N8N[p.workflow_n8n_id]) { var sm = ecoSem(p); return '<i class="eco-d" style="background:'+sm.c+'" title="'+esc(p.nombre)+' · '+esc(sm.t)+'"></i>'; } var c = { por_construir:'#8aa0bd', en_construccion:'#f5b942', en_qa:'#02d4fc', entregada:'#7f8cff', activa:'#2fd39a', pausa:'#9a6bff' }[p.estado] || '#8aa0bd'; return '<i class="eco-d" style="background:'+c+'" title="'+esc(p.nombre)+' · '+esc(ECO_NOM[p.estado]||p.estado)+'"></i>'; }
+function ecoFallas(){ if (!ECO || ECO.error || !ECO_N8N) return 0; var n = 0; ECO.ecosistemas.forEach(function(e){ e.piezas.forEach(function(p){ if (p.workflow_n8n_id) { var c = ecoSem(p).k; if (c === 'neg' || c === 'warn') n++; } }); }); return n; }
 function ecoSinConectar(e){ return e.piezas.filter(function(p){ return p.area === '01' && !p.workflow_n8n_id && ['en_construccion','en_qa','entregada','activa'].indexOf(p.estado) >= 0; }).length; }
 function ecoTarjeta(e){
   var d = dias(e.estado_desde), espera = e.estado === 'por_construir' && d >= 3;
@@ -2777,7 +2808,7 @@ function vEcosistemas(){
   var L = ECO.ecosistemas, n = function(s){ return L.filter(function(e){ return e.estado === s; }).length; };
   var espera = L.filter(function(e){ return e.estado === 'por_construir' && dias(e.estado_desde) >= 3; });
   var sinc = L.reduce(function(a, e){ return a + ecoSinConectar(e); }, 0);
-  h += '<div class="kpis">'+kpi('Ecosistemas', String(L.length), n('activo')+' activos')+kpi('Por construir', String(n('por_construir')), espera.length ? espera.length+' esperan 3+ días' : 'al día', espera.length ? 'neg' : '')+kpi('En QA', String(n('en_qa')), 'antes de entregar')+kpi('Piezas sin conectar', String(sinc), sinc ? 'falta el ID del flujo de n8n' : 'todo enlazado', sinc ? 'neg' : 'pos')+'</div>';
+  h += '<div class="kpis">'+kpi('Ecosistemas', String(L.length), n('activo')+' activos')+kpi('Por construir', String(n('por_construir')), espera.length ? espera.length+' esperan 3+ días' : 'al día', espera.length ? 'neg' : '')+kpi('En QA', String(n('en_qa')), 'antes de entregar')+kpi('Piezas con falla', String(ecoFallas()), ECO_N8N === null ? 'leyendo n8n…' : (ECO_N8N_ERR ? 'n8n no respondió' : (sinc ? sinc + ' sin conectar' : 'todo vigilado')), ecoFallas() ? 'neg' : (sinc ? '' : 'pos'))+'</div>';
   if (espera.length) h += '<div class="avisoc" style="cursor:default">'+IC.warn+'<span><b>'+espera.map(function(e){ return esc(e.cliente); }).join(', ')+'</b> ya pagó y firmó, pero nadie ha empezado a construir.</span></div>';
   if (!L.length) return h + '<div class="vacio"><b>Aún no hay ecosistemas</b><span>Aparecen solos en cuanto un contrato queda firmado por el cliente y por Poseidón.</span></div>';
   h += '<div class="eco-board">' + ECO_COLS.filter(function(c){ return n(c[0]) || ['por_construir','en_construccion','en_qa','activo'].indexOf(c[0]) >= 0; }).map(function(c){
@@ -2794,6 +2825,27 @@ function ecoAbrir(id, aviso){
     ecoDibujar(r, aviso);
   });
 }
+function ecoSemHtml(e, p){
+  var sm = ecoSem(p), sg = !p.workflow_n8n_id ? ecoSugerido(e, p) : null;
+  return '<p class="eco-sm"><i class="eco-d" style="background:'+sm.c+'"></i><span>'+esc(sm.t)+'</span></p>'+
+    (sg ? '<p class="eco-sg">Parece ser <b>'+esc(sg.nombre)+'</b> <button type="button" class="btn ghost sm" data-vinc="'+esc(sg.id)+'" data-pieza="'+p.id+'">Vincular</button></p>' : '');
+}
+function ecoFlujosHtml(e){
+  var fl = ecoFlujosDe(e);
+  if (ECO_N8N === null) return '';
+  if (ECO_N8N_ERR) return '<p class="sub">'+esc(ECO_N8N_ERR)+'</p>';
+  if (!fl.length) return '<p class="sub">No encontré flujos de n8n que empiecen con el nombre de este cliente. Si los nombras así (por ejemplo "'+esc(ecoPrefijo(e) || 'CLIENTE')+' - Reporte diario"), aparecen aquí solos.</p>';
+  return '<h4 style="margin:16px 0 8px">Flujos de n8n de este cliente ('+fl.length+')</h4><div class="eco-fl">'+fl.map(function(f){
+    var sm = ecoSem({ workflow_n8n_id: f.id }), yaEn = e.piezas.filter(function(x){ return x.workflow_n8n_id === f.id; })[0];
+    return '<div class="eco-f1"><i class="eco-d" style="background:'+sm.c+'"></i><span class="eco-fn"><b>'+esc(f.nombre)+'</b><span class="tag">'+esc(sm.t)+'</span></span>'+
+      (yaEn ? '<span class="pill ok">en «'+esc(yaEn.nombre)+'»</span>' : '<select data-vsel="'+esc(f.id)+'"><option value="">Vincular a…</option>'+e.piezas.map(function(x){ return '<option value="'+x.id+'">'+esc(x.nombre)+'</option>'; }).join('')+'</select>')+'</div>'; }).join('')+'</div>';
+}
+function ecoVincular(e, piezaId, flujoId){
+  return api('eco_pieza', { pieza_id: Number(piezaId), workflow_n8n_id: flujoId, quien: rolActual() }).then(function(q){
+    if (q && q.ok === true) ecoRefrescar(function(){ ecoAbrir(e.id, 'Flujo vinculado.'); });
+    else alert((q && q.mensaje) || 'No se pudo vincular.');
+  });
+}
 function ecoDibujar(r, aviso){
   var e = r.ecosistema, caso = (D.casos || []).filter(function(c){ return c.codigo === e.codigo; })[0] || {};
   var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">ECOSISTEMA · '+esc(e.codigo||'')+(e.contrato?' · '+esc(e.contrato):'')+'</div><h3>'+esc(e.cliente||'Cliente')+'</h3>'+
@@ -2802,12 +2854,13 @@ function ecoDibujar(r, aviso){
     '<p style="margin:10px 0">'+(safeUrl(caso.req_url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(caso.req_url))+'">Ver lo que pidió el cliente ↗</a> ' : '')+'<button type="button" class="btn ghost sm" data-caso="'+esc(e.codigo)+'">Abrir ficha · QA y entrega</button></p>'+
     '<h4 style="margin:16px 0 8px">Piezas ('+e.piezas.length+')</h4>'+
     (e.piezas.length ? e.piezas.map(function(p){
-      return '<form class="eco-pz" data-pz="'+p.id+'"><div class="eco-pzh"><b>'+esc(p.nombre)+'</b><span class="tag">Área '+esc(p.area)+'</span></div>'+
+      return '<form class="eco-pz" data-pz="'+p.id+'"><div class="eco-pzh"><b>'+esc(p.nombre)+'</b><span class="tag">Área '+esc(p.area)+'</span></div>'+ecoSemHtml(e, p)+
       '<div class="eco-g"><label class="fld">Estado<select name="estado">'+ECO_PIEZA_ESTADOS.map(function(s){ return '<option value="'+s+'"'+(s===p.estado?' selected':'')+'>'+ECO_NOM[s]+'</option>'; }).join('')+'</select></label>'+
       '<label class="fld">Versión<input name="version" maxlength="40" value="'+esc(p.version||'')+'" placeholder="v1.0"></label>'+
       '<label class="fld">ID del flujo en n8n<input name="workflow_n8n_id" maxlength="60" value="'+esc(p.workflow_n8n_id||'')+'" placeholder="opcional"></label>'+
       '<label class="fld">Base de datos<input name="base_datos" maxlength="80" value="'+esc(p.base_datos||'')+'" placeholder="opcional"></label></div>'+
       '<div class="fgo"><button class="btn sm" type="submit">Guardar</button> <span class="msg" data-pzm></span></div></form>'; }).join('') : '<p class="empty">Este contrato no trae servicios. Se agregan al editar el contrato.</p>')+
+    ecoFlujosHtml(e)+
     '<h4 style="margin:16px 0 8px">Estado del ecosistema</h4><form class="fm" id="ecoEst"><label class="fld">Pasar a<select name="estado">'+ECO_COLS.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===e.estado?' selected':'')+'>'+c[1]+'</option>'; }).join('')+'</select></label><label class="fld">Nota (obligatoria para Entregado y En pausa)<input name="nota" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Cambiar estado</button> <span class="msg" id="ecoMsg"></span></div></form>'+
     '<p class="sub" style="margin-top:6px">La entrega al cliente solo la aprueba el CEO.</p>'+
     '<h4 style="margin:16px 0 6px">Bitácora</h4>'+(r.bitacora.length ? '<ul class="dp-ul">'+r.bitacora.map(function(x){ return '<li><b>'+esc(x.quien)+'</b> · '+esc(x.accion)+(x.detalle?' — '+esc(x.detalle):'')+' <span class="tag">'+hace(x.created_at)+'</span></li>'; }).join('')+'</ul>' : '<p class="empty">Sin cambios todavía.</p>')+'</div>';
@@ -2819,6 +2872,8 @@ function ecoDibujar(r, aviso){
       btn.disabled = false;
       if (q && q.ok === true) { m.className = 'msg ok'; m.textContent = q.sin_cambios ? 'Sin cambios.' : 'Guardado ✓'; if (!q.sin_cambios) ecoRefrescar(function(){ ecoAbrir(e.id, 'Pieza actualizada.'); }); }
       else { m.className = 'msg err'; m.textContent = limpio((q && q.mensaje) || 'No se pudo guardar.'); } }); }); });
+  $$('[data-vinc]', reqPanel()).forEach(function(b){ b.addEventListener('click', function(){ b.disabled = true; ecoVincular(e, b.dataset.pieza, b.dataset.vinc); }); });
+  $$('[data-vsel]', reqPanel()).forEach(function(sel){ sel.addEventListener('change', function(){ if (sel.value) { sel.disabled = true; ecoVincular(e, sel.value, sel.dataset.vsel); } }); });
   $('#ecoEst').addEventListener('submit', function(ev){ ev.preventDefault(); var f = ev.target, btn = f.querySelector('button'), m = $('#ecoMsg'); btn.disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
     api('eco_estado', { id: e.id, estado: f.elements.estado.value, nota: f.elements.nota.value, quien: rolActual() }).then(function(q){
       btn.disabled = false;
@@ -2843,6 +2898,11 @@ demoRespuesta = function(accion, extra){
       { id:3, ecosistema_id:1, nombre:'Insumos digitales', area:'02', estado:'activa' }, { id:4, ecosistema_id:1, nombre:'Community Manager completo', area:'02', estado:'por_construir' } ] },
     { id:2, codigo:'CLI-003', cliente:'Vital 360', contacto:'Isaac Pardo', contrato:'CON-005', estado:'por_construir', estado_desde:hz(4), piezas:[ { id:5, ecosistema_id:2, nombre:'Community Manager completo', area:'02', estado:'por_construir' } ] } ];
   if (accion === 'eco_listar') return { ok:true, ecosistemas:L, estados:[] };
+  if (accion === 'eco_n8n') return { ok:true, flujos:[
+    { id:'abc123', nombre:'MC - Emily v2 (Fcar y Jaltest)', activo:true, ultima:hz(0), ok7:39, err7:0, ultimo_error:null },
+    { id:'mbp1', nombre:'MC EMILY REDES (Messenger e Instagram)', activo:true, ultima:null, ok7:0, err7:0, ultimo_error:null },
+    { id:'mrd1', nombre:'MC - Reporte Diario', activo:true, ultima:hz(1), ok7:6, err7:2, ultimo_error:hz(2) },
+    { id:'mof', nombre:'MC - Prueba de aviso', activo:false, ultima:null, ok7:0, err7:0, ultimo_error:null } ] };
   if (accion === 'eco_ver') { var e = L.filter(function(x){ return x.id === extra.id; })[0]; return e ? { ok:true, ecosistema:e, bitacora:[{ quien:'sistema', accion:'creado', detalle:'Creado automáticamente al firmarse '+e.contrato, created_at:hz(5) }] } : { ok:false, mensaje:'No existe.' }; }
   return { ok:true };
 };
