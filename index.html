@@ -325,8 +325,8 @@ svg[viewBox="0 0 24 24"]{width:18px;height:18px;fill:none;stroke:currentColor;st
 .eg{grid-column:1/-1;display:flex;justify-content:flex-end}
 .hmeses{margin-top:26px;padding:16px 18px;border-radius:18px;border:1px solid var(--line2);background:rgba(255,255,255,.025)}
 .hm{display:flex;gap:14px;align-items:flex-end;margin-top:12px;height:112px}
-.hc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}.hb{flex:1;width:100%;max-width:46px;display:flex;align-items:flex-end;border-radius:8px 8px 4px 4px;background:rgba(255,255,255,.05);overflow:hidden}
-.hb i{display:block;width:100%;background:linear-gradient(180deg,#02d4fc,#009ee7);border-radius:6px 6px 0 0}.hc b{font-size:12px;font-weight:600}.hc span{font-size:11.5px;color:var(--muted);text-transform:uppercase}
+.hc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}.vb{flex:1;width:100%;max-width:46px;display:flex;align-items:flex-end;border-radius:8px 8px 4px 4px;background:rgba(255,255,255,.05);overflow:hidden}
+.vb i{display:block;width:100%;background:linear-gradient(180deg,#02d4fc,#009ee7);border-radius:6px 6px 0 0}.hc b{font-size:12px;font-weight:600}.hc span{font-size:11.5px;color:var(--muted);text-transform:uppercase}
 
 /* entrega */
 .entrega-hero{display:flex;gap:18px;align-items:center;padding:20px 22px;border-radius:20px;border:1px solid var(--line2);background:radial-gradient(420px 200px at 100% 0%,rgba(0,158,231,.22),transparent 60%),#091a35;margin-bottom:6px}
@@ -1271,7 +1271,7 @@ function pintarMkt(c){
   }
   if (d.meses && d.meses.length) h += '<div class="hmeses"><h4>Últimos meses</h4><div class="hm">'+d.meses.slice().reverse().map(function(m){
     var pc = m.total ? Math.round(m.publicadas/m.total*100) : 0;
-    return '<div class="hc" title="'+esc(mesLargo(m.mes))+': '+m.publicadas+' de '+m.total+'"><div class="hb"><i style="height:'+Math.max(4,pc)+'%"></i></div><b class="num">'+pc+'%</b><span>'+esc(MES_C[parseInt(m.mes.slice(5,7),10)-1])+'</span></div>'; }).join('')+'</div></div>';
+    return '<div class="hc" title="'+esc(mesLargo(m.mes))+': '+m.publicadas+' de '+m.total+'"><div class="vb"><i style="height:'+Math.max(4,pc)+'%"></i></div><b class="num">'+pc+'%</b><span>'+esc(MES_C[parseInt(m.mes.slice(5,7),10)-1])+'</span></div>'; }).join('')+'</div></div>';
   h += '<p class="msg" id="tpMsg-marketing"></p>';
   p.innerHTML = h;
   $$('[data-mes]', p).forEach(function(b){ b.addEventListener('click', function(){ MK.mes = mesMas(d.mes, parseInt(b.dataset.mes,10)); MK.data = null; cargarMkt(c); }); });
@@ -1542,12 +1542,13 @@ function filaMov(t){
     '<div class="mm num">'+(ing ? '+' : '−')+usd(t.monto, true)+(t.registrado_por ? '<span>'+esc(t.registrado_por)+'</span>' : '')+'</div></article>';
 }
 vFinanzas = function(){
-  var h = '<h2 class="sec">Finanzas</h2><p class="sub">Ingresos y gastos de Poseidón, ordenados por lo que necesitas hacer.</p>';
+  FIN_TAB = 'resumen';
+  var h = '<h2 class="sec">Resumen financiero</h2><p class="sub">Cómo van los ingresos y los gastos de Poseidón. El detalle está en Movimientos, Por cobrar y Auditoría.</p>';
   if (!D.transacciones) return h + '<p class="empty">No se pudo leer la tabla de movimientos'+(D.error_finanzas?' ('+esc(D.error_finanzas)+')':'')+'. El resto del panel sigue funcionando.</p>';
   var cobrar = D.casos.filter(function(c){ return c.proforma_total && !c.pago_confirmado_en && CERRADOS.indexOf(c.estado) < 0; });
-  var sinComp = D.transacciones.filter(function(t){ return t.tipo === 'gasto' && !t.url_comprobante; }).length;
+  if (CON === null) conCargar().then(function(){ if (/^dep:04$/.test(VISTA)) pintar(); });
+  var sinComp = CON && !CON.error ? CON.movimientos.filter(function(t){ return t.estado === 'confirmado' && t.tipo === 'gasto' && !t.soportes; }).length : 0;
   var tabs = [['resumen','Resumen',''],['movimientos','Movimientos', '<i class="tb">'+D.transacciones.length+'</i>'],['cobrar','Por cobrar', cobrar.length ? '<i class="tb">'+cobrar.length+'</i>' : '']];
-  h += '<div class="ftabs fin" role="tablist">'+tabs.map(function(t){ return '<button type="button" role="tab" class="ftab" data-fin="'+t[0]+'" aria-selected="'+(FIN_TAB===t[0])+'">'+t[1]+t[2]+'</button>'; }).join('')+'</div>';
   if (FIN_TAB === 'resumen') {
     var ms = meses(6), ing = ms.map(function(m){return sumaMes('ingreso',m);}), gas = ms.map(function(m){return sumaMes('gasto',m);});
     h += '<div class="kpis">'+
@@ -1555,7 +1556,7 @@ vFinanzas = function(){
       kpi('Gastos del mes', usd(gas[5]), 'vs '+usd(gas[4])+' el mes pasado')+
       kpi('Resultado del mes', usd(ing[5]-gas[5]), ing[5]-gas[5]>=0?'a favor':'en contra', ing[5]-gas[5]>=0?'pos':'neg')+
       kpi('Link de pago sin pagar', String(D.transacciones.filter(function(t){return t.estado==='pendiente' && t.tipo==='ingreso';}).length), 'pendientes de confirmar')+'</div>';
-    if (sinComp) h += '<button type="button" class="avisoc" data-fin-sc="1">'+IC.warn+'<span><b>'+sinComp+(sinComp===1?' gasto sin comprobante':' gastos sin comprobante')+'</b> · toca para revisarlos</span></button>';
+    if (sinComp) h += '<button type="button" class="avisoc" data-fin-sc="1">'+IC.warn+'<span><b>'+sinComp+(sinComp===1?' gasto sin soporte':' gastos sin soporte')+'</b> · toca para subir sus facturas</span></button>';
     h += '<div class="block"><h3>Últimos 6 meses</h3><div class="legend"><span><i style="background:'+C_ING+'"></i>Ingresos</span><span><i style="background:'+C_GAS+'"></i>Gastos</span></div>'+barras(ms, ing, gas)+'</div>';
     var per = [[1,'Este mes'],[3,'3 meses'],[12,'12 meses']], keys = meses(PERIODO);
     h += '<div class="block"><div class="fchips">'+per.map(function(p){return '<button class="chip" data-per="'+p[0]+'" aria-pressed="'+(PERIODO===p[0])+'">'+p[1]+'</button>';}).join('')+'</div><div class="two"><div><h3>De dónde entra</h3>'+porCategoria('ingreso', keys, C_ING)+'</div><div><h3>En qué se va</h3>'+porCategoria('gasto', keys, C_GAS)+'</div></div></div>';
@@ -1577,7 +1578,7 @@ var _enlazar1 = enlazar;
 enlazar = function(){
   _enlazar1();
   $$('[data-fin]').forEach(function(b){ b.addEventListener('click', function(){ FIN_TAB = b.dataset.fin; pintar(); }); });
-  $$('[data-fin-sc]').forEach(function(b){ b.addEventListener('click', function(){ if (b.dataset.finSc === 'toggle') MOV_SC = !MOV_SC; else { MOV_SC = true; TIPO_MOV = 'gasto'; FIN_TAB = 'movimientos'; } MOV_N = 40; pintar(); }); });
+  $$('[data-fin-sc]').forEach(function(b){ b.addEventListener('click', function(){ if (b.dataset.finSc === 'toggle') MOV_SC = !MOV_SC; else { CON_F.sin = true; CON_F.tipo = 'gasto'; CON_F.pend = false; DEP_TAB['04'] = 'movimientos'; } MOV_N = 40; pintar(); }); });
   var bm = $('#buscaMov'); if (bm) bm.addEventListener('input', function(){ MOV_Q = bm.value; MOV_N = 40; var pos = bm.selectionStart; pintar(); var n = $('#buscaMov'); n.focus(); n.setSelectionRange(pos, pos); });
   var mm = $('#masMov'); if (mm) mm.addEventListener('click', function(){ MOV_N += 40; pintar(); });
   $$('[data-goto]').forEach(function(b){ b.addEventListener('click', function(){ var c = D.casos.filter(function(x){ return x.codigo === CASO_ABIERTO; })[0]; if (c) mostrarTab(c, b.dataset.goto); }); });
