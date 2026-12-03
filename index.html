@@ -582,6 +582,7 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .eco-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eco-g .fld,#ecoEst .fld{display:flex;flex-direction:column;gap:4px;font-size:13px}.eco-g select,.eco-g input,#ecoEst select,#ecoEst input{width:100%}.eco-pz .fgo{margin-top:8px}
 .eco-rs{display:grid;gap:8px}.eco-r{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--ink);text-align:left;width:100%}.eco-r:hover{border-color:#02d4fc}
 .eco-sm{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--muted)}.eco-sg{margin:0 0 8px;font-size:13px}.eco-fl{display:grid;gap:8px}.eco-f1{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.03)}.eco-fn{display:flex;flex-direction:column;min-width:0}.eco-fn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.eco-pz{padding:14px;border:1px solid var(--line2);border-radius:16px;margin-bottom:12px;background:rgba(255,255,255,.03)}.eco-pzh{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:6px}.eco-pzh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eco-ic{font-size:20px}.eco-est{max-width:150px;padding:6px 8px;border-radius:10px;font-size:13px}.eco-meta{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}.eco-meta label{display:flex;align-items:center;gap:8px}.eco-meta input,.eco-meta select{padding:6px 8px;border-radius:10px;font-size:13px}.eco-x{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;padding:4px 8px;border-radius:8px}.eco-x:hover{color:#ef6f6c;background:rgba(239,111,108,.12)}.eco-f1 select{max-width:190px;padding:6px 8px;border-radius:10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -2771,29 +2772,114 @@ function ecoN8n(){
     if (ECO_ABIERTO) ecoAbrir(ECO_ABIERTO);
   });
 }
-/* semáforo de una pieza: apagado = rojo, con fallas = ámbar, funcionando = verde, sin datos = gris */
-function ecoSem(p){
-  if (!p.workflow_n8n_id) return { c:'#8aa0bd', t:'Sin conectar a n8n', k:'' };
-  if (ECO_N8N === null) return { c:'#8aa0bd', t:'Leyendo n8n…', k:'' };
-  var f = ECO_N8N[p.workflow_n8n_id];
-  if (!f) return { c:'#ef6f6c', t:'El flujo ya no existe en n8n', k:'neg' };
-  if (!f.activo) return { c:'#ef6f6c', t:'Flujo apagado', k:'neg' };
-  if (f.err7 > 0) return { c:'#f5b942', t:f.err7 + (f.err7 === 1 ? ' falla' : ' fallas') + ' en 7 días · última ' + hace(f.ultimo_error), k:'warn' };
-  if (f.ultima) return { c:'#2fd39a', t:'Funcionando · última ejecución ' + hace(f.ultima), k:'ok' };
-  return { c:'#8aa0bd', t:'Encendido, sin ejecuciones recientes', k:'' };
-}
 function ecoPrefijo(e){ return String(e.cliente || '').trim().split(/\s+/)[0].toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, ''); }
 function ecoFlujosDe(e){ var pre = ecoPrefijo(e); if (!ECO_N8N || pre.length < 2) return []; return Object.keys(ECO_N8N).map(function(k){ return ECO_N8N[k]; }).filter(function(f){ return f.nombre.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ ]/g, '').split(/\s+/)[0] === pre; }).sort(function(a, b){ return (b.activo - a.activo) || a.nombre.localeCompare(b.nombre); }); }
-function ecoSugerido(e, p){
-  var stop = ['agente','completo','pagina','página','web','para','digitales','insumos','informativa','integrada'];
-  var ks = String(p.nombre).toLowerCase().split(/[^a-záéíóúñ0-9]+/).filter(function(w){ return w.length >= 4 && stop.indexOf(w) < 0; });
-  var usados = e.piezas.map(function(x){ return x.workflow_n8n_id; });
-  return ecoFlujosDe(e).filter(function(f){ return usados.indexOf(f.id) < 0 && ks.some(function(k){ return f.nombre.toLowerCase().indexOf(k) >= 0; }); })[0] || null;
+/* ── semáforo: cada flujo, y cada pieza = el peor de sus flujos ── */
+function ecoSemFlujo(id){
+  if (ECO_N8N === null) return { c:'#8aa0bd', t:'Leyendo n8n…', k:'' };
+  var f = ECO_N8N[id];
+  if (!f) return { c:'#ef6f6c', t:'Ya no existe en n8n', k:'neg' };
+  if (!f.activo) return { c:'#ef6f6c', t:'Apagado', k:'neg' };
+  if (f.err7 > 0) return { c:'#f5b942', t:f.err7 + (f.err7 === 1 ? ' falla' : ' fallas') + ' en 7 días', k:'warn' };
+  if (f.ultima) return { c:'#2fd39a', t:'Funcionando · ' + hace(f.ultima), k:'ok' };
+  return { c:'#8aa0bd', t:'Encendido, sin actividad reciente', k:'' };
+}
+function ecoHost(u){ try { return new URL(u).host.replace(/^www\./, ''); } catch (x) { return u; } }
+function ecoSem(p){
+  if (p.tipo === 'web') return p.url ? { c:'#2fd39a', t:ecoHost(p.url), k:'ok' } : { c:'#8aa0bd', t:'Falta el dominio', k:'' };
+  if (p.tipo === 'servicio') return { c:'#8aa0bd', t:'Se gestiona en Marketing', k:'' };
+  var fl = p.flujos || [];
+  if (!fl.length) return { c:'#8aa0bd', t:'Sin flujos vinculados', k:'' };
+  if (ECO_N8N === null) return { c:'#8aa0bd', t:'Leyendo n8n…', k:'' };
+  var s = fl.map(ecoSemFlujo), n = function(k){ return s.filter(function(x){ return x.k === k; }).length; };
+  if (n('neg')) return { c:'#ef6f6c', t:n('neg') + (n('neg') === 1 ? ' flujo apagado o caído' : ' flujos apagados o caídos'), k:'neg' };
+  if (n('warn')) return { c:'#f5b942', t:n('warn') + (n('warn') === 1 ? ' flujo con fallas' : ' flujos con fallas') + ' esta semana', k:'warn' };
+  if (n('ok')) return { c:'#2fd39a', t:fl.length === 1 ? 'Funcionando' : 'Los ' + fl.length + ' flujos funcionando', k:'ok' };
+  return { c:'#8aa0bd', t:'Sin actividad reciente', k:'' };
+}
+function ecoVersion(p){
+  var t = (p.flujos || []).map(function(id){ return ECO_N8N && ECO_N8N[id] && ECO_N8N[id].actualizado; }).filter(Boolean).sort().pop();
+  return t ? 'modificada ' + hace(t) : null;
 }
 function ecoRefrescar(fn){ ECO = null; ecoCargar().then(function(){ pintar(); if (fn) fn(); }); }
-function ecoPunto(p){ if (p.workflow_n8n_id && ECO_N8N && ECO_N8N[p.workflow_n8n_id]) { var sm = ecoSem(p); return '<i class="eco-d" style="background:'+sm.c+'" title="'+esc(p.nombre)+' · '+esc(sm.t)+'"></i>'; } var c = { por_construir:'#8aa0bd', en_construccion:'#f5b942', en_qa:'#02d4fc', entregada:'#7f8cff', activa:'#2fd39a', pausa:'#9a6bff' }[p.estado] || '#8aa0bd'; return '<i class="eco-d" style="background:'+c+'" title="'+esc(p.nombre)+' · '+esc(ECO_NOM[p.estado]||p.estado)+'"></i>'; }
-function ecoFallas(){ if (!ECO || ECO.error || !ECO_N8N) return 0; var n = 0; ECO.ecosistemas.forEach(function(e){ e.piezas.forEach(function(p){ if (p.workflow_n8n_id) { var c = ecoSem(p).k; if (c === 'neg' || c === 'warn') n++; } }); }); return n; }
-function ecoSinConectar(e){ return e.piezas.filter(function(p){ return p.area === '01' && !p.workflow_n8n_id && ['en_construccion','en_qa','entregada','activa'].indexOf(p.estado) >= 0; }).length; }
+function ecoPunto(p){
+  var sm = ecoSem(p), c = (p.tipo === 'agente' && (p.flujos || []).length && ECO_N8N) || p.tipo === 'web' && p.url ? sm.c : ({ por_construir:'#8aa0bd', en_construccion:'#f5b942', en_qa:'#02d4fc', entregada:'#7f8cff', activa:'#2fd39a', pausa:'#9a6bff' }[p.estado] || '#8aa0bd');
+  return '<i class="eco-d" style="background:'+c+'" title="'+esc(p.nombre)+' · '+esc(sm.t)+'"></i>';
+}
+function ecoFallas(){ if (!ECO || ECO.error || !ECO_N8N) return 0; var n = 0; ECO.ecosistemas.forEach(function(e){ e.piezas.forEach(function(p){ var k = p.tipo === 'agente' ? ecoSem(p).k : ''; if (k === 'neg' || k === 'warn') n++; }); }); return n; }
+function ecoSinConectar(e){ return e.piezas.filter(function(p){ return ['en_construccion','en_qa','entregada','activa'].indexOf(p.estado) >= 0 && ((p.tipo === 'agente' && !(p.flujos || []).length) || (p.tipo === 'web' && !p.url)); }).length; }
+function ecoLibres(e){ var usados = {}; e.piezas.forEach(function(p){ (p.flujos || []).forEach(function(id){ usados[id] = 1; }); }); return ecoFlujosDe(e).filter(function(f){ return !usados[f.id]; }); }
+var ECO_BD = ['BD_MC','BD-INSECRET','BD_MOTO-YA','ARGOS','Supabase Poseidón'];
+var ECO_ICO = { agente:'🤖', web:'🌐', servicio:'🎨' };
+function ecoPiezaHtml(e, p){
+  var sm = ecoSem(p), cuerpo = '';
+  if (p.tipo === 'agente') {
+    var fl = p.flujos || [];
+    cuerpo += fl.length ? '<div class="eco-fl">'+fl.map(function(id){ var f = ECO_N8N && ECO_N8N[id], s = ecoSemFlujo(id);
+      return '<div class="eco-f1"><i class="eco-d" style="background:'+s.c+'"></i><span class="eco-fn"><b>'+esc(f ? f.nombre : id)+'</b><span class="tag">'+esc(s.t)+'</span></span><button type="button" class="eco-x" title="Quitar este flujo de la pieza" data-fdel="'+esc(id)+'" data-pieza="'+p.id+'">✕</button></div>'; }).join('')+'</div>'
+      : '<p class="sub">Aún sin flujos. Asígnalos desde la lista de abajo.</p>';
+    var v = ecoVersion(p);
+    cuerpo += '<div class="eco-meta"><span>Versión: <b>'+(v ? esc(v) : 'se toma sola de n8n')+'</b></span><label>Base de datos <select data-pbd="'+p.id+'"><option value="">Sin definir</option>'+ECO_BD.concat(p.base_datos && ECO_BD.indexOf(p.base_datos) < 0 ? [p.base_datos] : []).map(function(b){ return '<option'+(b === p.base_datos ? ' selected' : '')+'>'+esc(b)+'</option>'; }).join('')+'</select></label></div>';
+  } else if (p.tipo === 'web') {
+    cuerpo += '<div class="eco-meta"><label style="flex:1">Dirección de la web <input data-purl="'+p.id+'" value="'+esc(p.url || '')+'" placeholder="https://www.sudominio.com" maxlength="200"></label>'+(safeUrl(p.url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(p.url))+'">Abrir ↗</a>' : '')+'</div><span class="msg" data-purlm="'+p.id+'"></span>';
+  } else {
+    cuerpo += '<p class="sub">Los artes, videos y campañas de este cliente se programan y se publican en Marketing, no en n8n.</p><p><button type="button" class="btn ghost sm" data-mkt="'+esc(e.codigo)+'">Abrir Marketing del cliente</button></p>';
+  }
+  return '<section class="eco-pz"><header class="eco-pzh"><span class="eco-ic">'+(ECO_ICO[p.tipo] || '•')+'</span><b>'+esc(p.nombre)+'</b><select class="eco-est" data-pest="'+p.id+'" aria-label="Estado de la pieza">'+ECO_PIEZA_ESTADOS.map(function(s){ return '<option value="'+s+'"'+(s === p.estado ? ' selected' : '')+'>'+ECO_NOM[s]+'</option>'; }).join('')+'</select></header>'+
+    '<p class="eco-sm"><i class="eco-d" style="background:'+sm.c+'"></i><span>'+esc(sm.t)+'</span></p>'+cuerpo+'</section>';
+}
+function ecoLibresHtml(e){
+  if (ECO_N8N === null) return '<p class="sub">Leyendo los flujos de n8n…</p>';
+  if (ECO_N8N_ERR) return '<p class="sub">'+esc(ECO_N8N_ERR)+'</p>';
+  var libres = ecoLibres(e), agentes = e.piezas.filter(function(p){ return p.tipo === 'agente'; }), pre = ecoPrefijo(e) || 'CLIENTE';
+  var h = '<h4 style="margin:18px 0 6px">Flujos de n8n sin asignar'+(libres.length ? ' ('+libres.length+')' : '')+'</h4><p class="sub" style="margin:0 0 8px">Se detectan solos los que empiezan con «'+esc(pre)+'». Un flujo va a una sola pieza.</p>';
+  if (!libres.length) return h + '<p class="empty">Todos los flujos de este cliente ya están asignados ✓</p>';
+  if (agentes.length === 1) h += '<p><button type="button" class="btn sm" data-todos="'+agentes[0].id+'" data-ids="'+esc(libres.map(function(f){ return f.id; }).join(','))+'">Asignar los '+libres.length+' a «'+esc(agentes[0].nombre)+'»</button></p>';
+  return h + '<div class="eco-fl">'+libres.map(function(f){ var s = ecoSemFlujo(f.id);
+    return '<div class="eco-f1"><i class="eco-d" style="background:'+s.c+'"></i><span class="eco-fn"><b>'+esc(f.nombre)+'</b><span class="tag">'+esc(s.t)+'</span></span><select data-vsel="'+esc(f.id)+'"><option value="">Asignar a…</option>'+agentes.concat(e.piezas.filter(function(p){ return p.tipo !== 'agente'; })).map(function(p){ return '<option value="'+p.id+'">'+esc(p.nombre)+'</option>'; }).join('')+'</select></div>'; }).join('')+'</div>';
+}
+function ecoGuardar(e, cambios, aviso){
+  return api('eco_pieza', Object.assign({ quien: rolActual() }, cambios)).then(function(q){
+    if (q && q.ok === true) { if (q.sin_cambios) return; ecoRefrescar(function(){ ecoAbrir(e.id, aviso || 'Guardado ✓'); }); }
+    else { alert((q && q.mensaje) || 'No se pudo guardar.'); ecoAbrir(e.id); }
+  });
+}
+function ecoFlujo(e, piezaId, ids, op){
+  return api('eco_flujo', { pieza_id: Number(piezaId), workflow_ids: ids, op: op || 'add', quien: rolActual() }).then(function(q){
+    if (q && q.ok === true) ecoRefrescar(function(){ ecoAbrir(e.id, op === 'del' ? 'Flujo quitado de la pieza.' : (ids.length === 1 ? 'Flujo asignado.' : ids.length + ' flujos asignados.')); });
+    else { alert((q && q.mensaje) || 'No se pudo actualizar.'); ecoAbrir(e.id); }
+  });
+}
+function ecoDibujar(r, aviso){
+  var e = r.ecosistema, caso = (D.casos || []).filter(function(c){ return c.codigo === e.codigo; })[0] || {};
+  var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">ECOSISTEMA · '+esc(e.codigo||'')+(e.contrato?' · '+esc(e.contrato):'')+'</div><h3>'+esc(e.cliente||'Cliente')+'</h3>'+
+    '<p><span class="pill">'+esc(ECO_NOM[e.estado]||e.estado)+'</span> <span class="tag">'+(dias(e.estado_desde)===0?'desde hoy':'desde hace '+dias(e.estado_desde)+' días')+'</span></p>'+
+    (aviso ? '<p class="msg ok" role="status">'+esc(aviso)+'</p>' : '')+
+    '<p style="margin:10px 0">'+(safeUrl(caso.req_url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(caso.req_url))+'">Ver lo que pidió el cliente ↗</a> ' : '')+'<button type="button" class="btn ghost sm" data-caso="'+esc(e.codigo)+'">Ficha del cliente</button></p>'+
+    '<h4 style="margin:16px 0 8px">Piezas ('+e.piezas.length+')</h4>'+
+    (e.piezas.length ? e.piezas.map(function(p){ return ecoPiezaHtml(e, p); }).join('') : '<p class="empty">Este contrato no trae servicios.</p>')+
+    ecoLibresHtml(e)+
+    '<h4 style="margin:18px 0 8px">Estado del ecosistema</h4><form class="fm" id="ecoEst"><label class="fld">Pasar a<select name="estado">'+ECO_COLS.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===e.estado?' selected':'')+'>'+c[1]+'</option>'; }).join('')+'</select></label><label class="fld">Nota (obligatoria para Entregado y En pausa)<input name="nota" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Cambiar estado</button> <span class="msg" id="ecoMsg"></span></div></form>'+
+    '<p class="sub" style="margin-top:6px">La entrega al cliente solo la aprueba el CEO. El avance de QA está en la ficha del cliente.</p>'+
+    '<h4 style="margin:16px 0 6px">Bitácora</h4>'+(r.bitacora.length ? '<ul class="dp-ul">'+r.bitacora.map(function(x){ return '<li><b>'+esc(x.quien)+'</b> · '+esc(x.accion)+(x.detalle?' — '+esc(x.detalle):'')+' <span class="tag">'+hace(x.created_at)+'</span></li>'; }).join('')+'</ul>' : '<p class="empty">Sin cambios todavía.</p>')+'</div>';
+  reqMostrar(h); reqPanel().dataset.id = 'eco'+e.id;
+  var P = reqPanel();
+  $('#rqCerrar').addEventListener('click', function(){ ECO_ABIERTO = null; cerrarReq(); });
+  $$('[data-caso]', P).forEach(function(b){ b.addEventListener('click', function(){ cerrarReq(); abrirFicha(b.dataset.caso); }); });
+  $$('[data-mkt]', P).forEach(function(b){ b.addEventListener('click', function(){ cerrarReq(); abrirFicha(b.dataset.mkt); setTimeout(function(){ var c = (D.casos || []).filter(function(x){ return x.codigo === b.dataset.mkt; })[0]; try { if (c) mostrarTab(c, 'marketing'); } catch (x) {} }, 120); }); });
+  $$('[data-pest]', P).forEach(function(s){ s.addEventListener('change', function(){ s.disabled = true; ecoGuardar(e, { pieza_id: Number(s.dataset.pest), estado: s.value }, 'Estado de la pieza actualizado.'); }); });
+  $$('[data-pbd]', P).forEach(function(s){ s.addEventListener('change', function(){ s.disabled = true; ecoGuardar(e, { pieza_id: Number(s.dataset.pbd), base_datos: s.value }, 'Base de datos guardada.'); }); });
+  $$('[data-purl]', P).forEach(function(i){ i.addEventListener('change', function(){ var m = $('[data-purlm="'+i.dataset.purl+'"]', P); i.disabled = true; if (m) { m.className = 'msg'; m.textContent = 'Guardando…'; }
+    api('eco_pieza', { pieza_id: Number(i.dataset.purl), url: i.value, quien: rolActual() }).then(function(q){ i.disabled = false; if (q && q.ok === true) { if (!q.sin_cambios) ecoRefrescar(function(){ ecoAbrir(e.id, 'Dirección guardada ✓'); }); else if (m) m.textContent = ''; } else if (m) { m.className = 'msg err'; m.textContent = limpio((q && q.mensaje) || 'No se pudo guardar.'); } }); }); });
+  $$('[data-fdel]', P).forEach(function(b){ b.addEventListener('click', function(){ b.disabled = true; ecoFlujo(e, b.dataset.pieza, [b.dataset.fdel], 'del'); }); });
+  $$('[data-vsel]', P).forEach(function(s){ s.addEventListener('change', function(){ if (s.value) { s.disabled = true; ecoFlujo(e, s.value, [s.dataset.vsel]); } }); });
+  $$('[data-todos]', P).forEach(function(b){ b.addEventListener('click', function(){ b.disabled = true; ecoFlujo(e, b.dataset.todos, b.dataset.ids.split(',')); }); });
+  $('#ecoEst').addEventListener('submit', function(ev){ ev.preventDefault(); var f = ev.target, btn = f.querySelector('button'), m = $('#ecoMsg'); btn.disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
+    api('eco_estado', { id: e.id, estado: f.elements.estado.value, nota: f.elements.nota.value, quien: rolActual() }).then(function(q){
+      btn.disabled = false;
+      if (q && q.ok === true) ecoRefrescar(function(){ ecoAbrir(e.id, 'Estado actualizado.'); });
+      else { m.className = 'msg err'; m.textContent = limpio((q && q.mensaje) || 'No se pudo cambiar.'); } }); });
+}
 function ecoTarjeta(e){
   var d = dias(e.estado_desde), espera = e.estado === 'por_construir' && d >= 3;
   var act = e.piezas.filter(function(p){ return p.estado === 'activa' || p.estado === 'entregada'; }).length;
@@ -2825,61 +2911,6 @@ function ecoAbrir(id, aviso){
     ecoDibujar(r, aviso);
   });
 }
-function ecoSemHtml(e, p){
-  var sm = ecoSem(p), sg = !p.workflow_n8n_id ? ecoSugerido(e, p) : null;
-  return '<p class="eco-sm"><i class="eco-d" style="background:'+sm.c+'"></i><span>'+esc(sm.t)+'</span></p>'+
-    (sg ? '<p class="eco-sg">Parece ser <b>'+esc(sg.nombre)+'</b> <button type="button" class="btn ghost sm" data-vinc="'+esc(sg.id)+'" data-pieza="'+p.id+'">Vincular</button></p>' : '');
-}
-function ecoFlujosHtml(e){
-  var fl = ecoFlujosDe(e);
-  if (ECO_N8N === null) return '';
-  if (ECO_N8N_ERR) return '<p class="sub">'+esc(ECO_N8N_ERR)+'</p>';
-  if (!fl.length) return '<p class="sub">No encontré flujos de n8n que empiecen con el nombre de este cliente. Si los nombras así (por ejemplo "'+esc(ecoPrefijo(e) || 'CLIENTE')+' - Reporte diario"), aparecen aquí solos.</p>';
-  return '<h4 style="margin:16px 0 8px">Flujos de n8n de este cliente ('+fl.length+')</h4><div class="eco-fl">'+fl.map(function(f){
-    var sm = ecoSem({ workflow_n8n_id: f.id }), yaEn = e.piezas.filter(function(x){ return x.workflow_n8n_id === f.id; })[0];
-    return '<div class="eco-f1"><i class="eco-d" style="background:'+sm.c+'"></i><span class="eco-fn"><b>'+esc(f.nombre)+'</b><span class="tag">'+esc(sm.t)+'</span></span>'+
-      (yaEn ? '<span class="pill ok">en «'+esc(yaEn.nombre)+'»</span>' : '<select data-vsel="'+esc(f.id)+'"><option value="">Vincular a…</option>'+e.piezas.map(function(x){ return '<option value="'+x.id+'">'+esc(x.nombre)+'</option>'; }).join('')+'</select>')+'</div>'; }).join('')+'</div>';
-}
-function ecoVincular(e, piezaId, flujoId){
-  return api('eco_pieza', { pieza_id: Number(piezaId), workflow_n8n_id: flujoId, quien: rolActual() }).then(function(q){
-    if (q && q.ok === true) ecoRefrescar(function(){ ecoAbrir(e.id, 'Flujo vinculado.'); });
-    else alert((q && q.mensaje) || 'No se pudo vincular.');
-  });
-}
-function ecoDibujar(r, aviso){
-  var e = r.ecosistema, caso = (D.casos || []).filter(function(c){ return c.codigo === e.codigo; })[0] || {};
-  var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">ECOSISTEMA · '+esc(e.codigo||'')+(e.contrato?' · '+esc(e.contrato):'')+'</div><h3>'+esc(e.cliente||'Cliente')+'</h3>'+
-    '<p><span class="pill">'+esc(ECO_NOM[e.estado]||e.estado)+'</span> <span class="tag">'+(dias(e.estado_desde)===0?'desde hoy':'desde hace '+dias(e.estado_desde)+' días')+'</span></p>'+
-    (aviso ? '<p class="msg ok" role="status">'+esc(aviso)+'</p>' : '')+
-    '<p style="margin:10px 0">'+(safeUrl(caso.req_url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(caso.req_url))+'">Ver lo que pidió el cliente ↗</a> ' : '')+'<button type="button" class="btn ghost sm" data-caso="'+esc(e.codigo)+'">Abrir ficha · QA y entrega</button></p>'+
-    '<h4 style="margin:16px 0 8px">Piezas ('+e.piezas.length+')</h4>'+
-    (e.piezas.length ? e.piezas.map(function(p){
-      return '<form class="eco-pz" data-pz="'+p.id+'"><div class="eco-pzh"><b>'+esc(p.nombre)+'</b><span class="tag">Área '+esc(p.area)+'</span></div>'+ecoSemHtml(e, p)+
-      '<div class="eco-g"><label class="fld">Estado<select name="estado">'+ECO_PIEZA_ESTADOS.map(function(s){ return '<option value="'+s+'"'+(s===p.estado?' selected':'')+'>'+ECO_NOM[s]+'</option>'; }).join('')+'</select></label>'+
-      '<label class="fld">Versión<input name="version" maxlength="40" value="'+esc(p.version||'')+'" placeholder="v1.0"></label>'+
-      '<label class="fld">ID del flujo en n8n<input name="workflow_n8n_id" maxlength="60" value="'+esc(p.workflow_n8n_id||'')+'" placeholder="opcional"></label>'+
-      '<label class="fld">Base de datos<input name="base_datos" maxlength="80" value="'+esc(p.base_datos||'')+'" placeholder="opcional"></label></div>'+
-      '<div class="fgo"><button class="btn sm" type="submit">Guardar</button> <span class="msg" data-pzm></span></div></form>'; }).join('') : '<p class="empty">Este contrato no trae servicios. Se agregan al editar el contrato.</p>')+
-    ecoFlujosHtml(e)+
-    '<h4 style="margin:16px 0 8px">Estado del ecosistema</h4><form class="fm" id="ecoEst"><label class="fld">Pasar a<select name="estado">'+ECO_COLS.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===e.estado?' selected':'')+'>'+c[1]+'</option>'; }).join('')+'</select></label><label class="fld">Nota (obligatoria para Entregado y En pausa)<input name="nota" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Cambiar estado</button> <span class="msg" id="ecoMsg"></span></div></form>'+
-    '<p class="sub" style="margin-top:6px">La entrega al cliente solo la aprueba el CEO.</p>'+
-    '<h4 style="margin:16px 0 6px">Bitácora</h4>'+(r.bitacora.length ? '<ul class="dp-ul">'+r.bitacora.map(function(x){ return '<li><b>'+esc(x.quien)+'</b> · '+esc(x.accion)+(x.detalle?' — '+esc(x.detalle):'')+' <span class="tag">'+hace(x.created_at)+'</span></li>'; }).join('')+'</ul>' : '<p class="empty">Sin cambios todavía.</p>')+'</div>';
-  reqMostrar(h); reqPanel().dataset.id = 'eco'+e.id;
-  $('#rqCerrar').addEventListener('click', function(){ ECO_ABIERTO = null; cerrarReq(); });
-  $$('[data-caso]', reqPanel()).forEach(function(b){ b.addEventListener('click', function(){ cerrarReq(); abrirFicha(b.dataset.caso); }); });
-  $$('.eco-pz', reqPanel()).forEach(function(f){ f.addEventListener('submit', function(ev){ ev.preventDefault(); var m = $('[data-pzm]', f), btn = f.querySelector('button'); btn.disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
-    var x = f.elements; api('eco_pieza', { pieza_id: Number(f.dataset.pz), estado: x.estado.value, version: x.version.value, workflow_n8n_id: x.workflow_n8n_id.value, base_datos: x.base_datos.value, quien: rolActual() }).then(function(q){
-      btn.disabled = false;
-      if (q && q.ok === true) { m.className = 'msg ok'; m.textContent = q.sin_cambios ? 'Sin cambios.' : 'Guardado ✓'; if (!q.sin_cambios) ecoRefrescar(function(){ ecoAbrir(e.id, 'Pieza actualizada.'); }); }
-      else { m.className = 'msg err'; m.textContent = limpio((q && q.mensaje) || 'No se pudo guardar.'); } }); }); });
-  $$('[data-vinc]', reqPanel()).forEach(function(b){ b.addEventListener('click', function(){ b.disabled = true; ecoVincular(e, b.dataset.pieza, b.dataset.vinc); }); });
-  $$('[data-vsel]', reqPanel()).forEach(function(sel){ sel.addEventListener('change', function(){ if (sel.value) { sel.disabled = true; ecoVincular(e, sel.value, sel.dataset.vsel); } }); });
-  $('#ecoEst').addEventListener('submit', function(ev){ ev.preventDefault(); var f = ev.target, btn = f.querySelector('button'), m = $('#ecoMsg'); btn.disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
-    api('eco_estado', { id: e.id, estado: f.elements.estado.value, nota: f.elements.nota.value, quien: rolActual() }).then(function(q){
-      btn.disabled = false;
-      if (q && q.ok === true) ecoRefrescar(function(){ ecoAbrir(e.id, 'Estado actualizado.'); });
-      else { m.className = 'msg err'; m.textContent = limpio((q && q.mensaje) || 'No se pudo cambiar.'); } }); });
-}
 LEGACY.ecosistemas = ['01','ecosistemas']; LEGACY_NOM.ecosistemas = 'Ecosistemas'; CON_VISTAS.ecosistemas = vEcosistemas;
 if (!DEP_TAB['01']) DEP_TAB['01'] = 'ecosistemas';
 var _enlazarEco0 = enlazar;
@@ -2894,12 +2925,14 @@ demoRespuesta = function(accion, extra){
   var hz = function(n){ return new Date(Date.now()-n*86400000).toISOString(); };
   var L = [
     { id:1, codigo:'CLI-002', cliente:'MC Diagnóstico Automotriz', contacto:'Marcos Medina', contrato:'CON-006', estado:'en_construccion', estado_desde:hz(5), piezas:[
-      { id:1, ecosistema_id:1, nombre:'Agente IA Emily', area:'01', estado:'activa', version:'v2.1', workflow_n8n_id:'abc123', base_datos:'BD_MC' }, { id:2, ecosistema_id:1, nombre:'Página web informativa', area:'01', estado:'en_construccion', version:null, workflow_n8n_id:null, base_datos:null },
-      { id:3, ecosistema_id:1, nombre:'Insumos digitales', area:'02', estado:'activa' }, { id:4, ecosistema_id:1, nombre:'Community Manager completo', area:'02', estado:'por_construir' } ] },
-    { id:2, codigo:'CLI-003', cliente:'Vital 360', contacto:'Isaac Pardo', contrato:'CON-005', estado:'por_construir', estado_desde:hz(4), piezas:[ { id:5, ecosistema_id:2, nombre:'Community Manager completo', area:'02', estado:'por_construir' } ] } ];
+      { id:1, ecosistema_id:1, nombre:'Agente IA Emily', tipo:'agente', area:'01', estado:'activa', base_datos:'BD_MC', flujos:['abc123','mrd1'] },
+      { id:2, ecosistema_id:1, nombre:'Página web informativa', tipo:'web', area:'01', estado:'activa', url:null, flujos:[] },
+      { id:3, ecosistema_id:1, nombre:'Insumos digitales', tipo:'servicio', area:'02', estado:'activa', flujos:[] },
+      { id:4, ecosistema_id:1, nombre:'Community Manager completo', tipo:'servicio', area:'02', estado:'por_construir', flujos:[] } ] },
+    { id:2, codigo:'CLI-003', cliente:'Vital 360', contacto:'Isaac Pardo', contrato:'CON-005', estado:'por_construir', estado_desde:hz(4), piezas:[ { id:5, ecosistema_id:2, nombre:'Community Manager completo', tipo:'servicio', area:'02', estado:'por_construir', flujos:[] } ] } ];
   if (accion === 'eco_listar') return { ok:true, ecosistemas:L, estados:[] };
   if (accion === 'eco_n8n') return { ok:true, flujos:[
-    { id:'abc123', nombre:'MC - Emily v2 (Fcar y Jaltest)', activo:true, ultima:hz(0), ok7:39, err7:0, ultimo_error:null },
+    { id:'abc123', nombre:'MC - Emily v2 (Fcar y Jaltest)', activo:true, actualizado:hz(3), ultima:hz(0), ok7:39, err7:0, ultimo_error:null },
     { id:'mbp1', nombre:'MC EMILY REDES (Messenger e Instagram)', activo:true, ultima:null, ok7:0, err7:0, ultimo_error:null },
     { id:'mrd1', nombre:'MC - Reporte Diario', activo:true, ultima:hz(1), ok7:6, err7:2, ultimo_error:hz(2) },
     { id:'mof', nombre:'MC - Prueba de aviso', activo:false, ultima:null, ok7:0, err7:0, ultimo_error:null } ] };
