@@ -580,6 +580,7 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .eco-nada{padding:18px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line2);border-radius:12px}
 .eco-pz{padding:12px;border:1px solid var(--line2);border-radius:14px;margin-bottom:10px;background:rgba(255,255,255,.03)}.eco-pzh{display:flex;justify-content:space-between;margin-bottom:8px}
 .eco-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eco-g .fld,#ecoEst .fld{display:flex;flex-direction:column;gap:4px;font-size:13px}.eco-g select,.eco-g input,#ecoEst select,#ecoEst input{width:100%}.eco-pz .fgo{margin-top:8px}
+.eco-rs{display:grid;gap:8px}.eco-r{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--ink);text-align:left;width:100%}.eco-r:hover{border-color:#02d4fc}
 </style>
 </head>
 <body>
@@ -1966,7 +1967,7 @@ var DEP_SVG = '<svg viewBox="0 0 400 300" width="100%" style="max-width:420px;di
 
 /* ── menú lateral ── */
 function navDep(d){
-  var n = depPedAbiertos(d.numero) + (d.numero === '03' ? alertas().length : 0) + (d.numero === '04' ? provAtencion().length : 0);
+  var n = depPedAbiertos(d.numero) + (d.numero === '03' ? alertas().length : 0) + (d.numero === '04' ? provAtencion().length : 0) + (d.numero === '01' ? ecoEspera() : 0);
   return '<button type="button" class="nav-b' + (d.estado === 'pronto' ? ' pr' : '') + '" data-v="dep:' + esc(d.numero) + '"' + (VISTA === 'dep:' + d.numero ? ' aria-current="page"' : '') + '><span class="nn">' + esc(d.numero) + '</span><span class="nt">' + esc(d.nombre) + '</span>' + (n ? '<span class="dot">' + n + '</span>' : '') + '</button>';
 }
 function pintarNavDeps(){
@@ -2845,6 +2846,42 @@ demoRespuesta = function(accion, extra){
   if (accion === 'eco_ver') { var e = L.filter(function(x){ return x.id === extra.id; })[0]; return e ? { ok:true, ecosistema:e, bitacora:[{ quien:'sistema', accion:'creado', detalle:'Creado automáticamente al firmarse '+e.contrato, created_at:hz(5) }] } : { ok:false, mensaje:'No existe.' }; }
   return { ok:true };
 };
+
+/* ── 02 y 10 usan las mismas piezas: nada se llena dos veces ── */
+function ecoEspera(){ return ECO && !ECO.error ? ECO.ecosistemas.filter(function(e){ return e.estado === 'por_construir' && dias(e.estado_desde) >= 3; }).length : 0; }
+var _pintarEco0 = pintar;
+pintar = function(){ if (ECO === null && !ECO_CARGANDO && typeof D !== 'undefined' && D) ecoCargar().then(function(){ pintar(); }); _pintarEco0(); };
+function ecoPiezaFila(e, p){
+  var c = { por_construir:'warn', en_construccion:'warn', en_qa:'', entregada:'', activa:'ok', pausa:'' }[p.estado];
+  return '<button type="button" class="eco-r" data-eco="'+e.id+'"><span class="av">'+esc(iniciales(e.cliente||'?'))+'</span><span class="eco-t"><b>'+esc(p.nombre)+'</b><span class="tag">'+esc(e.cliente||'')+' · '+esc(e.codigo||'')+'</span></span><span class="pill '+c+'">'+esc(ECO_NOM[p.estado]||p.estado)+'</span></button>';
+}
+function ecoVistaBase(titulo, sub, area, mod){
+  var h = '<h2 class="sec">'+titulo+'</h2><p class="sub">'+sub+'</p>';
+  if (ECO === null) { ecoCargar().then(function(){ if (/^dep:(02|10)$/.test(VISTA)) pintar(); }); return { h: h + '<div class="vacio"><b>Cargando…</b></div>', fin: true }; }
+  if (ECO.error) return { h: h + '<p class="empty">'+esc(ECO.error)+'</p>', fin: true };
+  return { h: h, fin: false };
+}
+function vCola02(){
+  var b = ecoVistaBase('Cola de trabajo', 'Artes, videos y community manager de todos los clientes. Salen solos de los contratos firmados.');
+  if (b.fin) return b.h;
+  var h = b.h, ps = [];
+  ECO.ecosistemas.forEach(function(e){ e.piezas.forEach(function(p){ if (p.area === '02') ps.push([e, p]); }); });
+  var n = function(s){ return ps.filter(function(x){ return x[1].estado === s; }).length; };
+  h += '<div class="kpis">'+kpi('Trabajos de diseño', String(ps.length), 'en todos los clientes')+kpi('Por empezar', String(n('por_construir')), 'esperan', n('por_construir') ? 'neg' : '')+kpi('En proceso', String(n('en_construccion') + n('en_qa')), 'construyendo o revisando')+kpi('Corriendo', String(n('activa') + n('entregada')), 'ya entregados')+'</div>';
+  if (!ps.length) return h + '<div class="vacio"><b>Sin trabajos todavía</b><span>Cuando un contrato firmado incluya artes, videos o community manager, aparecen aquí solos.</span></div>';
+  return h + '<div class="block"><h3>Todos los trabajos</h3><div class="eco-rs">'+ps.map(function(x){ return ecoPiezaFila(x[0], x[1]); }).join('')+'</div></div>';
+}
+function vServicio10(){
+  var b = ecoVistaBase('Clientes en servicio', 'Quién ya tiene ecosistema, cómo está cada pieza y cuáles no se pueden vigilar todavía.');
+  if (b.fin) return b.h;
+  var L = ECO.ecosistemas.filter(function(e){ return e.estado !== 'por_construir'; }), h = b.h;
+  var sinc = L.reduce(function(a, e){ return a + ecoSinConectar(e); }, 0), pausa = L.filter(function(e){ return e.estado === 'pausa'; }).length;
+  h += '<div class="kpis">'+kpi('Clientes atendidos', String(L.length), 'con ecosistema en marcha')+kpi('Activos', String(L.filter(function(e){ return e.estado === 'activo'; }).length), 'funcionando')+kpi('En pausa', String(pausa), 'detenidos', pausa ? 'neg' : '')+kpi('Sin vigilancia', String(sinc), 'piezas sin ID de n8n', sinc ? 'neg' : 'pos')+'</div>';
+  if (!L.length) return h + '<div class="vacio"><b>Aún no hay clientes en servicio</b><span>Cuando el CEO apruebe una entrega, el cliente pasa aquí para su soporte y mantenimiento.</span></div>';
+  return h + '<div class="eco-board" style="grid-auto-columns:minmax(300px,1fr)">'+L.map(ecoTarjeta).join('')+'</div>';
+}
+LEGACY.cola02 = ['02','cola02']; LEGACY_NOM.cola02 = 'Cola de trabajo'; CON_VISTAS.cola02 = vCola02;
+LEGACY.servicio10 = ['10','servicio10']; LEGACY_NOM.servicio10 = 'Clientes en servicio'; CON_VISTAS.servicio10 = vServicio10;
 
 })();
 </script>
