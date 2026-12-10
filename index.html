@@ -2449,12 +2449,36 @@ function pipeline05(){
 }
 
 /* ── enlaces con el resto del panel ── */
+/* ── 10 Soporte: cifras reales, entregas por aprobar y a dónde va cada solicitud ── */
+function soporteExtra(){
+  if (ECO === null && !ECO_CARGANDO) ecoCargar().then(function(){ if (/^dep:10$/.test(VISTA)) pintar(); });
+  var enServ = ECO && !ECO.error ? ECO.ecosistemas.filter(function(e){ return !e.interno && ['entregado','activo','pausa'].indexOf(e.estado) >= 0; }).length : null;
+  var abiertas = SOL ? SOL.filter(solAbierta).length : null;
+  var vb = (REQ || []).filter(function(r){ return /^Aprobar la entrega de /.test(r.titulo || '') && (r.estado === 'creado' || r.estado === 'en_proceso'); });
+  var h = '<div class="kpis" style="margin-top:18px">' + kpi('Clientes en servicio', enServ === null ? '…' : String(enServ), enServ === 0 ? 'ninguna entrega aprobada aún' : 'con ecosistema en marcha') +
+    kpi('Solicitudes abiertas', abiertas === null ? '—' : String(abiertas), 'SOL-xxx por atender', abiertas ? 'neg' : '') +
+    kpi('Tiempo de respuesta', '—', 'se medirá con el agente de Soporte') +
+    kpi('Esperando visto bueno', String(vb.length), vb.length ? 'entregas por aprobar' : 'nada por aprobar', vb.length ? 'neg' : 'pos') + '</div>';
+  if (vb.length) h += '<div class="block"><h3>Entregas por aprobar <span class="sub" style="font-weight:500;font-size:13px">· cuando el CEO aprueba, el cliente pasa a Soporte</span></h3><div class="rows">' + vb.map(filaReq).join('') + '</div></div>';
+  var rutas = [['Un cambio en el ecosistema (agente, web, flujos)', '01 Ecosistemas'], ['Un arte, un video o una campaña', '02 Marketing y diseño'], ['Un cobro, una factura o un pago', '04 Contabilidad'], ['Un contrato o un tema legal', '05 Legal']];
+  h += '<div class="block"><h3>A dónde va cada solicitud</h3><div class="eco-con">' + rutas.map(function(r){ return '<div><span class="k">' + esc(r[0]) + '</span><span class="pill">' + esc(r[1]) + '</span></div>'; }).join('') + '</div>' +
+    '<p class="sub" style="margin-top:8px">Hoy la solicitud se registra a mano con el departamento que la atiende. El agente de Soporte (aparte de Afrodita, con su propio número) la registrará y la enviará solo, y medirá el tiempo de respuesta.</p></div>';
+  return h;
+}
+/* quita el primer bloque de cifras genéricas de una página (Soporte usa las suyas, con datos reales) */
+function sinKpis(h){
+  var i = h.indexOf('<div class="kpis">'); if (i < 0) return h;
+  var re = /<(\/?)div\b/g, depth = 0, m; re.lastIndex = i;
+  while ((m = re.exec(h))) { depth += m[1] ? -1 : 1; if (depth === 0) { var fin = h.indexOf('>', m.index) + 1; return h.slice(0, i) + h.slice(fin); } }
+  return h;
+}
 var _vDepSol0 = vDep;
 vDep = function(d){
   var h = _vDepSol0(d);
   var extra = '', antes = '<div class="block"><h3>Pedidos de esta área';
   if (d.numero === '05' && d.estado !== 'pronto') { var kp = h.indexOf('<div class="block"><h3>Lo que ya funciona'); extra = pipeline05(); if (kp >= 0) h = h.slice(0, kp) + extra + h.slice(kp); }
-  var bs = d.numero === '03' ? bloqueSol(SOL || [], 'Solicitudes de clientes', 'lo que el cliente pide', '') : bloqueSol(solDeDep(d.numero), 'Solicitudes de clientes para esta área', 'llegan desde Negocios y ventas', d.numero);
+  if (d.numero === '10') h = sinKpis(h);
+  var bs = d.numero === '03' ? bloqueSol(SOL || [], 'Solicitudes de clientes', 'lo que el cliente pide', '') : d.numero === '10' ? soporteExtra() + bloqueSol(SOL || [], 'Solicitudes de clientes', 'todas las que llegan; Soporte las manda al área correcta', '10') : bloqueSol(solDeDep(d.numero), 'Solicitudes de clientes para esta área', 'llegan desde Negocios y ventas', d.numero);
   if (d.estado === 'definir') return h;
   var i = h.indexOf(antes);
   return i < 0 ? h + bs : h.slice(0, i) + bs + h.slice(i);
