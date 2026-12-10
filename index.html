@@ -583,6 +583,9 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .eco-rs{display:grid;gap:8px}.eco-r{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--ink);text-align:left;width:100%}.eco-r:hover{border-color:#02d4fc}
 .eco-sm{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--muted)}.eco-sg{margin:0 0 8px;font-size:13px}.eco-fl{display:grid;gap:8px}.eco-f1{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.03)}.eco-fn{display:flex;flex-direction:column;min-width:0}.eco-fn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
 .eco-pz{padding:14px;border:1px solid var(--line2);border-radius:16px;margin-bottom:12px;background:rgba(255,255,255,.03)}.eco-pzh{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:6px}.eco-pzh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eco-ic{font-size:20px}.eco-est{max-width:150px;padding:6px 8px;border-radius:10px;font-size:13px}.eco-meta{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}.eco-meta label{display:flex;align-items:center;gap:8px}.eco-meta input,.eco-meta select{padding:6px 8px;border-radius:10px;font-size:13px}.eco-x{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;padding:4px 8px;border-radius:8px}.eco-x:hover{color:#ef6f6c;background:rgba(239,111,108,.12)}.eco-f1 select{max-width:190px;padding:6px 8px;border-radius:10px;font-size:13px}
+.eco-bar{grid-column:1/-1;display:block;height:6px;border-radius:999px;background:var(--line2);overflow:hidden;margin:4px 0 0}.eco-bar i{display:block;height:100%;background:#2fd39a;border-radius:999px}
+.eco-int{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:6px 0 4px}.eco-c.int{border-style:dashed}.eco-ins{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(2,212,252,.12);color:#02d4fc;font-size:11.5px;font-weight:600;vertical-align:middle}
+.eco-con{display:grid;gap:8px;margin:0 0 6px}.eco-con>div{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13.5px;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.03)}.eco-con span.k{color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -2808,7 +2811,8 @@ function ecoPunto(p){
 }
 function ecoFallas(){ if (!ECO || ECO.error || !ECO_N8N) return 0; var n = 0; ECO.ecosistemas.forEach(function(e){ e.piezas.forEach(function(p){ var k = p.tipo === 'agente' ? ecoSem(p).k : ''; if (k === 'neg' || k === 'warn') n++; }); }); return n; }
 function ecoSinConectar(e){ return e.piezas.filter(function(p){ return ['en_construccion','en_qa','entregada','activa'].indexOf(p.estado) >= 0 && ((p.tipo === 'agente' && !(p.flujos || []).length) || (p.tipo === 'web' && !p.url)); }).length; }
-function ecoLibres(e){ var usados = {}; e.piezas.forEach(function(p){ (p.flujos || []).forEach(function(id){ usados[id] = 1; }); }); return ecoFlujosDe(e).filter(function(f){ return !usados[f.id]; }); }
+function ecoLibres(e){ if (e.interno) return ecoLibresInternos(); var usados = {}; e.piezas.forEach(function(p){ (p.flujos || []).forEach(function(id){ usados[id] = 1; }); }); return ecoFlujosDe(e).filter(function(f){ return !usados[f.id]; }); }
+function ecoLibresInternos(){ var usados = {}, pre = {}; ECO.ecosistemas.forEach(function(x){ x.piezas.forEach(function(p){ (p.flujos || []).forEach(function(id){ usados[id] = 1; }); }); if (!x.interno) pre[ecoPrefijo(x)] = 1; }); return Object.keys(ECO_N8N || {}).map(function(k){ return ECO_N8N[k]; }).filter(function(f){ var w = f.nombre.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ ]/g, '').split(/\s+/)[0]; return !usados[f.id] && !pre[w]; }).sort(function(a, b){ return a.nombre.localeCompare(b.nombre); }); }
 var ECO_BD = ['BD_MC','BD-INSECRET','BD_MOTO-YA','ARGOS','Supabase Poseidón'];
 var ECO_ICO = { agente:'🤖', web:'🌐', servicio:'🎨' };
 function ecoPiezaHtml(e, p){
@@ -2821,9 +2825,9 @@ function ecoPiezaHtml(e, p){
     var v = ecoVersion(p);
     cuerpo += '<div class="eco-meta"><span>Versión: <b>'+(v ? esc(v) : 'se toma sola de n8n')+'</b></span><label>Base de datos <select data-pbd="'+p.id+'"><option value="">Sin definir</option>'+ECO_BD.concat(p.base_datos && ECO_BD.indexOf(p.base_datos) < 0 ? [p.base_datos] : []).map(function(b){ return '<option'+(b === p.base_datos ? ' selected' : '')+'>'+esc(b)+'</option>'; }).join('')+'</select></label></div>';
   } else if (p.tipo === 'web') {
-    cuerpo += '<div class="eco-meta"><label style="flex:1">Dirección de la web <input data-purl="'+p.id+'" value="'+esc(p.url || '')+'" placeholder="https://www.sudominio.com" maxlength="200"></label>'+(safeUrl(p.url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(p.url))+'">Abrir ↗</a>' : '')+'</div><span class="msg" data-purlm="'+p.id+'"></span>';
+    cuerpo += (p.url ? '' : '<p class="sub">Aún no se ha escrito. Pega el dominio de la web y queda enlazado y vigilado.</p>')+'<div class="eco-meta"><label style="flex:1">Dirección de la web <input data-purl="'+p.id+'" value="'+esc(p.url || '')+'" placeholder="https://www.sudominio.com" maxlength="200"></label>'+(safeUrl(p.url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(p.url))+'">Abrir ↗</a>' : '')+'</div><span class="msg" data-purlm="'+p.id+'"></span>';
   } else {
-    cuerpo += '<p class="sub">Los artes, videos y campañas de este cliente se programan y se publican desde Marketing.</p><p><button type="button" class="btn ghost sm" data-mkt="'+esc(e.codigo)+'">Abrir Marketing del cliente</button></p>';
+    cuerpo += '<p class="sub">Los artes, videos y campañas de este cliente se programan y se publican desde Marketing.</p><p><button type="button" class="btn ghost sm" data-mkt="'+esc(e.codigo)+'">Abrir Marketing del cliente</button>'+(p.estado === 'por_construir' ? ' <span class="tag">Ya está en la cola de trabajo de Marketing y diseño (02).</span>' : '')+'</p>';
   }
   return '<section class="eco-pz"><header class="eco-pzh"><span class="eco-ic">'+(ECO_ICO[p.tipo] || '•')+'</span><b>'+esc(p.nombre)+'</b><select class="eco-est" data-pest="'+p.id+'" aria-label="Estado de la pieza">'+ECO_PIEZA_ESTADOS.map(function(s){ return '<option value="'+s+'"'+(s === p.estado ? ' selected' : '')+'>'+ECO_NOM[s]+'</option>'; }).join('')+'</select></header>'+
     '<p class="eco-sm"><i class="eco-d" style="background:'+sm.c+'"></i><span>'+esc(sm.t)+'</span></p>'+cuerpo+'</section>';
@@ -2832,8 +2836,8 @@ function ecoLibresHtml(e){
   if (ECO_N8N === null) return '<p class="sub">Leyendo los flujos de n8n…</p>';
   if (ECO_N8N_ERR) return '<p class="sub">'+esc(ECO_N8N_ERR)+'</p>';
   var libres = ecoLibres(e), agentes = e.piezas.filter(function(p){ return p.tipo === 'agente'; }), pre = ecoPrefijo(e) || 'CLIENTE';
-  var h = '<h4 style="margin:18px 0 6px">Flujos de n8n sin asignar'+(libres.length ? ' ('+libres.length+')' : '')+'</h4><p class="sub" style="margin:0 0 8px">Se detectan solos los que empiezan con «'+esc(pre)+'». Un flujo va a una sola pieza.</p>';
-  if (!libres.length) return h + '<p class="empty">Todos los flujos de este cliente ya están asignados ✓</p>';
+  var h = '<h4 style="margin:18px 0 6px">Flujos de n8n sin asignar'+(libres.length ? ' ('+libres.length+')' : '')+'</h4><p class="sub" style="margin:0 0 8px">'+(e.interno ? 'Flujos de n8n que no pertenecen a ninguna pieza ni a ningún cliente. Un flujo va a una sola pieza.' : 'Se detectan solos los que empiezan con «'+esc(pre)+'». Un flujo va a una sola pieza.')+'</p>';
+  if (!libres.length) return h + '<p class="empty">Todos los flujos ya están asignados ✓</p>';
   if (agentes.length === 1) h += '<p><button type="button" class="btn sm" data-todos="'+agentes[0].id+'" data-ids="'+esc(libres.map(function(f){ return f.id; }).join(','))+'">Asignar los '+libres.length+' a «'+esc(agentes[0].nombre)+'»</button></p>';
   return h + '<div class="eco-fl">'+libres.map(function(f){ var s = ecoSemFlujo(f.id);
     return '<div class="eco-f1"><i class="eco-d" style="background:'+s.c+'"></i><span class="eco-fn"><b>'+esc(f.nombre)+'</b><span class="tag">'+esc(s.t)+'</span></span><select data-vsel="'+esc(f.id)+'"><option value="">Asignar a…</option>'+agentes.concat(e.piezas.filter(function(p){ return p.tipo !== 'agente'; })).map(function(p){ return '<option value="'+p.id+'">'+esc(p.nombre)+'</option>'; }).join('')+'</select></div>'; }).join('')+'</div>';
@@ -2850,17 +2854,23 @@ function ecoFlujo(e, piezaId, ids, op){
     else { alert((q && q.mensaje) || 'No se pudo actualizar.'); ecoAbrir(e.id); }
   });
 }
+function ecoConectado(e, caso){
+  var f = function(k, v){ return '<div><span class="k">'+k+'</span><span>'+v+'</span></div>'; };
+  if (e.interno) return '<h4 style="margin:16px 0 8px">Conectado con</h4><div class="eco-con">'+f('03 · 04 · 05','No aplica: no tiene cliente, pago ni contrato')+f('Alertas','Si un flujo falla, llega un pedido urgente al CIO')+'</div>';
+  var pago = caso.pago_confirmado_en ? '<span class="pill ok">Pago confirmado</span>' : '<span class="tag">Sin pago confirmado</span>';
+  var sop = ['entregado','activo'].indexOf(e.estado) >= 0 ? '<span class="pill">Atiende Soporte</span>' : '<span class="tag">Después de la entrega</span>';
+  return '<h4 style="margin:16px 0 8px">Conectado con</h4><div class="eco-con">'+f('03 Cliente y propuesta','<b>'+esc(e.codigo||'')+'</b>')+f('04 Pagos',pago)+f('05 Contrato', e.contrato ? '<b>'+esc(e.contrato)+'</b>' : '<span class="tag">—</span>')+f('10 Soporte',sop)+'</div>';
+}
 function ecoDibujar(r, aviso){
   var e = r.ecosistema, caso = (D.casos || []).filter(function(c){ return c.codigo === e.codigo; })[0] || {};
-  var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">ECOSISTEMA · '+esc(e.codigo||'')+(e.contrato?' · '+esc(e.contrato):'')+'</div><h3>'+esc(e.cliente||'Cliente')+'</h3>'+
+  var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">'+(e.interno ? 'ECOSISTEMA INTERNO · ' : 'ECOSISTEMA · ')+esc(e.codigo||'')+(e.contrato?' · '+esc(e.contrato):'')+'</div><h3>'+esc(e.cliente||'Cliente')+'</h3>'+
     '<p><span class="pill">'+esc(ECO_NOM[e.estado]||e.estado)+'</span> <span class="tag">'+(dias(e.estado_desde)===0?'desde hoy':'desde hace '+dias(e.estado_desde)+' días')+'</span></p>'+
     (aviso ? '<p class="msg ok" role="status">'+esc(aviso)+'</p>' : '')+
-    '<p style="margin:10px 0">'+(safeUrl(caso.req_url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(caso.req_url))+'">Ver lo que pidió el cliente ↗</a> ' : '')+'<button type="button" class="btn ghost sm" data-caso="'+esc(e.codigo)+'">Ficha del cliente</button></p>'+
+    (e.interno ? '' : '<p style="margin:10px 0">'+(safeUrl(caso.req_url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(caso.req_url))+'">Ver lo que pidió el cliente ↗</a> ' : '')+'<button type="button" class="btn ghost sm" data-caso="'+esc(e.codigo)+'">Ficha del cliente</button></p>')+ecoConectado(e, caso)+
     '<h4 style="margin:16px 0 8px">Piezas ('+e.piezas.length+')</h4>'+
     (e.piezas.length ? e.piezas.map(function(p){ return ecoPiezaHtml(e, p); }).join('') : '<p class="empty">Este contrato no trae servicios.</p>')+
     ecoLibresHtml(e)+
-    '<h4 style="margin:18px 0 8px">Estado del ecosistema</h4><form class="fm" id="ecoEst"><label class="fld">Pasar a<select name="estado">'+ECO_COLS.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===e.estado?' selected':'')+'>'+c[1]+'</option>'; }).join('')+'</select></label><label class="fld">Nota (obligatoria para Entregado y En pausa)<input name="nota" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Cambiar estado</button> <span class="msg" id="ecoMsg"></span></div></form>'+
-    '<p class="sub" style="margin-top:6px">La entrega al cliente solo la aprueba el CEO. El avance de QA está en la ficha del cliente.</p>'+
+    (e.interno ? '<p class="sub" style="margin-top:14px">El ecosistema interno siempre está activo: se vigila pieza por pieza, no se entrega ni se pausa como el de un cliente.</p>' : '<h4 style="margin:18px 0 8px">Estado del ecosistema</h4><form class="fm" id="ecoEst"><label class="fld">Pasar a<select name="estado">'+ECO_COLS.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===e.estado?' selected':'')+'>'+c[1]+'</option>'; }).join('')+'</select></label><label class="fld">Nota (obligatoria para Entregado y En pausa)<input name="nota" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Cambiar estado</button> <span class="msg" id="ecoMsg"></span></div></form><p class="sub" style="margin-top:6px">La entrega al cliente solo la aprueba el CEO. El avance de QA está en la ficha del cliente.</p>')+
     '<h4 style="margin:16px 0 6px">Bitácora</h4>'+(r.bitacora.length ? '<ul class="dp-ul">'+r.bitacora.map(function(x){ return '<li><b>'+esc(x.quien)+'</b> · '+esc(x.accion)+(x.detalle?' — '+esc(x.detalle):'')+' <span class="tag">'+hace(x.created_at)+'</span></li>'; }).join('')+'</ul>' : '<p class="empty">Sin cambios todavía.</p>')+'</div>';
   reqMostrar(h); reqPanel().dataset.id = 'eco'+e.id;
   var P = reqPanel();
@@ -2874,29 +2884,33 @@ function ecoDibujar(r, aviso){
   $$('[data-fdel]', P).forEach(function(b){ b.addEventListener('click', function(){ b.disabled = true; ecoFlujo(e, b.dataset.pieza, [b.dataset.fdel], 'del'); }); });
   $$('[data-vsel]', P).forEach(function(s){ s.addEventListener('change', function(){ if (s.value) { s.disabled = true; ecoFlujo(e, s.value, [s.dataset.vsel]); } }); });
   $$('[data-todos]', P).forEach(function(b){ b.addEventListener('click', function(){ b.disabled = true; ecoFlujo(e, b.dataset.todos, b.dataset.ids.split(',')); }); });
-  $('#ecoEst').addEventListener('submit', function(ev){ ev.preventDefault(); var f = ev.target, btn = f.querySelector('button'), m = $('#ecoMsg'); btn.disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
+  var fe = $('#ecoEst'); if (fe) fe.addEventListener('submit', function(ev){ ev.preventDefault(); var f = ev.target, btn = f.querySelector('button'), m = $('#ecoMsg'); btn.disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
     api('eco_estado', { id: e.id, estado: f.elements.estado.value, nota: f.elements.nota.value, quien: rolActual() }).then(function(q){
       btn.disabled = false;
       if (q && q.ok === true) ecoRefrescar(function(){ ecoAbrir(e.id, 'Estado actualizado.'); });
       else { m.className = 'msg err'; m.textContent = limpio((q && q.mensaje) || 'No se pudo cambiar.'); } }); });
 }
 function ecoTarjeta(e){
-  var d = dias(e.estado_desde), espera = e.estado === 'por_construir' && d >= 3;
-  var act = e.piezas.filter(function(p){ return p.estado === 'activa' || p.estado === 'entregada'; }).length;
-  return '<button type="button" class="eco-c'+(espera?' esp':'')+'" data-eco="'+e.id+'"><span class="av">'+esc(iniciales(e.cliente||'?'))+'</span><span class="eco-t"><b>'+esc(e.cliente||'Cliente')+'</b><span class="tag">'+esc(e.codigo||'')+(e.contrato?' · '+esc(e.contrato):'')+'</span></span>'+
+  var d = dias(e.estado_desde), espera = !e.interno && e.estado === 'por_construir' && d >= 3;
+  var act = e.piezas.filter(function(p){ return p.estado === 'activa' || p.estado === 'entregada'; }).length, pct = e.piezas.length ? Math.round(act * 100 / e.piezas.length) : 0;
+  var sub = e.interno ? 'Sin contrato · infraestructura propia' : (esc(e.codigo||'')+(e.contrato?' · '+esc(e.contrato):''));
+  return '<button type="button" class="eco-c'+(espera?' esp':'')+(e.interno?' int':'')+'" data-eco="'+e.id+'"><span class="av">'+esc(iniciales(e.cliente||'?'))+'</span><span class="eco-t"><b>'+esc(e.cliente||'Cliente')+(e.interno?'<span class="eco-ins">Interno</span>':'')+'</b><span class="tag">'+(e.interno ? esc(e.codigo||'')+' · ' : '')+sub+'</span></span>'+
     '<span class="eco-p">'+(e.piezas.length ? e.piezas.map(ecoPunto).join('') : '<span class="tag">sin piezas</span>')+'</span>'+
-    '<span class="eco-f"><span>'+act+' de '+e.piezas.length+' piezas listas</span><span class="'+(espera?'neg':'tag')+'">'+(d === 0 ? 'hoy' : d+' d en este estado')+'</span></span></button>';
+    (e.piezas.length ? '<span class="eco-bar" role="img" aria-label="'+act+' de '+e.piezas.length+' piezas listas"><i style="width:'+pct+'%"></i></span>' : '')+
+    '<span class="eco-f"><span>'+act+' de '+e.piezas.length+' piezas listas</span><span class="'+(espera?'neg':'tag')+'">'+(e.interno ? 'siempre activo' : (d === 0 ? 'hoy' : d+' d en este estado'))+'</span></span></button>';
 }
 function vEcosistemas(){
-  var h = '<h2 class="sec">Ecosistemas</h2><p class="sub">Lo que se construye y se entrega a cada cliente. Se crea solo cuando un contrato queda firmado por ambos.</p>';
+  var h = '<h2 class="sec">Ecosistemas</h2><p class="sub">Lo que se construye y se entrega a cada cliente, y la infraestructura propia de Poseidón. Los de clientes se crean solos cuando un contrato queda firmado por ambos.</p>';
   if (ECO === null) { ecoCargar().then(function(){ if (/^dep:01$/.test(VISTA)) pintar(); }); return h + '<div class="vacio"><b>Cargando ecosistemas…</b></div>'; }
   if (ECO.error) return h + '<p class="empty">'+esc(ECO.error)+'</p><p><button type="button" class="btn ghost" id="ecoReint">Reintentar</button></p>';
-  var L = ECO.ecosistemas, n = function(s){ return L.filter(function(e){ return e.estado === s; }).length; };
+  var T = ECO.ecosistemas, L = T.filter(function(e){ return !e.interno; }), I = T.filter(function(e){ return e.interno; }), n = function(s){ return L.filter(function(e){ return e.estado === s; }).length; };
   var espera = L.filter(function(e){ return e.estado === 'por_construir' && dias(e.estado_desde) >= 3; });
-  var sinc = L.reduce(function(a, e){ return a + ecoSinConectar(e); }, 0);
-  h += '<div class="kpis">'+kpi('Ecosistemas', String(L.length), n('activo')+' activos')+kpi('Por construir', String(n('por_construir')), espera.length ? espera.length+' esperan 3+ días' : 'al día', espera.length ? 'neg' : '')+kpi('En QA', String(n('en_qa')), 'antes de entregar')+kpi('Piezas con falla', String(ecoFallas()), ECO_N8N === null ? 'leyendo n8n…' : (ECO_N8N_ERR ? 'n8n no respondió' : (sinc ? sinc + ' sin conectar' : 'todo vigilado')), ecoFallas() ? 'neg' : (sinc ? '' : 'pos'))+'</div>';
-  if (espera.length) h += '<div class="avisoc" style="cursor:default">'+IC.warn+'<span><b>'+espera.map(function(e){ return esc(e.cliente); }).join(', ')+'</b> ya pagó y firmó, pero nadie ha empezado a construir.</span></div>';
-  if (!L.length) return h + '<div class="vacio"><b>Aún no hay ecosistemas</b><span>Aparecen solos en cuanto un contrato queda firmado por el cliente y por Poseidón.</span></div>';
+  var sinc = T.reduce(function(a, e){ return a + ecoSinConectar(e); }, 0);
+  h += '<div class="kpis">'+kpi('Ecosistemas de clientes', String(L.length), n('activo')+' activos'+(I.length ? ' · + el de Poseidón' : ''))+kpi('Por construir', String(n('por_construir')), espera.length ? espera.length+' esperan 3+ días' : 'al día', espera.length ? 'neg' : '')+kpi('En QA', String(n('en_qa')), 'antes de entregar')+kpi('Piezas con falla', String(ecoFallas()), ECO_N8N === null ? 'leyendo n8n…' : (ECO_N8N_ERR ? 'n8n no respondió' : (sinc ? sinc + ' sin conectar' : 'todo vigilado')), ecoFallas() ? 'neg' : (sinc ? '' : 'pos'))+'</div>';
+  if (espera.length) h += '<div class="avisoc" style="cursor:default">'+IC.warn+'<span><b>'+espera.map(function(e){ return esc(e.cliente); }).join(', ')+'</b> ya firmó, pero nadie ha empezado a construir.</span></div>';
+  if (I.length) h += '<h3 style="margin:22px 0 4px">Infraestructura de Poseidón</h3><p class="sub" style="margin:0 0 6px">Los flujos propios (Afrodita, Argos, proformas, pagos…) con el mismo semáforo que los de los clientes.</p><div class="eco-int">'+I.map(ecoTarjeta).join('')+'</div>';
+  h += '<h3 style="margin:22px 0 4px">Ecosistemas de clientes</h3>';
+  if (!L.length) return h + '<div class="vacio"><b>Aún no hay ecosistemas de clientes</b><span>Aparecen solos en cuanto un contrato queda firmado por el cliente y por Poseidón.</span></div>';
   h += '<div class="eco-board">' + ECO_COLS.filter(function(c){ return n(c[0]) || ['por_construir','en_construccion','en_qa','activo'].indexOf(c[0]) >= 0; }).map(function(c){
     var xs = L.filter(function(e){ return e.estado === c[0]; });
     return '<section class="eco-col"><header><b>'+c[1]+'</b><span class="tb">'+xs.length+'</span></header><p class="tag">'+c[2]+'</p>'+(xs.length ? xs.map(ecoTarjeta).join('') : '<div class="eco-nada">Nada aquí</div>')+'</section>'; }).join('') + '</div>';
@@ -2908,6 +2922,8 @@ function ecoAbrir(id, aviso){
   return api('eco_ver', { id: id, quien: rolActual() }).then(function(r){
     if (ECO_ABIERTO !== id) return;
     if (!r || r.ok !== true) { reqMostrar('<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><p class="empty">'+esc(limpio((r && r.mensaje) || 'No se pudo abrir el ecosistema.'))+'</p>'); $('#rqCerrar').addEventListener('click', function(){ ECO_ABIERTO = null; cerrarReq(); }); return; }
+    var li = ECO && !ECO.error ? ECO.ecosistemas.filter(function(x){ return x.id === id; })[0] : null;
+    if (li && li.interno && !r.ecosistema.interno) { r.ecosistema.interno = true; r.ecosistema.cliente = r.ecosistema.cliente || li.cliente; r.ecosistema.codigo = r.ecosistema.codigo || li.codigo; }
     ecoDibujar(r, aviso);
   });
 }
@@ -2927,15 +2943,22 @@ demoRespuesta = function(accion, extra){
     { id:1, codigo:'CLI-002', cliente:'MC Diagnóstico Automotriz', contacto:'Marcos Medina', contrato:'CON-006', estado:'en_construccion', estado_desde:hz(5), piezas:[
       { id:1, ecosistema_id:1, nombre:'Agente IA Emily', tipo:'agente', area:'01', estado:'activa', base_datos:'BD_MC', flujos:['abc123','mrd1'] },
       { id:2, ecosistema_id:1, nombre:'Página web informativa', tipo:'web', area:'01', estado:'activa', url:null, flujos:[] },
-      { id:3, ecosistema_id:1, nombre:'Insumos digitales', tipo:'servicio', area:'02', estado:'activa', flujos:[] },
+      { id:3, ecosistema_id:1, nombre:'Insumos digitales', tipo:'servicio', area:'02', estado:'por_construir', flujos:[] },
       { id:4, ecosistema_id:1, nombre:'Community Manager completo', tipo:'servicio', area:'02', estado:'por_construir', flujos:[] } ] },
-    { id:2, codigo:'CLI-003', cliente:'Vital 360', contacto:'Isaac Pardo', contrato:'CON-005', estado:'por_construir', estado_desde:hz(4), piezas:[ { id:5, ecosistema_id:2, nombre:'Community Manager completo', tipo:'servicio', area:'02', estado:'por_construir', flujos:[] } ] } ];
+    { id:2, codigo:'CLI-003', cliente:'Vital 360', contacto:'Isaac Pardo', contrato:'CON-005', estado:'por_construir', estado_desde:hz(4), piezas:[ { id:5, ecosistema_id:2, nombre:'Community Manager completo', tipo:'servicio', area:'02', estado:'por_construir', flujos:[] } ] },
+    { id:3, codigo:'POS-INT', cliente:'Poseidón (interno)', contacto:null, contrato:null, interno:true, estado:'activo', estado_desde:hz(1), piezas:[
+      { id:6, ecosistema_id:3, nombre:'Afrodita · Ventas y reuniones', tipo:'agente', area:'01', estado:'activa', base_datos:'Supabase Poseidón', flujos:['afr1'] },
+      { id:7, ecosistema_id:3, nombre:'Argos · Cobros', tipo:'agente', area:'01', estado:'activa', base_datos:'ARGOS', flujos:['arg1'] },
+      { id:8, ecosistema_id:3, nombre:'Página web poseidonmk.com', tipo:'web', area:'01', estado:'activa', url:null, flujos:[] } ] } ];
   if (accion === 'eco_listar') return { ok:true, ecosistemas:L, estados:[] };
   if (accion === 'eco_n8n') return { ok:true, flujos:[
     { id:'abc123', nombre:'MC - Emily v2 (Fcar y Jaltest)', activo:true, actualizado:hz(3), ultima:hz(0), ok7:39, err7:0, ultimo_error:null },
     { id:'mbp1', nombre:'MC EMILY REDES (Messenger e Instagram)', activo:true, ultima:null, ok7:0, err7:0, ultimo_error:null },
     { id:'mrd1', nombre:'MC - Reporte Diario', activo:true, ultima:hz(1), ok7:6, err7:2, ultimo_error:hz(2) },
-    { id:'mof', nombre:'MC - Prueba de aviso', activo:false, ultima:null, ok7:0, err7:0, ultimo_error:null } ] };
+    { id:'mof', nombre:'MC - Prueba de aviso', activo:false, ultima:null, ok7:0, err7:0, ultimo_error:null },
+    { id:'afr1', nombre:'POSEIDON AGENTE IA AFRODITA', activo:true, actualizado:hz(2), ultima:hz(0), ok7:55, err7:0, ultimo_error:null },
+    { id:'arg1', nombre:'ARGOS - Reporte Diario', activo:true, ultima:hz(1), ok7:7, err7:1, ultimo_error:hz(3) },
+    { id:'sueltoX', nombre:'Flujo de prueba sin dueño', activo:false, ultima:null, ok7:0, err7:0, ultimo_error:null } ] };
   if (accion === 'eco_ver') { var e = L.filter(function(x){ return x.id === extra.id; })[0]; return e ? { ok:true, ecosistema:e, bitacora:[{ quien:'sistema', accion:'creado', detalle:'Creado automáticamente al firmarse '+e.contrato, created_at:hz(5) }] } : { ok:false, mensaje:'No existe.' }; }
   return { ok:true };
 };
