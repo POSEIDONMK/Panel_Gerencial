@@ -585,6 +585,7 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .eco-pz{padding:14px;border:1px solid var(--line2);border-radius:16px;margin-bottom:12px;background:rgba(255,255,255,.03)}.eco-pzh{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:6px}.eco-pzh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eco-ic{font-size:20px}.eco-est{max-width:150px;padding:6px 8px;border-radius:10px;font-size:13px}.eco-meta{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}.eco-meta label{display:flex;align-items:center;gap:8px}.eco-meta input,.eco-meta select{padding:6px 8px;border-radius:10px;font-size:13px}.eco-x{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;padding:4px 8px;border-radius:8px}.eco-x:hover{color:#ef6f6c;background:rgba(239,111,108,.12)}.eco-f1 select{max-width:190px;padding:6px 8px;border-radius:10px;font-size:13px}
 .eco-bar{grid-column:1/-1;display:block;height:6px;border-radius:999px;background:var(--line2);overflow:hidden;margin:4px 0 0}.eco-bar i{display:block;height:100%;background:#2fd39a;border-radius:999px}
 .eco-int{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:6px 0 4px}.eco-c.int{border-style:dashed}.eco-ins{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(2,212,252,.12);color:#02d4fc;font-size:11.5px;font-weight:600;vertical-align:middle}
+#notaForm,#cobroForm{display:block}#notaForm textarea{width:100%;box-sizing:border-box}
 .eco-con{display:grid;gap:8px;margin:0 0 6px}.eco-con>div{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13.5px;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.03)}.eco-con span.k{color:var(--ink2)}
 </style>
 </head>
@@ -2347,6 +2348,73 @@ enlazarFicha = function(c){
   var pintarEco = function(){ var b = $('#ecoFicha'); if (!b || CASO_ABIERTO !== c.codigo) return; b.outerHTML = ecoFichaHtml(c); $$('[data-ecoficha]').forEach(function(x){ x.addEventListener('click', function(){ cerrarFicha(); ecoAbrir(Number(x.dataset.ecoficha)); }); }); };
   pintarEco();
   if (ECO === null) ecoCargar().then(pintarEco);
+};
+
+/* ── ficha del cliente: cobro mensual y notas del equipo (se guardan en la base, ligadas al CLI) ── */
+var CNX = {};   /* caso -> { cobro_mensual, proximo_cobro, notas } */
+function fechaCorta(f){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || '')); return m ? parseInt(m[3], 10) + ' ' + MES_C[parseInt(m[2], 10) - 1] + ' ' + m[1] : '—'; }
+function diasHasta(f){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || '')); if (!m) return null; var hoyE = ecuNow(), a = Date.UTC(hoyE.getUTCFullYear(), hoyE.getUTCMonth(), hoyE.getUTCDate()), b = Date.UTC(+m[1], +m[2] - 1, +m[3]); return Math.round((b - a) / 86400000); }
+function cobroNotasHtml(c){
+  var x = CNX[c.codigo];
+  var h = '<div class="rec-box" id="cobroFicha"><div class="rec-h">Pagos y cobro mensual</div>';
+  if (x === undefined) h += '<p class="tag" style="margin:2px 0">Cargando…</p>';
+  else if (x === null) h += '<p class="empty" style="padding:2px 0;margin:0">No se pudo leer. Pulsa Actualizar e intenta de nuevo.</p>';
+  else {
+    var d = diasHasta(x.proximo_cobro);
+    h += '<div class="eco-con"><div><span class="k">Pago</span><span>'+(c.pago_confirmado_en ? '<span class="pill ok">Confirmado '+esc(fIso(c.pago_confirmado_en))+'</span>' : '<span class="tag">Sin pago confirmado</span>')+'</span></div>'+
+      '<div><span class="k">Cobro mensual</span><span>'+(x.cobro_mensual ? '<b>'+usd(x.cobro_mensual, true)+'</b>' : '<span class="tag">Sin definir</span>')+'</span></div>'+
+      '<div><span class="k">Próximo cobro</span><span>'+(x.proximo_cobro ? '<b>'+esc(fechaCorta(x.proximo_cobro))+'</b> <span class="tag">'+(d === 0 ? 'hoy' : d > 0 ? 'en '+d+' d' : 'atrasado '+(-d)+' d')+'</span>' : '<span class="tag">—</span>')+'</span></div></div>';
+    if (!x.cobro_mensual) h += '<p class="sub" style="margin:8px 0 0">Cuando empiece su mensualidad, ponle monto y fecha: el panel crea solo el pedido de cobrar 3 días antes y avanza el próximo cobro al confirmarse el pago.</p>';
+    h += '<details style="margin-top:8px"'+(x.cobro_mensual ? '' : ' open')+'><summary class="tag" style="cursor:pointer">'+(x.cobro_mensual ? 'Cambiar o quitar el cobro mensual' : 'Definir cobro mensual')+'</summary>'+
+      '<form class="fm" id="cobroForm" style="margin-top:8px"><div class="eco-g"><label class="fld">Monto mensual (USD)<input name="monto" inputmode="decimal" placeholder="Ej. 50" value="'+esc(x.cobro_mensual || '')+'" maxlength="9"></label><label class="fld">Próximo cobro<input name="proximo" type="date" value="'+esc(x.proximo_cobro || '')+'"></label></div>'+
+      '<div class="fgo"><button class="btn sm" type="submit">Guardar</button>'+(x.cobro_mensual ? ' <button class="btn ghost sm" type="button" id="cobroQuitar">Quitar</button>' : '')+' <span class="msg" id="cobroMsg" role="status"></span></div></form></details>';
+  }
+  h += '</div>';
+  h += '<div class="rec-box" id="notasFicha"><div class="rec-h">Notas del equipo</div>';
+  if (x === undefined) h += '<p class="tag" style="margin:2px 0">Cargando…</p>';
+  else if (x === null) h += '<p class="empty" style="padding:2px 0;margin:0">No se pudieron leer las notas.</p>';
+  else {
+    h += '<form class="fm" id="notaForm"><label class="fld" style="display:block"><span class="tag">Escribe una nota. Queda guardada con tu nombre y la fecha.</span><textarea name="texto" rows="2" maxlength="2000" style="width:100%;margin-top:4px" placeholder="Ej. Pidió cambiar el logo; hablar el lunes"></textarea></label><div class="fgo"><button class="btn sm" type="submit">Guardar nota</button> <span class="msg" id="notaMsg" role="status"></span></div></form>';
+    h += (x.notas || []).length ? '<ul class="dp-ul" style="margin-top:10px">'+x.notas.map(function(n){ return '<li><b>'+esc(n.autor)+'</b> · <span class="tag">'+esc(cuando(n.created_at))+'</span><br>'+esc(n.texto).replace(/\n/g, '<br>')+'</li>'; }).join('')+'</ul>' : '<p class="empty" style="padding:8px 0 0;margin:0">Aún no hay notas de este cliente.</p>';
+  }
+  return h + '</div>';
+}
+var _fichaHtmlCn0 = fichaHtml;
+fichaHtml = function(c){
+  var h = _fichaHtmlCn0(c), k = '<div class="ftabs" role="tablist" aria-label="Secciones del cliente">', i = h.indexOf(k);
+  return i < 0 ? h : h.slice(0, i) + '<div id="cnWrap">' + cobroNotasHtml(c) + '</div>' + h.slice(i);
+};
+function cnCargar(c){
+  return api('nota_listar', { caso: c.codigo }).then(function(r){
+    CNX[c.codigo] = (r && r.ok === true) ? { cobro_mensual: r.cobro_mensual, proximo_cobro: r.proximo_cobro, notas: r.notas || [] } : null;
+    cnPintar(c);
+  });
+}
+function cnPintar(c){
+  var w = $('#cnWrap'); if (!w || CASO_ABIERTO !== c.codigo) return;
+  w.innerHTML = cobroNotasHtml(c);
+  var nf = $('#notaForm'), cf = $('#cobroForm'), cq = $('#cobroQuitar');
+  var fallo = function(id, r){ var m = $(id); if (m) { m.className = 'msg err'; m.textContent = limpio((r && r.mensaje) || 'No se pudo guardar.'); } };
+  if (nf) nf.addEventListener('submit', function(ev){ ev.preventDefault(); var b = nf.querySelector('button'), t = nf.elements.texto.value.trim(); if (!t) { var m = $('#notaMsg'); m.className = 'msg'; m.textContent = 'Escribe la nota.'; return; }
+    b.disabled = true; api('nota_crear', { caso: c.codigo, texto: t, quien: rolActual() }).then(function(r){ b.disabled = false; if (r && r.ok === true) cnCargar(c); else fallo('#notaMsg', r); }); });
+  if (cf) cf.addEventListener('submit', function(ev){ ev.preventDefault(); var b = cf.querySelector('button[type=submit]'); b.disabled = true;
+    api('caso_cobro', { caso: c.codigo, monto: cf.elements.monto.value.replace(',', '.'), proximo: cf.elements.proximo.value, quien: rolActual() }).then(function(r){ b.disabled = false; if (r && r.ok === true) cnCargar(c); else fallo('#cobroMsg', r); }); });
+  if (cq) cq.addEventListener('click', function(){ if (!confirm('¿Quitar el cobro mensual de '+c._nombre+'? Dejarán de crearse los pedidos de cobro.')) return; cq.disabled = true;
+    api('caso_cobro', { caso: c.codigo, monto: '', quien: rolActual() }).then(function(r){ cq.disabled = false; if (r && r.ok === true) cnCargar(c); else fallo('#cobroMsg', r); }); });
+}
+var _enlazarFichaCn0 = enlazarFicha;
+enlazarFicha = function(c){ _enlazarFichaCn0(c); cnCargar(c); };
+var _demoCn0 = demoRespuesta;
+var DEMO_CN = {};
+demoRespuesta = function(accion, extra){
+  if (!/^(nota_|caso_cobro$)/.test(accion)) return _demoCn0(accion, extra);
+  var k = extra.caso, x = DEMO_CN[k] = DEMO_CN[k] || { cobro_mensual: null, proximo_cobro: null, notas: [] };
+  if (accion === 'nota_listar') return { ok: true, cobro_mensual: x.cobro_mensual, proximo_cobro: x.proximo_cobro, notas: x.notas.slice() };
+  if (accion === 'nota_crear') { x.notas.unshift({ id: Date.now(), autor: extra.quien, texto: extra.texto, created_at: new Date().toISOString() }); return { ok: true }; }
+  if (extra.monto === '' || extra.monto == null) { x.cobro_mensual = null; x.proximo_cobro = null; return { ok: true }; }
+  if (isNaN(Number(extra.monto)) || Number(extra.monto) <= 0) return { ok: false, mensaje: 'El monto no es un número.' };
+  if (!extra.proximo) return { ok: false, mensaje: 'Falta la fecha del próximo cobro.' };
+  x.cobro_mensual = Number(extra.monto); x.proximo_cobro = extra.proximo; return { ok: true };
 };
 
 /* ── 05 Legal: contratos por etapa ── */
