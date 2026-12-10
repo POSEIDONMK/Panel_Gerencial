@@ -3103,7 +3103,21 @@ function vCola02(){
   var n = function(s){ return ps.filter(function(x){ return x[1].estado === s; }).length; };
   h += '<div class="kpis">'+kpi('Trabajos de diseño', String(ps.length), 'en todos los clientes')+kpi('Por empezar', String(n('por_construir')), 'esperan', n('por_construir') ? 'neg' : '')+kpi('En proceso', String(n('en_construccion') + n('en_qa')), 'construyendo o revisando')+kpi('Corriendo', String(n('activa') + n('entregada')), 'ya entregados')+'</div>';
   if (!ps.length) return h + '<div class="vacio"><b>Sin trabajos todavía</b><span>Cuando un contrato firmado incluya artes, videos o community manager, aparecen aquí solos.</span></div>';
-  return h + '<div class="block"><h3>Todos los trabajos</h3><div class="eco-rs">'+ps.map(function(x){ return ecoPiezaFila(x[0], x[1]); }).join('')+'</div></div>';
+  return h + calendarios02(ps) + '<div class="block"><h3>Todos los trabajos</h3><div class="eco-rs">'+ps.map(function(x){ return ecoPiezaFila(x[0], x[1]); }).join('')+'</div></div>';
+}
+/* 02: calendario de marketing de cada cliente que tiene trabajos de diseño (datos de mkt_resumen) */
+function calendarios02(ps){
+  var vistos = {}, cods = [];
+  ps.forEach(function(x){ var k = x[0].codigo; if (k && !vistos[k]) { vistos[k] = 1; cods.push([k, x[0].cliente || k]); } });
+  Object.keys(MKT || {}).forEach(function(k){ if (!vistos[k]) { vistos[k] = 1; var c = D.casos.filter(function(z){ return z.codigo === k; })[0]; cods.push([k, c ? c._nombre : k]); } });
+  if (!cods.length) return '';
+  var filas = cods.map(function(k){
+    var m = MKT && MKT[k[0]], det;
+    if (!m) det = '<span class="tag">Aún no tiene plan. Nace solo cuando su Community Manager deja de estar por construir.</span>';
+    else det = '<span class="tag">' + m.mes_publicadas + ' de ' + m.mes_total + ' piezas del mes publicadas</span>' + (m.atrasadas ? ' <span class="pill bad">' + m.atrasadas + ' atrasadas</span>' : ' <span class="pill ok">al día</span>');
+    return '<button type="button" class="eco-r" data-caso="' + esc(k[0]) + '"><span class="av">' + esc(iniciales(k[1])) + '</span><span class="eco-t"><b>' + esc(k[1]) + '</b><span class="tag">' + esc(k[0]) + '</span></span><span>' + det + '</span></button>';
+  }).join('');
+  return '<div class="block"><h3>Calendario de marketing por cliente <span class="sub" style="font-weight:500;font-size:13px">· toca un cliente y abre su pestaña Marketing</span></h3><div class="eco-rs">' + filas + '</div></div>';
 }
 function vServicio10(){
   var b = ecoVistaBase('Clientes en servicio', 'Quién ya tiene ecosistema, cómo está cada pieza y cuáles no se pueden vigilar todavía.');
