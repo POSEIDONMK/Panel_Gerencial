@@ -2823,7 +2823,7 @@ function ecoPiezaHtml(e, p){
   } else if (p.tipo === 'web') {
     cuerpo += '<div class="eco-meta"><label style="flex:1">Dirección de la web <input data-purl="'+p.id+'" value="'+esc(p.url || '')+'" placeholder="https://www.sudominio.com" maxlength="200"></label>'+(safeUrl(p.url) ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(safeUrl(p.url))+'">Abrir ↗</a>' : '')+'</div><span class="msg" data-purlm="'+p.id+'"></span>';
   } else {
-    cuerpo += '<p class="sub">Los artes, videos y campañas de este cliente se programan y se publican en Marketing, no en n8n.</p><p><button type="button" class="btn ghost sm" data-mkt="'+esc(e.codigo)+'">Abrir Marketing del cliente</button></p>';
+    cuerpo += '<p class="sub">Los artes, videos y campañas de este cliente se programan y se publican desde Marketing.</p><p><button type="button" class="btn ghost sm" data-mkt="'+esc(e.codigo)+'">Abrir Marketing del cliente</button></p>';
   }
   return '<section class="eco-pz"><header class="eco-pzh"><span class="eco-ic">'+(ECO_ICO[p.tipo] || '•')+'</span><b>'+esc(p.nombre)+'</b><select class="eco-est" data-pest="'+p.id+'" aria-label="Estado de la pieza">'+ECO_PIEZA_ESTADOS.map(function(s){ return '<option value="'+s+'"'+(s === p.estado ? ' selected' : '')+'>'+ECO_NOM[s]+'</option>'; }).join('')+'</select></header>'+
     '<p class="eco-sm"><i class="eco-d" style="background:'+sm.c+'"></i><span>'+esc(sm.t)+'</span></p>'+cuerpo+'</section>';
