@@ -2323,6 +2323,32 @@ fichaHtml = function(c){
   return i < 0 ? h : h.slice(0, i) + htmlLigados(c) + h.slice(i);
 };
 
+/* ── ficha del cliente: su ecosistema y servicios (sale de 01, no se llena dos veces) ── */
+function ecoFichaHtml(c){
+  var h = '<div class="rec-box" id="ecoFicha"><div class="rec-h">Ecosistema y servicios contratados</div>';
+  if (ECO === null) return h + '<p class="tag" style="margin:2px 0">Cargando…</p></div>';
+  if (ECO.error) return h + '<p class="empty" style="padding:2px 0;margin:0">'+esc(ECO.error)+'</p></div>';
+  var e = ECO.ecosistemas.filter(function(x){ return !x.interno && x.codigo === c.codigo; })[0];
+  if (!e) return h + '<p class="empty" style="padding:2px 0;margin:0">'+(c._ct && c._ct.estado === 'firmado' ? 'Su ecosistema se está creando.' : 'Su ecosistema nace solo cuando el contrato queda firmado por ambos. No hay nada que llenar aquí.')+'</p></div>';
+  var act = e.piezas.filter(function(p){ return p.estado === 'activa' || p.estado === 'entregada'; }).length;
+  h += '<p style="margin:0 0 8px"><span class="pill">'+esc(ECO_NOM[e.estado] || e.estado)+'</span> <span class="tag">'+act+' de '+e.piezas.length+' piezas listas</span></p>';
+  h += e.piezas.length ? '<div class="eco-con">'+e.piezas.map(function(p){ var sm = ecoSem(p);
+    return '<div><span><i class="eco-d" style="background:'+sm.c+';width:9px;height:9px;margin-right:8px"></i>'+esc(p.nombre)+'</span><span class="tag">'+esc(ECO_NOM[p.estado] || p.estado)+' · '+esc(sm.t)+'</span></div>'; }).join('')+'</div>' : '<p class="empty" style="padding:2px 0;margin:0">Este contrato no trae servicios.</p>';
+  return h + '<p style="margin:8px 0 0"><button type="button" class="btn ghost sm" data-ecoficha="'+e.id+'">Abrir en 01 Ecosistemas</button></p></div>';
+}
+var _fichaHtmlEco0 = fichaHtml;
+fichaHtml = function(c){
+  var h = _fichaHtmlEco0(c), k = '<div class="ftabs" role="tablist" aria-label="Secciones del cliente">', i = h.indexOf(k);
+  return i < 0 ? h : h.slice(0, i) + ecoFichaHtml(c) + h.slice(i);
+};
+var _enlazarFichaEco0 = enlazarFicha;
+enlazarFicha = function(c){
+  _enlazarFichaEco0(c);
+  var pintarEco = function(){ var b = $('#ecoFicha'); if (!b || CASO_ABIERTO !== c.codigo) return; b.outerHTML = ecoFichaHtml(c); $$('[data-ecoficha]').forEach(function(x){ x.addEventListener('click', function(){ cerrarFicha(); ecoAbrir(Number(x.dataset.ecoficha)); }); }); };
+  pintarEco();
+  if (ECO === null) ecoCargar().then(pintarEco);
+};
+
 /* ── 05 Legal: contratos por etapa ── */
 var PIPE05 = [
   ['Por crear', 'Ya pagaron y no tienen contrato', 'porcrear'],
