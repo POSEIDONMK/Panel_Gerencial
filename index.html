@@ -3128,6 +3128,78 @@ function vServicio10(){
   if (!L.length) return h + '<div class="vacio"><b>Aún no hay clientes en servicio</b><span>Cuando el CEO apruebe una entrega, el cliente pasa aquí para su soporte y mantenimiento.</span></div>';
   return h + '<div class="eco-board" style="grid-auto-columns:minmax(300px,1fr)">'+L.map(ecoTarjeta).join('')+'</div>';
 }
+
+/* ── 12 Datos y ciberseguridad (inventario de claves) y 07 Recursos humanos (equipo y freelancers) ── */
+var CLV = null, EQP = null, EQ_CARGANDO = false;
+function eqMsg(r, def){ return limpio((r && r.mensaje) || def || 'No se pudo guardar. Intenta de nuevo.'); }
+function eqCargar(){
+  if (EQ_CARGANDO) return; EQ_CARGANDO = true;
+  var a = api('clave_listar', { quien: rolActual() }).then(function(r){ CLV = (r && r.ok === true) ? (r.claves || []) : false; });
+  var b = api('equipo_listar', { quien: rolActual() }).then(function(r){ EQP = (r && r.ok === true) ? { equipo: r.equipo || [], freelancers: r.freelancers || [] } : false; });
+  Promise.all([a, b]).then(function(){ EQ_CARGANDO = false; if (/^dep:(07|12)$/.test(VISTA)) pintar(); });
+}
+var CLV_ESTADO = { rotar_ya:['bad','Rotar ya'], por_mover:['warn','Por mover'], vigente:['ok','Vigente'], sin_fecha:['','Sin fecha'] };
+function clavesHtml(){
+  if (CLV === null) { eqCargar(); return '<div class="block"><h3>Inventario de claves</h3><p class="tag">Cargando…</p></div>'; }
+  if (CLV === false) return '<div class="block"><h3>Inventario de claves</h3><p class="empty">No se pudo leer el inventario.</p></div>';
+  var n = CLV.filter(function(k){ return k.estado === 'rotar_ya'; }).length;
+  var h = '<div class="kpis" style="margin-top:18px">' + kpi('Claves por rotar', String(n), n ? 'prioridad: expuestas el 10 dic' : 'ninguna urgente', n ? 'neg' : 'pos') +
+    kpi('Por mover', String(CLV.filter(function(k){ return k.estado === 'por_mover'; }).length), 'dentro de nodos de n8n') +
+    kpi('Vigentes', String(CLV.filter(function(k){ return k.estado === 'vigente'; }).length), 'rotadas y registradas') +
+    kpi('Quién hizo qué', 'Sin probar', 'el panel no identifica a la persona') + '</div>';
+  h += '<div class="block"><h3>Inventario de claves <span class="sub" style="font-weight:500;font-size:13px">· solo se anota dónde vive cada clave y cuándo se rotó; nunca la clave</span></h3><div class="rows">' +
+    CLV.map(function(k){ var e = CLV_ESTADO[k.estado] || ['', k.estado];
+      return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(k.nombre) + '</span> — ' + esc(k.detalle || '') + '<br><span class="tag">' + esc(k.donde) + (k.ultima_rotacion ? ' · última rotación ' + esc(fechaCorta(k.ultima_rotacion)) : '') + '</span></span><span class="when"><span class="pill ' + e[0] + '">' + e[1] + '</span> ' + (k.estado !== 'vigente' ? '<button type="button" class="btn ghost sm" data-clave-rotada="' + k.id + '">Ya la rotamos</button>' : '') + '</span></div>'; }).join('') +
+    '</div><p class="msg" id="clvMsg" role="status"></p></div>';
+  h += '<div class="block"><h3>Quién hizo qué</h3><p class="sub">Hoy hay una sola clave de equipo y se elige Mario o Alejandro con un botón. Sirve para el día a día, pero no prueba quién es. Propuesta: una clave por persona, con su rol, y un registro de acciones.</p></div>';
+  return h;
+}
+function equipoHtml(){
+  if (EQP === null) { eqCargar(); return '<div class="block"><h3>Equipo</h3><p class="tag">Cargando…</p></div>'; }
+  if (EQP === false) return '<div class="block"><h3>Equipo</h3><p class="empty">No se pudo leer el equipo.</p></div>';
+  var h = '<div class="kpis" style="margin-top:18px">' + kpi('Equipo', String(EQP.equipo.length), EQP.equipo.length + ' en el equipo') + kpi('Freelancers', String(EQP.freelancers.length), EQP.freelancers.length ? 'registrados' : 'ninguno registrado') + kpi('Accesos al panel', '1 clave', 'compartida por el equipo') + kpi('Pedidos sin responsable', '0', 'todo pedido tiene dueño', 'pos') + '</div>';
+  h += '<div class="block"><h3>Directorio del equipo</h3><div class="rows">' + EQP.equipo.map(function(p){ return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(p.nombre) + '</span> — ' + esc(p.rol) + '</span><span class="when">' + esc(p.tipo) + '</span></div>'; }).join('') + '</div>' +
+    '<details style="margin-top:10px"><summary class="tag" style="cursor:pointer">Añadir persona</summary><form class="fm" id="eqForm" style="margin-top:8px"><div class="eco-g"><label class="fld">Nombre completo<input name="nombre" maxlength="80"></label><label class="fld">Cargo<input name="rol" maxlength="60" placeholder="Ej. Diseñadora"></label><label class="fld">Tipo<select name="tipo"><option value="empleado">Empleado</option><option value="socio">Socio</option></select></label></div><div class="fgo"><button class="btn sm" type="submit">Guardar</button> <span class="msg" id="eqMsg" role="status"></span></div></form></details></div>';
+  h += '<div class="block"><h3>Freelancers</h3>' + (EQP.freelancers.length ? '<div class="rows">' + EQP.freelancers.map(function(f){ return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(f.nombre) + '</span>' + (f.especialidad ? ' — ' + esc(f.especialidad) : '') + (f.contacto ? '<br><span class="tag">' + esc(f.contacto) + '</span>' : '') + '</span></div>'; }).join('') + '</div>' : '<p class="empty" style="padding:6px 0">Aún no hay freelancers. Cuando registres uno, aparece aquí.</p>') +
+    '<details style="margin-top:10px"><summary class="tag" style="cursor:pointer">Registrar freelancer</summary><form class="fm" id="frForm" style="margin-top:8px"><div class="eco-g"><label class="fld">Nombre<input name="nombre" maxlength="80"></label><label class="fld">Especialidad<input name="especialidad" maxlength="80" placeholder="Ej. Video"></label><label class="fld">Contacto<input name="contacto" maxlength="120" placeholder="WhatsApp o correo"></label></div><div class="fgo"><button class="btn sm" type="submit">Guardar</button> <span class="msg" id="frMsg" role="status"></span></div></form></details></div>';
+  return h;
+}
+var _vDepEq0 = vDep;
+vDep = function(d){
+  var h = _vDepEq0(d);
+  if (d.estado === 'definir' || (d.numero !== '12' && d.numero !== '07')) return h;
+  h = sinKpis(h);
+  var extra = d.numero === '12' ? clavesHtml() : equipoHtml(), antes = '<div class="block"><h3>Pedidos de esta área', i = h.indexOf(antes);
+  return i < 0 ? h + extra : h.slice(0, i) + extra + h.slice(i);
+};
+var _enlazarEq0 = enlazar;
+enlazar = function(){
+  _enlazarEq0();
+  $$('[data-clave-rotada]').forEach(function(b){ b.addEventListener('click', function(){
+    if (!confirm('¿Ya cambiaste esta clave? Se anota la fecha de hoy como su última rotación.')) return; b.disabled = true;
+    api('clave_rotada', { id: b.dataset.claveRotada, quien: rolActual() }).then(function(r){ if (r && r.ok === true) { CLV = null; EQ_CARGANDO = false; pintar(); } else { b.disabled = false; var m = $('#clvMsg'); if (m) m.textContent = eqMsg(r); } }); }); });
+  var ef = $('#eqForm'), ff = $('#frForm');
+  if (ef) ef.addEventListener('submit', function(ev){ ev.preventDefault(); var b = ef.querySelector('button[type=submit]'); b.disabled = true;
+    api('equipo_agregar', { nombre: ef.elements.nombre.value, rol: ef.elements.rol.value, tipo: ef.elements.tipo.value, quien: rolActual() }).then(function(r){ b.disabled = false; if (r && r.ok === true) { EQP = null; EQ_CARGANDO = false; pintar(); } else $('#eqMsg').textContent = eqMsg(r); }); });
+  if (ff) ff.addEventListener('submit', function(ev){ ev.preventDefault(); var b = ff.querySelector('button[type=submit]'); b.disabled = true;
+    api('freelancer_agregar', { nombre: ff.elements.nombre.value, especialidad: ff.elements.especialidad.value, contacto: ff.elements.contacto.value, quien: rolActual() }).then(function(r){ b.disabled = false; if (r && r.ok === true) { EQP = null; EQ_CARGANDO = false; pintar(); } else $('#frMsg').textContent = eqMsg(r); }); });
+};
+var _demoEq0 = demoRespuesta;
+var DEMO_EQ = { claves: [
+  { id: 1, nombre: 'Clave de servicio de Supabase', donde: 'Flujos de n8n', detalle: 'Quedó visible el 10 dic 2026. Rotar y moverla a credenciales de n8n.', estado: 'rotar_ya', ultima_rotacion: null },
+  { id: 2, nombre: 'Clave de equipo del panel', donde: 'Panel y base', detalle: 'Quedó visible el 10 dic 2026.', estado: 'rotar_ya', ultima_rotacion: null },
+  { id: 3, nombre: 'Claves escritas dentro de nodos de n8n', donde: 'Nodos de código', detalle: 'Pasarlas a credenciales.', estado: 'por_mover', ultima_rotacion: null },
+  { id: 4, nombre: 'Credenciales guardadas en n8n', donde: 'n8n', detalle: 'Sin fecha de rotación definida.', estado: 'sin_fecha', ultima_rotacion: null }],
+  equipo: [{ id: 1, nombre: 'Mario Valenzuela Varela', rol: 'CEO', tipo: 'socio' }, { id: 2, nombre: 'Alejandro Medranda', rol: 'CIO', tipo: 'socio' }], freelancers: [] };
+demoRespuesta = function(accion, extra){
+  if (!/^(clave_|equipo_|freelancer_)/.test(accion)) return _demoEq0(accion, extra);
+  if (accion === 'clave_listar') return { ok: true, claves: DEMO_EQ.claves.slice() };
+  if (accion === 'equipo_listar') return { ok: true, equipo: DEMO_EQ.equipo.slice(), freelancers: DEMO_EQ.freelancers.slice() };
+  if (accion === 'clave_rotada') { DEMO_EQ.claves.forEach(function(k){ if (String(k.id) === String(extra.id)) { k.estado = 'vigente'; k.ultima_rotacion = new Date().toISOString().slice(0, 10); } }); return { ok: true }; }
+  if (accion === 'equipo_agregar') { if (!extra.nombre || !extra.rol) return { ok: false, mensaje: 'Escribe el nombre y el cargo.' }; DEMO_EQ.equipo.push({ id: Date.now(), nombre: extra.nombre, rol: extra.rol, tipo: extra.tipo }); return { ok: true }; }
+  if (!extra.nombre) return { ok: false, mensaje: 'Escribe el nombre del freelancer.' };
+  DEMO_EQ.freelancers.push({ id: Date.now(), nombre: extra.nombre, especialidad: extra.especialidad, contacto: extra.contacto }); return { ok: true };
+};
 LEGACY.cola02 = ['02','cola02']; LEGACY_NOM.cola02 = 'Cola de trabajo'; CON_VISTAS.cola02 = vCola02;
 LEGACY.servicio10 = ['10','servicio10']; LEGACY_NOM.servicio10 = 'Clientes en servicio'; CON_VISTAS.servicio10 = vServicio10;
 
