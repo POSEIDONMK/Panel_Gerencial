@@ -588,26 +588,33 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 #notaForm,#cobroForm{display:block}#notaForm textarea{width:100%;box-sizing:border-box}
 .eco-con{display:grid;gap:8px;margin:0 0 6px}.eco-con>div{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13.5px;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.03)}.eco-con span.k{color:var(--ink2)}
 
-/* ── acceso animado: el mar de Poseidón ── */
-#login{position:relative;overflow:hidden;background:radial-gradient(1100px 600px at 75% -10%,rgba(0,158,231,.28),transparent 60%),radial-gradient(800px 500px at 10% 110%,rgba(2,212,252,.12),transparent 60%),linear-gradient(180deg,#040a14,#081428 70%,#0a1c3a)}
-#login .login-box{position:relative;z-index:2;max-width:400px;padding:34px 30px 30px;border-radius:18px;background:rgba(8,20,40,.72);border:1px solid #1b3358;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(2,212,252,.06) inset;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:lgIn .8s cubic-bezier(.2,.7,.2,1) both}
-#login h1{color:#e8f0fb}#login p{color:#a9bbd6}
-#login .field{color:#a9bbd6}
-#login .field input{background:#0d1d38;border:1px solid #1b3358;color:#e8f0fb}
-#login .field input:focus{border-color:#02d4fc;box-shadow:0 0 0 3px rgba(2,212,252,.18);outline:none}
-#login .chip{border-color:#1b3358;color:#a9bbd6}
-#login .chip[aria-pressed=true]{background:#02d4fc;border-color:#02d4fc;color:#040a14;font-weight:600}
-.lg-wrap{margin-left:-6px}
-#login .btn{background:linear-gradient(90deg,#009ee7,#02d4fc);color:#040a14;font-weight:600;border:0}
-#login .btn:hover{filter:brightness(1.1)}
-#login .msg{color:#a9bbd6}
-.lg-wrap{position:relative;width:104px;height:104px;margin:0 0 14px;display:grid;place-items:center}
-.lg-wrap .lg{width:80px;height:80px;margin:0;animation:lgFloat 5s ease-in-out infinite}
-.lg-wrap .ring{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(2,212,252,.45);animation:lgSpin 24s linear infinite}
+/* ── acceso: panel dividido, mar de Poseidón a la izquierda ── */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f7}
+.lg-card{display:grid;grid-template-columns:1.05fr 1fr;width:100%;max-width:980px;min-height:560px;border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(8,20,40,.28);animation:lgIn .8s cubic-bezier(.2,.7,.2,1) both}
+.lg-left{position:relative;overflow:hidden;background:radial-gradient(700px 420px at 80% 0%,rgba(0,158,231,.30),transparent 60%),linear-gradient(180deg,#040a14,#081428 65%,#0a1c3a);display:flex;flex-direction:column;justify-content:center;padding:40px}
+.lg-brand{position:relative;z-index:2;display:flex;align-items:center;gap:18px}
+.lg-name{font:700 40px/1.05 var(--head);color:#fff;letter-spacing:-.02em}
+.lg-tag{margin-top:6px;color:#a9bbd6;font-size:14px}
+.lg-foot{position:absolute;z-index:2;left:40px;right:40px;bottom:22px;font-size:12px;color:#7f95b5}
+.lg-wrap{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center}
+.lg-wrap .lg{width:74px;height:74px;margin:0;border-radius:50%;filter:drop-shadow(0 0 20px rgba(43,157,255,.6));animation:lgFloat 5s ease-in-out infinite}
+.lg-wrap .ring{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(2,212,252,.5);animation:lgSpin 24s linear infinite}
 .lg-wrap .ring::after{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#02d4fc;box-shadow:0 0 12px #02d4fc}
-.lg-hola{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#02d4fc;margin-bottom:6px}
+.lg-right{background:#fff;display:flex;align-items:center;padding:40px}
+#login .login-box{max-width:none;width:100%;color:#0b1a2e}
+#login h1{color:#0b1a2e;font-size:30px}
+#login p{color:#4a5d78;margin-bottom:20px}
+#login .field{color:#33465f}
+#login .field input{background:#fff;border:1px solid #cfd9e6;color:#0b1a2e}
+#login .field input:focus{border-color:#009ee7;box-shadow:0 0 0 3px rgba(0,158,231,.18);outline:none}
+#login .chip{background:#fff;border-color:#cfd9e6;color:#33465f}
+#login .chip[aria-pressed=true]{background:#009ee7;border-color:#009ee7;color:#fff;font-weight:600}
+#login .btn{background:#0a84c8;color:#fff;font-weight:600;border:0;width:100%}
+#login .btn:hover{background:#0975b3}
+#login .msg{color:#4a5d78}
+.lg-restr{margin-top:18px;display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px;color:#6b7f98}
 .sea{position:absolute;inset:0;z-index:1;pointer-events:none}
-.waves{position:absolute;left:0;right:0;bottom:0;height:34vh;min-height:180px}
+.waves{position:absolute;left:0;right:0;bottom:0;height:42%;min-height:150px}
 .wv{position:absolute;left:0;bottom:0;width:200%;height:100%}
 .wv.w1{fill:rgba(0,158,231,.16);animation:lgWave 22s linear infinite}
 .wv.w2{fill:rgba(2,212,252,.10);animation:lgWave 32s linear infinite reverse;height:82%}
@@ -621,23 +628,43 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .bubbles span:nth-child(11){left:85%;animation-delay:5s;width:6px;height:6px;animation-duration:16s}.bubbles span:nth-child(12){left:91%;animation-delay:8s;width:12px;height:12px}
 .bubbles span:nth-child(13){left:96%;animation-delay:10s}.bubbles span:nth-child(14){left:2%;animation-delay:13s;width:6px;height:6px}
 @keyframes lgWave{to{transform:translateX(-50%)}}
-@keyframes lgUp{0%{transform:translateY(0) translateX(0);opacity:0}10%{opacity:.9}90%{opacity:.5}100%{transform:translateY(-105vh) translateX(18px);opacity:0}}
+@keyframes lgUp{0%{transform:translateY(0) translateX(0);opacity:0}10%{opacity:.9}90%{opacity:.5}100%{transform:translateY(-70vh) translateX(18px);opacity:0}}
 @keyframes lgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes lgSpin{to{transform:rotate(360deg)}}
 @keyframes lgIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@media (max-width:760px){.lg-card{grid-template-columns:1fr;min-height:0}.lg-left{padding:28px 24px 64px}.lg-name{font-size:30px}.lg-foot{left:24px;bottom:14px}.lg-right{padding:28px 24px}}
 @media (prefers-reduced-motion:reduce){#login *{animation:none!important}}
+
+.tc-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:6px}
+.tc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tc-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:980px){.tc-grid{grid-template-columns:1fr}}
+.dcard{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;margin-top:8px;border-radius:10px;border:1px solid var(--line);border-left-width:4px;background:var(--surface)}
+.dcard.rojo{border-left-color:#ef6f6c}.dcard.ambar{border-left-color:#f5b942}.dcard.azul{border-left-color:#2b9dff}
+.dc-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dc-cod{font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--line2)}
+.dc-t{font-weight:600;margin:4px 0 2px}
+.frow{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 0;border-top:1px solid var(--line2)}
+.fr-t{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.fr-b{display:block;height:6px;border-radius:4px;background:var(--line2);margin-top:6px;overflow:hidden}
+.fr-b i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#009ee7,#02d4fc)}
 </style>
 </head>
 <body>
 
 <section id="login">
-  <div class="sea" aria-hidden="true"><div class="bubbles"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="waves"><svg viewBox="0 0 2400 160" preserveAspectRatio="none" class="wv w1"><path d="M0 80 C 150 20 300 20 450 80 S 750 140 900 80 S 1200 20 1350 80 S 1650 140 1800 80 S 2100 20 2250 80 S 2400 110 2400 80 V160 H0Z"/></svg><svg viewBox="0 0 2400 160" preserveAspectRatio="none" class="wv w2"><path d="M0 80 C 150 20 300 20 450 80 S 750 140 900 80 S 1200 20 1350 80 S 1650 140 1800 80 S 2100 20 2250 80 S 2400 110 2400 80 V160 H0Z"/></svg><svg viewBox="0 0 2400 160" preserveAspectRatio="none" class="wv w3"><path d="M0 80 C 150 20 300 20 450 80 S 750 140 900 80 S 1200 20 1350 80 S 1650 140 1800 80 S 2100 20 2250 80 S 2400 110 2400 80 V160 H0Z"/></svg></div></div>
-  <form class="login-box" id="loginForm" autocomplete="off">
-    <div class="lg-wrap"><span class="ring" aria-hidden="true"></span><img class="lg" data-logo alt="Poseidón"></div>
-    <div class="lg-hola" id="lgHola" aria-live="polite">Bienvenido</div>
-    <h1>Panel Poseidón</h1>
-    <p>Solo para el equipo. La clave no se guarda: se pide cada vez que abres el panel.</p>
-    <div class="chips" role="group" aria-label="¿Quién eres?">
+  <div class="lg-card">
+    <aside class="lg-left" aria-hidden="true">
+      <div class="sea"><div class="bubbles"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="waves"><svg viewBox="0 0 2400 160" preserveAspectRatio="none" class="wv w1"><path d="M0 80 C 150 20 300 20 450 80 S 750 140 900 80 S 1200 20 1350 80 S 1650 140 1800 80 S 2100 20 2250 80 S 2400 110 2400 80 V160 H0Z"/></svg><svg viewBox="0 0 2400 160" preserveAspectRatio="none" class="wv w2"><path d="M0 80 C 150 20 300 20 450 80 S 750 140 900 80 S 1200 20 1350 80 S 1650 140 1800 80 S 2100 20 2250 80 S 2400 110 2400 80 V160 H0Z"/></svg><svg viewBox="0 0 2400 160" preserveAspectRatio="none" class="wv w3"><path d="M0 80 C 150 20 300 20 450 80 S 750 140 900 80 S 1200 20 1350 80 S 1650 140 1800 80 S 2100 20 2250 80 S 2400 110 2400 80 V160 H0Z"/></svg></div></div>
+      <div class="lg-brand"><div class="lg-wrap"><span class="ring"></span><img class="lg" data-logo alt=""></div>
+        <div><div class="lg-name">Poseidón</div><div class="lg-tag">Ecosistemas empresariales con IA</div></div></div>
+      <div class="lg-foot">Panel gerencial · Pedernales, Ecuador</div>
+    </aside>
+    <div class="lg-right">
+      <form class="login-box" id="loginForm" autocomplete="off">
+        <h1>Iniciar sesión</h1>
+        <p>Entra al panel gerencial de Poseidón. La clave no se guarda: se pide cada vez que abres el panel.</p>
+        <div class="chips" role="group" aria-label="¿Quién eres?">
       <button type="button" class="chip" data-quien="Alejandro" aria-pressed="true">Alejandro</button>
       <button type="button" class="chip" data-quien="Mario" aria-pressed="false">Mario</button>
     </div>
@@ -646,7 +673,10 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
     </label>
     <button class="btn" id="lgBtn" type="submit">Entrar</button>
     <div class="msg" id="lgMsg" role="status" aria-live="polite"></div>
-  </form>
+        <div class="lg-restr"><svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>Acceso restringido al equipo autorizado</div>
+      </form>
+    </div>
+  </div>
 </section>
 
 <div id="app" hidden>
@@ -714,7 +744,7 @@ try { var q = localStorage.getItem('panel_quien'); if (q === 'Mario' || q === 'A
 function marcarQuien(){ $$('.chip[data-quien]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.quien === QUIEN ? 'true' : 'false'); }); }
 marcarQuien();
 $$('.chip[data-quien]').forEach(function(b){ b.addEventListener('click', function(){ QUIEN = b.dataset.quien; try{ localStorage.setItem('panel_quien', QUIEN); }catch(e){} marcarQuien(); }); });
-function saludoLogin(){
+function saludoLogin(){ return;
   var el = $('#lgHola'); if (!el) return;
   var h = ecuNow().getUTCHours(), t = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
   el.textContent = t + ', ' + QUIEN;
@@ -3247,6 +3277,67 @@ demoRespuesta = function(accion, extra){
   if (accion === 'equipo_agregar') { if (!extra.nombre || !extra.rol) return { ok: false, mensaje: 'Escribe el nombre y el cargo.' }; DEMO_EQ.equipo.push({ id: Date.now(), nombre: extra.nombre, rol: extra.rol, tipo: extra.tipo }); return { ok: true }; }
   if (!extra.nombre) return { ok: false, mensaje: 'Escribe el nombre del freelancer.' };
   DEMO_EQ.freelancers.push({ id: Date.now(), nombre: extra.nombre, especialidad: extra.especialidad, contacto: extra.contacto }); return { ok: true };
+};
+
+/* ── Inicio: Torre de control (decisiones, alertas y embudo) ── */
+var INI_REQ_TRY = false;
+function ctFin(ct){ if (!ct.firmado_equipo_en || !(ct.plazo_meses > 0)) return null; var d = new Date(ct.firmado_equipo_en); d.setMonth(d.getMonth() + Number(ct.plazo_meses)); return d; }
+function tcDecisiones(al){
+  var yo = rolActual(), items = [];
+  reqParaMi().sort(reqOrden).forEach(function(r){
+    var urg = r.prioridad === 'urgente' || reqVencido(r), cl = r.caso_codigo ? D.casos.filter(function(c){ return c.codigo === r.caso_codigo; })[0] : null;
+    items.push({ o: urg ? 0 : 1, borde: urg ? 'rojo' : 'azul', cod: r.caso_codigo || r.codigo, quien: cl ? cl._nombre : 'Pedido interno', t: r.titulo, cuando: r.created_at, pill: urg ? ['bad', reqVencido(r) ? 'Vencido' : 'Urgente'] : ['', 'Para ti'], attr: 'data-rq="' + esc(r.id) + '"', btn: 'Abrir pedido' });
+  });
+  al.forEach(function(c){
+    items.push({ o: c._al.nivel === 'rojo' ? 0 : 2, borde: c._al.nivel === 'rojo' ? 'rojo' : 'ambar', cod: c.codigo, quien: c._nombre, t: c._al.texto, cuando: null, pill: c._al.nivel === 'rojo' ? ['bad', 'Urgente'] : ['warn', 'Atrasado'], attr: 'data-caso="' + esc(c.codigo) + '"', btn: 'Ver cliente' });
+  });
+  items.sort(function(a, b){ return a.o - b.o; });
+  return items;
+}
+var _vInicioTc0 = vInicio;
+vInicio = function(){
+  if (ECO === null && !ECO_CARGANDO) ecoCargar().then(function(){ if (VISTA === 'inicio') pintar(); });
+  if (REQ === null && !INI_REQ_TRY) { INI_REQ_TRY = true; cargarReq().then(function(){ if (VISTA === 'inicio') pintar(); }); }
+  var al = alertas(), mk = mesKey(ecuNow()), ing = sumaMes('ingreso', mk), gas = sumaMes('gasto', mk);
+  var hoyTxt = new Date().toLocaleDateString('es-EC', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Guayaquil' });
+  /* contratos por firmar y renovaciones (datos reales) */
+  var cts = (D.contratos || []).filter(function(c){ return !c.modo_prueba; });
+  var porFirmar = cts.filter(function(c){ return c.estado === 'enviado' || c.estado === 'firmado_cliente'; });
+  var conAlerta = porFirmar.filter(function(c){ return (c.estado === 'enviado' && dias(c.enviado_en || c.created_at) > 3) || (c.estado === 'firmado_cliente' && dias(c.firmado_cliente_en || c.created_at) >= 1); }).length;
+  var ahora = Date.now(), ren = cts.filter(function(c){ return c.estado === 'firmado'; }).map(function(c){ return { c: c, f: ctFin(c) }; }).filter(function(x){ return x.f && x.f.getTime() >= ahora && x.f.getTime() - ahora <= 60*86400000; });
+  var prox = cts.filter(function(c){ return c.estado === 'firmado'; }).map(ctFin).filter(function(f){ return f && f.getTime() >= ahora; }).sort(function(a, b){ return a - b; })[0];
+  /* flujos con falla */
+  var fallas = null, vigilados = null;
+  if (ECO && !ECO.error && ECO_N8N !== null) {
+    fallas = 0; vigilados = ECO.ecosistemas.length;
+    ECO.ecosistemas.forEach(function(e){ e.piezas.forEach(function(p){ var k = ecoSem(p).k; if (k === 'neg' || k === 'warn') fallas++; }); });
+  }
+  var h = '<header class="tc-head"><div><h1 class="hello">Torre de control</h1><p class="lead" style="margin:4px 0 0">Decisiones, alertas y el camino de cada cliente en un solo lugar.</p></div>' +
+    '<div class="tc-chips"><span class="pill">' + esc(hoyTxt) + '</span><span class="pill">' + esc(QUIEN) + ' · ' + esc(rolActual()) + '</span>' +
+    (vigilados !== null ? '<span class="pill ' + (fallas ? 'warn' : 'ok') + '">' + vigilados + (vigilados === 1 ? ' ecosistema vigilado' : ' ecosistemas vigilados') + (fallas ? ' · ' + fallas + ' con fallas' : ' · sin fallas') + '</span>' : '') +
+    '<span class="pill ok">Eventos automáticos: todos los días 7:00</span></div></header>';
+  h += '<div class="kpis">' +
+    kpi('Cobrado este mes', D.transacciones ? usd(ing) : '—', D.transacciones ? 'gastos ' + usd(gas) + ' · resultado ' + usd(ing - gas) : 'pagos confirmados', D.transacciones && ing - gas < 0 ? 'neg' : '') +
+    kpi('Contratos por firmar', String(porFirmar.length), conAlerta ? conAlerta + (conAlerta === 1 ? ' con alerta' : ' con alerta') + ' por demora' : 'ninguno atrasado', conAlerta ? 'neg' : '') +
+    kpi('Flujos con falla', fallas === null ? '…' : String(fallas), fallas === null ? 'leyendo n8n' : fallas ? 'piezas con flujos caídos o con fallas' : 'todo funcionando', fallas ? 'neg' : 'pos') +
+    kpi('Renovaciones (60 días)', String(ren.length), prox ? 'la próxima: ' + prox.toLocaleDateString('es-EC', { day:'numeric', month:'short', year:'numeric' }) : 'ningún contrato firmado aún') + '</div>';
+  var it = tcDecisiones(al), vis = it.slice(0, 7);
+  var dec = '<div class="block tc-dec"><h3>Bandeja de decisiones y alertas</h3><p class="sub" style="margin:0 0 10px">Lo que espera tu acción ahora, lo urgente primero.</p>' +
+    (REQ === null && !it.length ? '<p class="tag">Cargando…</p>' : vis.length ? vis.map(function(x){
+      return '<div class="dcard ' + x.borde + '"><div class="dc-main"><div class="dc-top"><span class="dc-cod">' + esc(x.cod) + '</span><span class="tag">' + esc(x.quien) + '</span>' + (x.pill ? '<span class="pill ' + x.pill[0] + '">' + x.pill[1] + '</span>' : '') + '</div>' +
+        '<div class="dc-t">' + esc(x.t) + '</div>' + (x.cuando ? '<div class="tag">' + esc(hace(x.cuando)) + '</div>' : '') + '</div><button type="button" class="btn ghost sm" ' + x.attr + '>' + x.btn + '</button></div>'; }).join('') + (it.length > vis.length ? '<p class="tag" style="margin-top:8px">Y ' + (it.length - vis.length) + ' más en Clientes y Pedidos.</p>' : '')
+      : '<p class="empty">Nada espera tu decisión. Todo está al día.</p>') + '</div>';
+  var max = 1, E9 = ESTADOS.slice(0, 9); E9.forEach(function(e){ max = Math.max(max, D.casos.filter(function(c){ return c.estado === e[0]; }).length); });
+  var tot = D.casos.filter(function(c){ return CERRADOS.indexOf(c.estado) < 0; }).length;
+  var fun = '<div class="block tc-fun"><h3>Embudo de clientes</h3><p class="sub" style="margin:0 0 10px">Dónde está cada cliente y cuánto vale en proformas.</p>' + E9.map(function(e){
+    var cs = D.casos.filter(function(c){ return c.estado === e[0]; }), v = cs.reduce(function(a, c){ return a + (Number(c.proforma_total) || 0); }, 0);
+    return '<button type="button" class="frow" data-ir="clientes" data-f="' + e[0] + '"><span class="fr-t"><b>' + esc(e[1]) + '</b><span class="tag">' + cs.length + (cs.length === 1 ? ' cliente' : ' clientes') + (v ? ' · ' + usd(v) : '') + '</span></span><span class="fr-b"><i style="width:' + Math.round(cs.length / max * 100) + '%"></i></span></button>';
+  }).join('') + '<p class="tag" style="margin-top:10px">' + tot + (tot === 1 ? ' cliente abierto' : ' clientes abiertos') + ' en total.</p></div>';
+  h += '<div class="tc-grid">' + dec + fun + '</div>';
+  h += bloqueCobros();
+  h += '<div class="block"><h3>Lo último que pasó</h3>' + ((D.eventos || []).length ? '<div class="rows">' + D.eventos.slice(0, 8).map(function(e){
+      return '<button class="row" ' + (e.caso ? 'data-caso="' + esc(e.caso) + '"' : '') + '><span class="what"><span class="who">' + esc(e.cliente || 'Sistema') + '</span> — ' + esc(textoEvento(e)) + '</span><span class="when">' + esc(hace(e.cuando)) + '</span></button>'; }).join('') + '</div>' : '<p class="empty">Aún no hay movimientos.</p>') + '</div>';
+  return h;
 };
 LEGACY.cola02 = ['02','cola02']; LEGACY_NOM.cola02 = 'Cola de trabajo'; CON_VISTAS.cola02 = vCola02;
 LEGACY.servicio10 = ['10','servicio10']; LEGACY_NOM.servicio10 = 'Clientes en servicio'; CON_VISTAS.servicio10 = vServicio10;
