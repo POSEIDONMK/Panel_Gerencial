@@ -648,6 +648,23 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .fr-t{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .fr-b{display:block;height:6px;border-radius:4px;background:var(--line2);margin-top:6px;overflow:hidden}
 .fr-b i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#009ee7,#02d4fc)}
+
+.tc .tc-head{margin:0 0 10px}
+.tc .hello{font-size:26px;line-height:1.1;margin:0}
+.tc .tc-chips .pill{font-size:12px;padding:2px 9px}
+.tc .kpis{gap:12px;margin:0 0 14px}
+.tc .kpi{padding:12px 16px}
+.tc .kpi .v{font-size:26px;line-height:1.1;margin:2px 0}
+.tc .kpi .l,.tc .kpi .n{font-size:12.5px}
+.tc .block{margin-top:14px;padding-top:0}
+.tc .block h3{font-size:16px;margin:0 0 6px}
+.tc .tc-grid{gap:14px}
+.tc .tc-grid .block{margin-top:0}
+.tc .dcard{padding:8px 12px;margin-top:6px}
+.tc .dc-t{font-size:14px;margin:2px 0 0}
+.tc .frow{padding:5px 0}
+.tc .fr-b{height:5px;margin-top:4px}
+.tc .fr-t{font-size:13.5px}
 </style>
 </head>
 <body>
@@ -3312,7 +3329,7 @@ vInicio = function(){
     fallas = 0; vigilados = ECO.ecosistemas.length;
     ECO.ecosistemas.forEach(function(e){ e.piezas.forEach(function(p){ var k = ecoSem(p).k; if (k === 'neg' || k === 'warn') fallas++; }); });
   }
-  var h = '<header class="tc-head"><div><h1 class="hello">Torre de control</h1><p class="lead" style="margin:4px 0 0">Decisiones, alertas y el camino de cada cliente en un solo lugar.</p></div>' +
+  var h = '<header class="tc-head"><div><h1 class="hello">Torre de control</h1></div>' +
     '<div class="tc-chips"><span class="pill">' + esc(hoyTxt) + '</span><span class="pill">' + esc(QUIEN) + ' · ' + esc(rolActual()) + '</span>' +
     (vigilados !== null ? '<span class="pill ' + (fallas ? 'warn' : 'ok') + '">' + vigilados + (vigilados === 1 ? ' ecosistema vigilado' : ' ecosistemas vigilados') + (fallas ? ' · ' + fallas + ' con fallas' : ' · sin fallas') + '</span>' : '') +
     '<span class="pill ok">Eventos automáticos: todos los días 7:00</span></div></header>';
@@ -3321,15 +3338,15 @@ vInicio = function(){
     kpi('Contratos por firmar', String(porFirmar.length), conAlerta ? conAlerta + (conAlerta === 1 ? ' con alerta' : ' con alerta') + ' por demora' : 'ninguno atrasado', conAlerta ? 'neg' : '') +
     kpi('Flujos con falla', fallas === null ? '…' : String(fallas), fallas === null ? 'leyendo n8n' : fallas ? 'piezas con flujos caídos o con fallas' : 'todo funcionando', fallas ? 'neg' : 'pos') +
     kpi('Renovaciones (60 días)', String(ren.length), prox ? 'la próxima: ' + prox.toLocaleDateString('es-EC', { day:'numeric', month:'short', year:'numeric' }) : 'ningún contrato firmado aún') + '</div>';
-  var it = tcDecisiones(al), vis = it.slice(0, 7);
-  var dec = '<div class="block tc-dec"><h3>Bandeja de decisiones y alertas</h3><p class="sub" style="margin:0 0 10px">Lo que espera tu acción ahora, lo urgente primero.</p>' +
+  var it = tcDecisiones(al), vis = it.slice(0, 4);
+  var dec = '<div class="block tc-dec"><h3>Bandeja de decisiones y alertas</h3>' +
     (REQ === null && !it.length ? '<p class="tag">Cargando…</p>' : vis.length ? vis.map(function(x){
       return '<div class="dcard ' + x.borde + '"><div class="dc-main"><div class="dc-top"><span class="dc-cod">' + esc(x.cod) + '</span><span class="tag">' + esc(x.quien) + '</span>' + (x.pill ? '<span class="pill ' + x.pill[0] + '">' + x.pill[1] + '</span>' : '') + '</div>' +
         '<div class="dc-t">' + esc(x.t) + '</div>' + (x.cuando ? '<div class="tag">' + esc(hace(x.cuando)) + '</div>' : '') + '</div><button type="button" class="btn ghost sm" ' + x.attr + '>' + x.btn + '</button></div>'; }).join('') + (it.length > vis.length ? '<p class="tag" style="margin-top:8px">Y ' + (it.length - vis.length) + ' más en Clientes y Pedidos.</p>' : '')
       : '<p class="empty">Nada espera tu decisión. Todo está al día.</p>') + '</div>';
   var max = 1, E9 = ESTADOS.slice(0, 9); E9.forEach(function(e){ max = Math.max(max, D.casos.filter(function(c){ return c.estado === e[0]; }).length); });
   var tot = D.casos.filter(function(c){ return CERRADOS.indexOf(c.estado) < 0; }).length;
-  var fun = '<div class="block tc-fun"><h3>Embudo de clientes</h3><p class="sub" style="margin:0 0 10px">Dónde está cada cliente y cuánto vale en proformas.</p>' + E9.map(function(e){
+  var fun = '<div class="block tc-fun"><h3>Embudo de clientes</h3>' + E9.map(function(e){
     var cs = D.casos.filter(function(c){ return c.estado === e[0]; }), v = cs.reduce(function(a, c){ return a + (Number(c.proforma_total) || 0); }, 0);
     return '<button type="button" class="frow" data-ir="clientes" data-f="' + e[0] + '"><span class="fr-t"><b>' + esc(e[1]) + '</b><span class="tag">' + cs.length + (cs.length === 1 ? ' cliente' : ' clientes') + (v ? ' · ' + usd(v) : '') + '</span></span><span class="fr-b"><i style="width:' + Math.round(cs.length / max * 100) + '%"></i></span></button>';
   }).join('') + '<p class="tag" style="margin-top:10px">' + tot + (tot === 1 ? ' cliente abierto' : ' clientes abiertos') + ' en total.</p></div>';
@@ -3337,7 +3354,7 @@ vInicio = function(){
   h += bloqueCobros();
   h += '<div class="block"><h3>Lo último que pasó</h3>' + ((D.eventos || []).length ? '<div class="rows">' + D.eventos.slice(0, 8).map(function(e){
       return '<button class="row" ' + (e.caso ? 'data-caso="' + esc(e.caso) + '"' : '') + '><span class="what"><span class="who">' + esc(e.cliente || 'Sistema') + '</span> — ' + esc(textoEvento(e)) + '</span><span class="when">' + esc(hace(e.cuando)) + '</span></button>'; }).join('') + '</div>' : '<p class="empty">Aún no hay movimientos.</p>') + '</div>';
-  return h;
+  return '<div class="tc">' + h + '</div>';
 };
 LEGACY.cola02 = ['02','cola02']; LEGACY_NOM.cola02 = 'Cola de trabajo'; CON_VISTAS.cola02 = vCola02;
 LEGACY.servicio10 = ['10','servicio10']; LEGACY_NOM.servicio10 = 'Clientes en servicio'; CON_VISTAS.servicio10 = vServicio10;
