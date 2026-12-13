@@ -665,6 +665,68 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .tc .frow{padding:5px 0}
 .tc .fr-b{height:5px;margin-top:4px}
 .tc .fr-t{font-size:13.5px}
+/* ── campanita, chat y tareas propias ── */
+#ix{position:fixed;inset:0;pointer-events:none;z-index:18}
+#ix[hidden]{display:none}
+.bell-w{position:fixed;top:14px;right:22px;pointer-events:auto}
+#bellBtn,#chatBtn{position:relative;display:grid;place-items:center;border:1px solid var(--line);background:linear-gradient(180deg,#0d1f3d,#081428);color:#cfe6ff;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .15s,border-color .15s}
+#bellBtn{width:42px;height:42px;border-radius:50%}
+#chatBtn{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#0A6CE0,#02a9d6);border-color:rgba(255,255,255,.2);color:#fff;box-shadow:0 10px 26px rgba(2,120,220,.45)}
+#bellBtn:hover,#chatBtn:hover{transform:translateY(-1px);border-color:#38E0FF}
+#chatBtn.on{transform:scale(.96)}
+#ix .bd{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ff5a45;color:#fff;font:700 11px/19px var(--body,inherit);text-align:center;border:2px solid #050d1e}
+#ix .bd[hidden]{display:none}
+#ix.ring #bellBtn svg{animation:ixring .9s ease 1}
+@keyframes ixring{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}
+#bellPanel{position:absolute;top:52px;right:0;width:min(380px,calc(100vw - 28px));max-height:min(520px,calc(100vh - 90px));overflow:auto;background:#081428;border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#bellPanel[hidden],#chatBox[hidden]{display:none}
+.bp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2);position:sticky;top:0;background:#081428;z-index:1}
+.bp-h b{font-size:15px}
+.lnk-b{background:none;border:0;color:#7fd0ff;font-size:12.5px;cursor:pointer;padding:2px 4px}
+.lnk-b:hover{text-decoration:underline}
+.bp-i{display:flex;gap:11px;width:100%;text-align:left;padding:12px 16px;border:0;border-bottom:1px solid var(--line2);background:transparent;color:inherit;cursor:pointer}
+.bp-i:hover{background:rgba(255,255,255,.04)}
+.bp-i.nueva{background:rgba(10,108,224,.10);box-shadow:inset 3px 0 0 #38E0FF}
+.bp-d{flex:0 0 9px;height:9px;border-radius:50%;margin-top:6px;background:#7fd0ff}
+.bp-d.nuevo{background:#38E0FF;box-shadow:0 0 8px #38E0FF}.bp-d.ok{background:#2fd4a0}.bp-d.warn{background:#fed405}.bp-d.mute{background:#6B7F8A}
+.bp-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bp-t b{font-size:13.5px;font-weight:600;line-height:1.3}
+.bp-t em{font-style:normal;font-size:12.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.bp-t small{font-size:11.5px;color:var(--muted);opacity:.85}
+.chat-w{position:fixed;right:22px;bottom:22px;pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+#chatBox{width:min(360px,calc(100vw - 28px));height:min(480px,calc(100vh - 120px));display:flex;flex-direction:column;background:#081428;border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden}
+#chatBox[hidden]{display:none}
+.ch-h{display:flex;align-items:center;gap:10px;padding:13px 14px;background:linear-gradient(135deg,#0b2a5c,#0a4f9e);color:#fff}
+.ch-h > div{flex:1;min-width:0}.ch-h b{display:block;font-size:14.5px}.ch-h small{display:block;font-size:12px;opacity:.8}
+.ch-x{border:0;background:rgba(255,255,255,.12);color:#fff;width:30px;height:30px;border-radius:50%;font-size:19px;line-height:1;cursor:pointer}
+.ch-x:hover{background:rgba(255,255,255,.22)}
+.av{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#38E0FF,#0A6CE0);color:#04162e;font-weight:700;font-size:16px;flex:0 0 auto}
+.av.sm{width:32px;height:32px;font-size:14px}
+.ch-list{flex:1;overflow:auto}
+.ch-c{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border:0;border-bottom:1px solid var(--line2);background:transparent;color:inherit;cursor:pointer}
+.ch-c:hover{background:rgba(255,255,255,.05)}
+.ch-ct{flex:1;min-width:0}.ch-ct b{display:block;font-size:14px}.ch-ct em{display:block;font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.ch-meta small{font-size:11px;color:var(--muted)}
+.ch-meta i{font-style:normal;background:#ff5a45;color:#fff;font:700 11px/18px var(--body,inherit);min-width:18px;padding:0 5px;border-radius:999px;text-align:center}
+.ch-msgs{flex:1;overflow:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:6px;background:#060f20}
+.ch-dia{text-align:center;margin:6px 0}.ch-dia span{font-size:11px;color:var(--muted);background:rgba(255,255,255,.06);padding:2px 10px;border-radius:999px}
+.ch-m{display:flex;flex-direction:column;max-width:82%}.ch-m.mio{align-self:flex-end;align-items:flex-end}.ch-m.otro{align-self:flex-start}
+.ch-m .bb{padding:8px 12px;border-radius:14px;font-size:13.5px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.ch-m.mio .bb{background:linear-gradient(135deg,#0A6CE0,#0b8bd6);color:#fff;border-bottom-right-radius:4px}
+.ch-m.otro .bb{background:#12284a;border-bottom-left-radius:4px}
+.ch-m small{font-size:10.5px;color:var(--muted);margin:2px 4px 0}
+.ch-f{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line2);background:#081428}
+.ch-f textarea{flex:1;resize:none;max-height:96px;min-height:38px;padding:9px 12px;border-radius:18px;border:1px solid var(--line);background:#0b1b36;color:inherit;font:inherit;font-size:13.5px;line-height:1.35}
+.ch-s{width:38px;height:38px;border-radius:50%;border:0;background:#0A6CE0;color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.ch-s:disabled{opacity:.5}.ch-err{font-size:12px;color:#ff8a78;padding:0 14px 8px;min-height:0}.ch-err:empty{display:none}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#12284a;border:1px solid var(--line);color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:40}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.rq-new{display:flex;gap:8px;flex-wrap:wrap}
+.rq-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 2px}
+.btn.bad{color:#ff8a78;border-color:rgba(255,107,87,.4)}.btn.bad:hover{background:rgba(255,107,87,.12)}
+.btn.sm.bad:not(.ghost){background:#c2412c;color:#fff;border-color:#c2412c}
+@media(max-width:700px){.bell-w{top:10px;right:12px}.chat-w{right:12px;bottom:12px}#chatBox{height:min(480px,calc(100vh - 100px))}.rq-new{width:100%}.rq-new .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){#ix.ring #bellBtn svg{animation:none}}
 </style>
 </head>
 <body>
@@ -1816,9 +1878,10 @@ var REQ_PRIO = { urgente:['Urgente','bad'], normal:['Normal',''], baja:['Puede e
 var REQ_EST = { creado:['Nuevo','warn'], en_proceso:['En proceso',''], realizado:['Por confirmar','gold'], confirmado:['Confirmado','ok'] };
 function cargarReq(){
   return api('req_listar', { quien: rolActual() }).then(function(r){
-    if (r && r.ok === true) { REQ = r.requerimientos || []; REQ_HOY = r.hoy; } else { REQ = null; }
+    if (r && r.ok === true) { var yo = rolActual(); REQ = (r.requerimientos || []).filter(function(q){ return !reqPersonal(q) || q.asignado_a === yo; }); REQ_HOY = r.hoy; } else { REQ = null; }
   });
 }
+function reqPersonal(r){ return !!r && r.creado_por === r.asignado_a; }   // tarea propia: la crea y la hace la misma persona
 function reqFecha(f){ return f ? parseInt(String(f).slice(8,10),10) + ' ' + MES_C[parseInt(String(f).slice(5,7),10)-1] : ''; }
 function reqAbierto(r){ return r.estado === 'creado' || r.estado === 'en_proceso'; }
 function reqVencido(r){ return reqAbierto(r) && r.fecha_limite && REQ_HOY && r.fecha_limite < REQ_HOY; }
@@ -1834,7 +1897,7 @@ function reqOrden(a, b){
 function filaReq(r){
   var pr = REQ_PRIO[r.prioridad] || REQ_PRIO.normal, es = REQ_EST[r.estado] || ['',''];
   var venc = reqVencido(r);
-  var sub = 'De ' + esc(r.creado_por) + ' → ' + esc(r.asignado_a) +
+  var sub = (reqPersonal(r) ? 'Tarea mía' : 'De ' + esc(r.creado_por) + ' → ' + esc(r.asignado_a)) +
     (r.fecha_limite ? ' · límite ' + (venc ? '<span class="venc">' + esc(reqFecha(r.fecha_limite)) + ' (vencido)</span>' : esc(reqFecha(r.fecha_limite))) : '') +
     (r.departamento ? ' · ' + esc(depNombre(r.departamento)) : '') +
     (r.comentarios ? ' · ' + r.comentarios + ' comentario' + (r.comentarios === 1 ? '' : 's') : '') +
@@ -1855,19 +1918,20 @@ function vRequerimientos(){
     kpi('Esperan tu confirmación', String(conf.length), 'los que pediste y ya se hicieron', conf.length ? 'neg' : '') +
     kpi('Vencidos', String(venc), venc ? 'pasaron su fecha límite' : 'ninguno vencido', venc ? 'neg' : '') +
     kpi('Cerrados en 30 días', String(cerr), 'confirmados') + '</div>';
-  var mios = REQ.filter(function(r){ return r.asignado_a === yo; }), pedi = REQ.filter(function(r){ return r.creado_por === yo; });
-  var lista = REQ_TAB === 'mios' ? mios : REQ_TAB === 'pedi' ? pedi : REQ;
+  var tareas = REQ.filter(function(r){ return reqPersonal(r) && r.asignado_a === yo; });
+  var mios = REQ.filter(function(r){ return r.asignado_a === yo && !reqPersonal(r); }), pedi = REQ.filter(function(r){ return r.creado_por === yo && !reqPersonal(r); });
+  var lista = REQ_TAB === 'mios' ? mios : REQ_TAB === 'pedi' ? pedi : REQ_TAB === 'tareas' ? tareas : REQ.filter(function(r){ return !reqPersonal(r); });
   var tab = function(k, t, n){ return '<button type="button" class="chip" data-rqtab="' + k + '" aria-pressed="' + (REQ_TAB === k) + '">' + t + '<b>' + n + '</b></button>'; };
-  h += '<div class="rq-top"><div class="rq-tabs">' + tab('mios', 'Para mí', mios.filter(reqAbierto).length) + tab('pedi', 'Que pedí', pedi.filter(function(r){ return r.estado !== 'confirmado'; }).length) + tab('todos', 'Todos', REQ.filter(function(r){ return r.estado !== 'confirmado'; }).length) + '</div>' +
-    '<button type="button" class="btn" id="rqNuevo">+ Nuevo pedido</button></div>';
+  h += '<div class="rq-top"><div class="rq-tabs">' + tab('mios', 'Para mí', mios.filter(reqAbierto).length) + tab('pedi', 'Que pedí', pedi.filter(function(r){ return r.estado !== 'confirmado'; }).length) + tab('tareas', 'Mis tareas', tareas.filter(reqAbierto).length) + tab('todos', 'Todos', REQ.filter(function(r){ return r.estado !== 'confirmado' && !reqPersonal(r); }).length) + '</div>' +
+    '<span class="rq-new"><button type="button" class="btn ghost" id="rqTarea">+ Nueva tarea mía</button> <button type="button" class="btn" id="rqNuevo">+ Nuevo pedido</button></span></div>';
   var porAtender = lista.filter(reqAbierto).sort(reqOrden);
   var porConf = lista.filter(function(r){ return r.estado === 'realizado'; }).sort(reqOrden);
   var cerrados = lista.filter(function(r){ return r.estado === 'confirmado'; }).sort(function(a, b){ return b.numero - a.numero; });
   var sec = function(t, arr, vacio){ return '<div class="rq-sec">' + t + '<i>' + arr.length + '</i></div>' + (arr.length ? '<div class="rows">' + arr.map(filaReq).join('') + '</div>' : '<p class="empty" style="padding:10px 0">' + vacio + '</p>'); };
-  h += sec(REQ_TAB === 'pedi' ? 'En curso' : 'Por atender', porAtender, REQ_TAB === 'mios' ? 'No tienes pedidos pendientes. 🎉' : 'Nada en curso.');
-  h += sec('Esperando confirmación', porConf, 'Nada esperando confirmación.');
+  h += sec(REQ_TAB === 'pedi' ? 'En curso' : 'Por atender', porAtender, REQ_TAB === 'mios' ? 'No tienes pedidos pendientes. 🎉' : REQ_TAB === 'tareas' ? 'No tienes tareas propias pendientes. Usa «+ Nueva tarea mía» para anotar algo que te toca hacer (por ejemplo, pagar a un proveedor) y el panel te lo recordará.' : 'Nada en curso.');
+  if (REQ_TAB !== 'tareas') h += sec('Esperando confirmación', porConf, 'Nada esperando confirmación.');
   var ver = REQ_CERR ? cerrados : cerrados.slice(0, 5);
-  h += '<div class="rq-sec">Confirmados<i>' + cerrados.length + '</i></div>' + (ver.length ? '<div class="rows">' + ver.map(filaReq).join('') + '</div>' : '<p class="empty" style="padding:10px 0">Todavía no hay pedidos cerrados.</p>');
+  h += '<div class="rq-sec">' + (REQ_TAB === 'tareas' ? 'Finalizadas' : 'Confirmados') + '<i>' + cerrados.length + '</i></div>' + (ver.length ? '<div class="rows">' + ver.map(filaReq).join('') + '</div>' : '<p class="empty" style="padding:10px 0">' + (REQ_TAB === 'tareas' ? 'Todavía no has finalizado ninguna tarea.' : 'Todavía no hay pedidos cerrados.') + '</p>');
   if (cerrados.length > 5) h += '<p style="margin-top:10px"><button type="button" class="btn ghost sm" id="rqCerr">' + (REQ_CERR ? 'Ver menos' : 'Ver los ' + cerrados.length + ' confirmados') + '</button></p>';
   return h;
 }
@@ -1980,6 +2044,7 @@ enlazar = function(){
   $$('[data-rq]').forEach(function(el){ el.addEventListener('click', function(){ abrirReq(el.dataset.rq); }); });
   $$('[data-rqtab]').forEach(function(el){ el.addEventListener('click', function(){ REQ_TAB = el.dataset.rqtab; pintar(); }); });
   var n = $('#rqNuevo'); if (n) n.addEventListener('click', abrirReqNuevo);
+  var tn = $('#rqTarea'); if (tn) tn.addEventListener('click', function(){ abrirTareaNueva(); });
   var c = $('#rqCerr'); if (c) c.addEventListener('click', function(){ REQ_CERR = !REQ_CERR; pintar(); });
 };
 var _pintarReq0 = pintar;
@@ -1996,7 +2061,7 @@ vInicio = function(){
   var a = reqParaMi().sort(reqOrden), c = reqPorConfirmar();
   if (!a.length && !c.length) return h;
   var fila = function(r, txt){ return '<button type="button" class="row" data-rq="' + esc(r.id) + '"><span class="sev ' + (reqVencido(r) || r.prioridad === 'urgente' ? 'rojo' : '') + '"></span><span class="what"><span class="who">' + esc(r.codigo) + ' · ' + esc(r.titulo) + '</span> — ' + txt + '</span></button>'; };
-  var filas = a.slice(0, 4).map(function(r){ return fila(r, 'te lo pidió ' + esc(r.creado_por) + (r.fecha_limite ? ', límite ' + esc(reqFecha(r.fecha_limite)) : '') + (r.prioridad === 'urgente' ? ' (urgente)' : '')); }).join('') +
+  var filas = a.slice(0, 4).map(function(r){ return fila(r, (reqPersonal(r) ? 'tarea tuya' : 'te lo pidió ' + esc(r.creado_por)) + (r.fecha_limite ? ', límite ' + esc(reqFecha(r.fecha_limite)) : '') + (r.prioridad === 'urgente' ? ' (urgente)' : '')); }).join('') +
     c.slice(0, 4).map(function(r){ return fila(r, esc(r.asignado_a) + ' ya lo realizó: falta tu confirmación'); }).join('');
   var bloque = '<div class="block"><h3>Pedidos entre áreas <button type="button" class="btn ghost sm" data-ir="requerimientos" style="margin-left:10px">Ver todos</button></h3><div class="rows">' + filas + '</div></div>';
   var i = h.indexOf('<div class="block two">');
@@ -3358,6 +3423,300 @@ vInicio = function(){
 };
 LEGACY.cola02 = ['02','cola02']; LEGACY_NOM.cola02 = 'Cola de trabajo'; CON_VISTAS.cola02 = vCola02;
 LEGACY.servicio10 = ['10','servicio10']; LEGACY_NOM.servicio10 = 'Clientes en servicio'; CON_VISTAS.servicio10 = vServicio10;
+
+/* ═════════ CAMPANITA · CHAT INTERNO · TAREAS PROPIAS · EDITAR/ELIMINAR PEDIDOS ═════════ */
+var BELL = { n:0, items:null, abierto:false }, CH = { n:0, con:null, contactos:null, msgs:[], abierto:false, sig:'' };
+var IX_TICK = 0, IX_VISIBLE = false, TITULO0 = document.title;
+function ixQuien(){ return rolActual(); }
+function ixNombre(rol){ return rol === 'CEO' ? 'Mario (CEO)' : rol === 'CIO' ? 'Alejandro (CIO)' : rol; }
+function ixIni(rol){ return rol === 'CEO' ? 'M' : rol === 'CIO' ? 'A' : '·'; }
+function toast(t){ var e = $('#toast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(function(){ e.classList.remove('on'); }, 3800); }
+function horaL(iso){ try { return new Date(iso).toLocaleTimeString('es-EC', { hour:'2-digit', minute:'2-digit', timeZone:'America/Guayaquil' }); } catch(e){ return ''; } }
+function diaL(iso){ var d = dias(iso); return d <= 0 ? 'Hoy' : d === 1 ? 'Ayer' : new Date(iso).toLocaleDateString('es-EC', { day:'numeric', month:'short', timeZone:'America/Guayaquil' }); }
+
+function montarInterno(){
+  if ($('#ix')) return;
+  var w = document.createElement('div'); w.id = 'ix'; w.hidden = true;
+  w.innerHTML =
+    '<div class="bell-w"><button type="button" id="bellBtn" aria-label="Notificaciones" aria-haspopup="true" aria-expanded="false" title="Notificaciones">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b class="bd" id="bellN" hidden>0</b></button>' +
+      '<div id="bellPanel" hidden role="dialog" aria-label="Notificaciones"></div></div>' +
+    '<div class="chat-w"><div id="chatBox" hidden role="dialog" aria-label="Chat interno"></div>' +
+      '<button type="button" id="chatBtn" aria-label="Chat interno" title="Chat interno"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/></svg><b class="bd" id="chatN" hidden>0</b></button></div>' +
+    '<div id="toast" role="status" aria-live="polite"></div>';
+  document.body.appendChild(w);
+  $('#bellBtn').addEventListener('click', function(e){ e.stopPropagation(); bellAbrir(!BELL.abierto); });
+  $('#chatBtn').addEventListener('click', function(e){ e.stopPropagation(); chatAbrir(!CH.abierto); });
+  $('#bellPanel').addEventListener('click', function(e){ e.stopPropagation(); });
+  $('#chatBox').addEventListener('click', function(e){ e.stopPropagation(); });
+  document.addEventListener('click', function(){ if (BELL.abierto) bellAbrir(false); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { if (BELL.abierto) bellAbrir(false); else if (CH.abierto) chatAbrir(false); } });
+}
+
+/* ── avisos de arriba (números) ── */
+function ixBadges(){
+  var b = $('#bellN'); if (b) { b.hidden = !BELL.n; b.textContent = BELL.n > 9 ? '9+' : BELL.n; }
+  var c = $('#chatN'); if (c) { c.hidden = !CH.n; c.textContent = CH.n > 9 ? '9+' : CH.n; }
+  document.title = (BELL.n + CH.n > 0 ? '(' + (BELL.n + CH.n) + ') ' : '') + TITULO0;
+}
+function ixResumen(){
+  return api('notif_resumen', { quien: ixQuien() }).then(function(r){
+    if (!r || r.ok !== true) return;
+    var subio = r.notif > BELL.n || r.chat > CH.n;
+    BELL.n = r.notif || 0; CH.n = r.chat || 0; ixBadges();
+    if (subio && IX_TICK > 1) { var w = $('#ix'); if (w) { w.classList.remove('ring'); void w.offsetWidth; w.classList.add('ring'); } }
+    if (BELL.abierto) bellCargar();
+    if (CH.abierto && !CH.con) chatContactos();
+  });
+}
+function ixLatido(){
+  var app = $('#app'); var vis = app && !app.hidden;
+  if (!vis) { if (IX_VISIBLE) { IX_VISIBLE = false; $('#ix').hidden = true; BELL.n = 0; CH.n = 0; BELL.items = null; CH.contactos = null; CH.con = null; bellAbrir(false); chatAbrir(false); ixBadges(); } return; }
+  if (!IX_VISIBLE) { IX_VISIBLE = true; IX_TICK = 0; $('#ix').hidden = false; ixResumen(); return; }
+  IX_TICK++;
+  if (CH.abierto && CH.con) chatRefrescar(false);
+  if (IX_TICK % 5 === 0) ixResumen();
+}
+
+/* ── campanita ── */
+var BELL_ICO = { pedido_nuevo:'nuevo', pedido_tomado:'info', pedido_realizado:'ok', pedido_confirmado:'ok', pedido_reabierto:'warn', pedido_comentario:'info', pedido_editado:'info', pedido_retirado:'mute', pedido_eliminado:'mute', recordatorio:'warn' };
+function bellAbrir(si){
+  BELL.abierto = !!si; var p = $('#bellPanel'); if (!p) return; p.hidden = !si; $('#bellBtn').setAttribute('aria-expanded', si ? 'true' : 'false');
+  if (si) { chatAbrir(false); if (!BELL.items) p.innerHTML = '<p class="empty" style="padding:22px">Cargando…</p>'; bellCargar(); }
+}
+function bellCargar(){
+  return api('notif_listar', { quien: ixQuien() }).then(function(r){
+    if (!r || r.ok !== true) { if (!BELL.items) $('#bellPanel').innerHTML = '<p class="empty" style="padding:22px">No se pudieron leer las notificaciones. Intenta de nuevo en un momento.</p>'; return; }
+    BELL.items = r.items || []; BELL.n = r.no_leidas || 0; ixBadges(); bellPintar();
+  });
+}
+function bellPintar(){
+  var p = $('#bellPanel'); if (!p || !BELL.abierto) return;
+  var it = BELL.items || [];
+  p.innerHTML = '<div class="bp-h"><b>Notificaciones</b>' + (BELL.n ? '<button type="button" class="lnk-b" id="bellTodas">Marcar todo como leído</button>' : '') + '</div>' +
+    (it.length ? '<div class="bp-l">' + it.map(function(n){
+      return '<button type="button" class="bp-i' + (n.leida_en ? '' : ' nueva') + '" data-nid="' + esc(n.id) + '"><span class="bp-d ' + (BELL_ICO[n.tipo] || 'info') + '"></span><span class="bp-t"><b>' + esc(n.titulo) + '</b>' + (n.texto ? '<em>' + esc(n.texto) + '</em>' : '') + '<small>' + esc(hace(n.created_at)) + ' · ' + esc(horaL(n.created_at)) + '</small></span></button>';
+    }).join('') + '</div>' : '<p class="empty" style="padding:26px 22px">Todo al día. Aquí te avisamos cuando llegue un pedido nuevo, cuando alguien responda o cuando algo se venza.</p>');
+  var t = $('#bellTodas'); if (t) t.addEventListener('click', function(){ api('notif_leer', { quien: ixQuien(), id:'todas' }).then(bellCargar); });
+  $$('#bellPanel [data-nid]').forEach(function(b){ b.addEventListener('click', function(){
+    var n = (BELL.items || []).filter(function(x){ return String(x.id) === b.dataset.nid; })[0]; if (!n) return;
+    if (!n.leida_en) api('notif_leer', { quien: ixQuien(), id:n.id }).then(ixResumen);
+    n.leida_en = n.leida_en || new Date().toISOString(); BELL.n = Math.max(0, BELL.n - (b.classList.contains('nueva') ? 1 : 0)); ixBadges();
+    bellAbrir(false);
+    if (n.ref_id && n.tipo !== 'pedido_eliminado') { (REQ ? Promise.resolve() : cargarReq()).then(function(){ abrirReq(n.ref_id); }); }
+  }); });
+}
+
+/* ── chat interno ── */
+function chatAbrir(si){
+  CH.abierto = !!si; var b = $('#chatBox'); if (!b) return; b.hidden = !si; $('#chatBtn').classList.toggle('on', !!si);
+  if (si) { bellAbrir(false); if (CH.con) chatConv(); else { chatLista(); chatContactos(); } }
+}
+function chatContactos(){
+  return api('chat_contactos', { quien: ixQuien() }).then(function(r){
+    if (!r || r.ok !== true) { CH.contactos = CH.contactos || []; return; }
+    CH.contactos = r.contactos || []; CH.n = CH.contactos.reduce(function(a, c){ return a + (c.no_leidos || 0); }, 0); ixBadges();
+    if (CH.abierto && !CH.con) chatLista();
+  });
+}
+function chatLista(){
+  var b = $('#chatBox'); if (!b) return; var cs = CH.contactos;
+  b.innerHTML = '<div class="ch-h"><div><b>Chat interno</b><small>Elige con quién quieres hablar</small></div><button type="button" class="ch-x" id="chX" aria-label="Cerrar chat">×</button></div><div class="ch-list">' +
+    (cs === null ? '<p class="empty" style="padding:22px">Cargando…</p>' : cs.length ? cs.map(function(c){
+      return '<button type="button" class="ch-c" data-con="' + esc(c.rol) + '"><span class="av">' + esc(ixIni(c.rol)) + '</span><span class="ch-ct"><b>' + esc(c.nombre || ixNombre(c.rol)) + '</b><em>' + esc(c.ultimo || 'Escribe el primer mensaje') + '</em></span>' +
+        '<span class="ch-meta">' + (c.ultimo_en ? '<small>' + esc(horaL(c.ultimo_en)) + '</small>' : '') + (c.no_leidos ? '<i>' + c.no_leidos + '</i>' : '') + '</span></button>';
+    }).join('') : '<p class="empty" style="padding:22px">Todavía no hay nadie más en el equipo con acceso al chat.</p>') + '</div>';
+  $('#chX').addEventListener('click', function(){ chatAbrir(false); });
+  $$('#chatBox [data-con]').forEach(function(e){ e.addEventListener('click', function(){ CH.con = e.dataset.con; CH.msgs = []; CH.sig = ''; chatConv(); }); });
+}
+function chatConv(){
+  var b = $('#chatBox'); var c = (CH.contactos || []).filter(function(x){ return x.rol === CH.con; })[0];
+  b.innerHTML = '<div class="ch-h"><button type="button" class="ch-x" id="chBack" aria-label="Volver a los contactos">‹</button><span class="av sm">' + esc(ixIni(CH.con)) + '</span><div><b>' + esc((c && c.nombre) || ixNombre(CH.con)) + '</b><small>' + esc(CH.con) + '</small></div><button type="button" class="ch-x" id="chX" aria-label="Cerrar chat">×</button></div>' +
+    '<div class="ch-msgs" id="chMsgs" aria-live="polite"><p class="empty" style="padding:22px">Cargando…</p></div>' +
+    '<form class="ch-f" id="chForm" autocomplete="off"><textarea id="chTxt" rows="1" maxlength="2000" placeholder="Escribe un mensaje…" aria-label="Mensaje"></textarea><button type="submit" class="ch-s" id="chSend" aria-label="Enviar"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.1 6.5L15 12 3.3 13.9z"/></svg></button></form><div class="ch-err" id="chErr" role="status"></div>';
+  $('#chX').addEventListener('click', function(){ chatAbrir(false); });
+  $('#chBack').addEventListener('click', function(){ CH.con = null; chatLista(); chatContactos(); });
+  var t = $('#chTxt');
+  t.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#chForm').requestSubmit(); } });
+  t.addEventListener('input', function(){ t.style.height = 'auto'; t.style.height = Math.min(96, t.scrollHeight) + 'px'; });
+  $('#chForm').addEventListener('submit', function(e){
+    e.preventDefault(); var tx = t.value.trim(); if (!tx) return;
+    var s = $('#chSend'); s.disabled = true; $('#chErr').textContent = '';
+    api('chat_enviar', { quien: ixQuien(), para: CH.con, texto: tx }).then(function(r){
+      s.disabled = false;
+      if (r && r.ok === true) { t.value = ''; t.style.height = 'auto'; chatRefrescar(true); t.focus(); }
+      else $('#chErr').textContent = limpio((r && r.mensaje) || 'No se pudo enviar. Intenta otra vez.');
+    });
+  });
+  chatRefrescar(true); t.focus();
+}
+function chatRefrescar(forzar){
+  var con = CH.con; if (!con) return Promise.resolve();
+  return api('chat_listar', { quien: ixQuien(), con: con }).then(function(r){
+    if (CH.con !== con || !r || r.ok !== true) return;
+    var ms = r.mensajes || [], ult = ms.length ? ms[ms.length-1] : null;
+    var sig = ms.length + ':' + (ult ? ult.id + ':' + (ult.leido_en ? 1 : 0) : '');
+    if (!forzar && sig === CH.sig) return;
+    CH.sig = sig; CH.msgs = ms; chatPintar();
+    if (CH.n) { CH.n = 0; ixBadges(); }
+  });
+}
+function chatPintar(){
+  var c = $('#chMsgs'); if (!c) return; var yo = ixQuien();
+  var pegado = c.scrollHeight - c.scrollTop - c.clientHeight < 60 || !c.dataset.listo; c.dataset.listo = '1';
+  if (!CH.msgs.length) { c.innerHTML = '<p class="empty" style="padding:26px 22px;text-align:center">Aún no hay mensajes.<br>Escribe el primero abajo.</p>'; return; }
+  var h = '', dia = '', ultMio = -1;
+  CH.msgs.forEach(function(m, i){ if (m.de === yo) ultMio = i; });
+  CH.msgs.forEach(function(m, i){
+    var d = diaL(m.created_at); if (d !== dia) { dia = d; h += '<div class="ch-dia"><span>' + esc(d) + '</span></div>'; }
+    var mio = m.de === yo;
+    h += '<div class="ch-m ' + (mio ? 'mio' : 'otro') + '"><div class="bb">' + esc(m.texto) + '</div><small>' + esc(horaL(m.created_at)) + (mio && i === ultMio ? ' · ' + (m.leido_en ? 'Visto' : 'Enviado') : '') + '</small></div>';
+  });
+  c.innerHTML = h; if (pegado) c.scrollTop = c.scrollHeight;
+}
+
+/* ── pedido: editar, eliminar, finalizar tarea ── */
+var LAST_DET = null;
+var _pdet0 = pintarReqDet;
+pintarReqDet = function(d, aviso){
+  _pdet0(d, aviso); LAST_DET = d;
+  var r = d.requerimiento, yo = rolActual(), pers = reqPersonal(r), root = $('#reqdet .rq-det'); if (!root) return;
+  if (pers) { var p0 = root.querySelector('.pill'); if (p0 && /Confirmado/.test(p0.textContent)) p0.textContent = 'Finalizada'; }
+  var soyOrigen = r.creado_por === yo;
+  if (soyOrigen && reqAbierto(r)) {
+    var pills = root.querySelector('h3').nextElementSibling;
+    if (pills) pills.insertAdjacentHTML('afterend', '<div class="rq-tools" id="rqTools"><button type="button" class="btn ghost sm" id="rqEditar">Editar</button><button type="button" class="btn ghost sm bad" id="rqElim">Eliminar</button><span class="tag">' + (pers ? 'Tu tarea' : 'Lo creaste tú: puedes corregirlo mientras no esté realizado') + '</span></div>');
+    var e = $('#rqEditar'); if (e) e.addEventListener('click', function(){ pedidoEditarForm(r); });
+    var x = $('#rqElim'); if (x) x.addEventListener('click', function(){ pedidoElimConfirmar(r); });
+  }
+  if (pers && reqAbierto(r)) {
+    $$('#reqdet [data-rqacc="rqRealizar"], #reqdet [data-rqacc="rqTomar"]').forEach(function(b){ b.remove(); });
+    var lab = $('#reqdet .rq-act label.fld'); if (lab && lab.firstChild) lab.firstChild.textContent = 'Nota de cierre (opcional): cuéntate qué hiciste, por ejemplo «Pagado con transferencia #123»';
+    var bt = $('#reqdet .rq-btns');
+    if (bt) { bt.insertAdjacentHTML('afterbegin', '<button type="button" class="btn" id="rqFin">Finalizar tarea</button>'); $('#rqFin').addEventListener('click', function(){
+      var nota = ($('#rqTxt') || {}).value || ''; this.disabled = true; reqMsg('Guardando…', true);
+      api('tarea_finalizar', { id:r.id, quien:yo, nota:nota.trim() }).then(function(res){
+        if (res && res.ok === true) { cargarReq().then(function(){ pintar(); abrirReq(r.id, 'Tarea finalizada. ¡Bien hecho!'); }); }
+        else { var f = $('#rqFin'); if (f) f.disabled = false; reqMsg(limpio((res && res.mensaje) || 'No se pudo finalizar.')); }
+      }); }); }
+  }
+};
+function pedidoElimConfirmar(r){
+  var t = $('#rqTools'); if (!t) return;
+  var otro = r.asignado_a !== rolActual();
+  t.classList.add('conf');
+  t.innerHTML = '<span class="tag" style="flex:1 1 100%">¿Eliminar «' + esc(r.titulo) + '»? Se guarda una copia de seguridad.' + (otro ? ' ' + esc(r.asignado_a) + ' recibirá un aviso.' : '') + ' Esto no se puede deshacer desde el panel.</span>' +
+    '<button type="button" class="btn sm bad" id="rqElimSi">Sí, eliminar</button><button type="button" class="btn ghost sm" id="rqElimNo">No, volver</button><span class="msg" id="rqMsg2" role="status"></span>';
+  $('#rqElimNo').addEventListener('click', function(){ pintarReqDet(LAST_DET); });
+  $('#rqElimSi').addEventListener('click', function(){
+    this.disabled = true;
+    api('pedido_eliminar', { id:r.id, quien:rolActual() }).then(function(res){
+      if (res && res.ok === true) { cerrarReq(); toast('Pedido ' + r.codigo + ' eliminado.'); cargarReq().then(pintar); }
+      else { var b = $('#rqElimSi'); if (b) b.disabled = false; var m = $('#rqMsg2'); if (m) m.textContent = limpio((res && res.mensaje) || 'No se pudo eliminar.'); }
+    });
+  });
+}
+function pedidoEditarForm(r){
+  var pers = reqPersonal(r), yo = rolActual(), otros = REQ_EQUIPO.slice();
+  var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">' + esc(r.codigo) + ' · EDITAR</div><h3>Corregir ' + (pers ? 'tu tarea' : 'el pedido') + '</h3>' +
+    '<form class="fm" id="rqEdForm" autocomplete="off" style="margin-top:14px">' +
+    '<label class="fld" style="grid-column:1/-1">Título<input name="titulo" required minlength="3" maxlength="140" value="' + esc(r.titulo) + '"></label>' +
+    '<label class="fld" style="grid-column:1/-1">' + (pers ? 'Detalle' : 'Qué se necesita') + '<textarea name="descripcion" maxlength="4000">' + esc(r.descripcion || '') + '</textarea></label>' +
+    (pers ? '' : '<label class="fld">Para<select name="asignado_a">' + otros.map(function(x){ return '<option value="' + x + '"' + (x === r.asignado_a ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>') +
+    '<label class="fld">Prioridad<select name="prioridad">' + [['normal','Normal'],['urgente','Urgente'],['baja','Puede esperar']].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === r.prioridad ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="fld">Fecha límite (opcional)<input name="fecha_limite" type="date" value="' + esc(r.fecha_limite || '') + '"></label>' +
+    '<div class="fgo"><button class="btn" type="submit">Guardar cambios</button><button class="btn ghost" type="button" id="rqEdNo">Cancelar</button><span class="msg" id="rqMsg" role="status"></span></div></form>' +
+    '<p class="tag" style="margin-top:12px">Los cambios quedan en el historial' + (pers ? '.' : ' y le avisamos a quien lo atiende.') + '</p></div>';
+  reqMostrar(h); reqPanel().dataset.id = r.id; REQ_ABIERTO = r.id;
+  $('#rqCerrar').addEventListener('click', cerrarReq); $('#rqEdNo').addEventListener('click', function(){ abrirReq(r.id); });
+  var f = $('#rqEdForm'); f.elements.titulo.focus();
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var d = { id:r.id, quien:yo }; ['titulo','descripcion','prioridad','fecha_limite','asignado_a'].forEach(function(k){ if (f.elements[k]) d[k] = f.elements[k].value; });
+    var b = f.querySelector('button[type=submit]'); b.disabled = true; reqMsg('Guardando…', true);
+    api('pedido_editar', d).then(function(res){
+      if (res && res.ok === true) {
+        if (res.sin_cambios) { b.disabled = false; reqMsg('No cambiaste nada.'); return; }
+        cargarReq().then(function(){ pintar(); abrirReq(r.id, 'Cambios guardados.' + (!pers && d.asignado_a !== yo ? ' Le avisamos a ' + d.asignado_a + '.' : '')); });
+      } else { b.disabled = false; reqMsg(limpio((res && res.mensaje) || 'No se pudo guardar.')); }
+    });
+  });
+}
+function abrirTareaNueva(){
+  var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">NUEVA TAREA MÍA</div><h3>¿Qué te toca hacer?</h3>' +
+    '<p class="tag" style="margin-top:6px">Es solo tuya: no se la asignas a nadie. Si pones fecha, el panel te avisa en la campanita cuando llegue o se pase.</p>' +
+    '<form class="fm" id="tarForm" autocomplete="off" style="margin-top:14px">' +
+    '<label class="fld" style="grid-column:1/-1">Tarea<input name="titulo" required minlength="3" maxlength="140" placeholder="Ej. Pagar a proveedores de diciembre"></label>' +
+    '<label class="fld" style="grid-column:1/-1">Detalle (opcional)<textarea name="descripcion" maxlength="4000" placeholder="Montos, cuentas, con quién hablar…"></textarea></label>' +
+    '<label class="fld">Prioridad<select name="prioridad"><option value="normal">Normal</option><option value="urgente">Urgente</option><option value="baja">Puede esperar</option></select></label>' +
+    '<label class="fld">Fecha límite (opcional)<input name="fecha_limite" type="date" min="' + esc(REQ_HOY || '') + '"></label>' +
+    '<div class="fgo"><button class="btn" type="submit">Guardar tarea</button><span class="msg" id="rqMsg" role="status"></span></div></form></div>';
+  REQ_ABIERTO = null; reqMostrar(h); reqPanel().dataset.id = '';
+  $('#rqCerrar').addEventListener('click', cerrarReq);
+  var f = $('#tarForm'); f.elements.titulo.focus();
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var d = { quien: rolActual() }; ['titulo','descripcion','prioridad','fecha_limite'].forEach(function(k){ d[k] = f.elements[k].value; });
+    var b = f.querySelector('button[type=submit]'); b.disabled = true; reqMsg('Guardando…', true);
+    api('tarea_crear', d).then(function(r){
+      if (r && r.ok === true) { REQ_TAB = 'tareas'; cargarReq().then(function(){ pintar(); abrirReq(r.id, 'Tarea guardada. Cuando termines, entra y pulsa «Finalizar tarea».'); }); }
+      else { b.disabled = false; reqMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); }
+    });
+  });
+}
+
+/* ── modo ejemplo para lo nuevo ── */
+var DEMO_IX = null;
+var _demoIx0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (!/^(pedido_|tarea_|notif_|chat_)/.test(accion)) return _demoIx0(accion, extra);
+  var x = extra || {}, yo = x.quien, otro = yo === 'CEO' ? 'CIO' : 'CEO', ahora = new Date().toISOString();
+  var ago = function(m){ return new Date(Date.now() - m*60000).toISOString(); };
+  _demoIx0('req_listar', { quien: yo });          // arma la lista de ejemplo
+  if (!DEMO_IX) {
+    DEMO_IX = { nid:5, mid:3, notif:[
+      { id:4, destino:'CIO', tipo:'pedido_nuevo', titulo:'Nuevo pedido PED-002: Revisar el contrato de MC antes de enviarlo', texto:'De CEO', ref_id:'r2', leida_en:null, created_at:ago(18) },
+      { id:3, destino:'CIO', tipo:'recordatorio', titulo:'Tienes 1 pedido vencido', texto:'El más atrasado: Seguimiento clientes (venció el 01/12/2026).', ref_id:null, leida_en:null, created_at:ago(300) },
+      { id:2, destino:'CEO', tipo:'pedido_realizado', titulo:'CIO realizó PED-003: confírmalo', texto:'Aprobar el presupuesto de la campaña de diciembre', ref_id:'r3', leida_en:null, created_at:ago(90) },
+      { id:1, destino:'CEO', tipo:'pedido_comentario', titulo:'CIO comentó en PED-002', texto:'Ya lo estoy revisando.', ref_id:'r2', leida_en:ago(2000), created_at:ago(2100) } ],
+      chat:[ { id:1, de:'CEO', para:'CIO', texto:'Alejandro, ¿cómo vamos con el panel?', created_at:ago(40), leido_en:null }, { id:2, de:'CIO', para:'CEO', texto:'Muy bien, ya casi termino lo de las tareas.', created_at:ago(35), leido_en:ago(30) } ] };
+    DEMO_REQ.lista.push({ id:'r' + (++DEMO_REQ.n), numero:DEMO_REQ.n, codigo:'PED-' + String(DEMO_REQ.n).padStart(3,'0'), titulo:'Subir el logo nuevo al panel', descripcion:'Cambiar el logo del login.', prioridad:'normal', estado:'creado', creado_por:'CIO', asignado_a:'CEO', caso_codigo:null, departamento:null, fecha_limite:null, nota_cierre:null, veces_reabierto:0, created_at:ago(60), comentarios:[], historial:[] });
+  }
+  var g = function(id){ return DEMO_REQ.lista.filter(function(q){ return q.id === id; })[0]; };
+  if (accion === 'notif_resumen') return { ok:true, notif: DEMO_IX.notif.filter(function(n){ return n.destino === yo && !n.leida_en; }).length, chat: DEMO_IX.chat.filter(function(m){ return m.para === yo && !m.leido_en; }).length };
+  if (accion === 'notif_listar') { var l = DEMO_IX.notif.filter(function(n){ return n.destino === yo; }); return { ok:true, no_leidas:l.filter(function(n){ return !n.leida_en; }).length, items:l }; }
+  if (accion === 'notif_leer') { DEMO_IX.notif.forEach(function(n){ if (n.destino === yo && (x.id === 'todas' || n.id === x.id)) n.leida_en = n.leida_en || ahora; }); return { ok:true }; }
+  if (accion === 'chat_contactos') { var ms = DEMO_IX.chat.filter(function(m){ return m.de === otro || m.para === otro; }), u = ms[ms.length-1];
+    return { ok:true, contactos:[{ rol:otro, nombre: otro === 'CEO' ? 'Mario Valenzuela Varela' : 'Alejandro Medranda Vera', no_leidos:ms.filter(function(m){ return m.para === yo && !m.leido_en; }).length, ultimo:u ? u.texto : null, ultimo_en:u ? u.created_at : null }] }; }
+  if (accion === 'chat_listar') { DEMO_IX.chat.forEach(function(m){ if (m.para === yo && m.de === x.con && !m.leido_en) m.leido_en = ahora; }); return { ok:true, mensajes:DEMO_IX.chat.filter(function(m){ return (m.de === yo && m.para === x.con) || (m.de === x.con && m.para === yo); }) }; }
+  if (accion === 'chat_enviar') { var t = (x.texto || '').trim(); if (!t) return { ok:false, mensaje:'Escribe un mensaje.' }; DEMO_IX.chat.push({ id:++DEMO_IX.mid, de:yo, para:x.para, texto:t, created_at:ahora, leido_en:null }); return { ok:true }; }
+  if (accion === 'tarea_crear') {
+    if (!x.titulo || x.titulo.trim().length < 3) return { ok:false, mensaje:'Escribe la tarea (entre 3 y 140 letras).' };
+    var n = ++DEMO_REQ.n, q = { id:'r' + n, numero:n, codigo:'PED-' + String(n).padStart(3,'0'), titulo:x.titulo.trim(), descripcion:x.descripcion || '', prioridad:x.prioridad || 'normal', estado:'en_proceso', creado_por:yo, asignado_a:yo, caso_codigo:null, departamento:null, fecha_limite:x.fecha_limite || null, nota_cierre:null, veces_reabierto:0, created_at:ahora, comentarios:[], historial:[{ accion:'Tarea propia creada', quien:yo, detalle:null, created_at:ahora }] };
+    DEMO_REQ.lista.push(q); return { ok:true, id:q.id, numero:n };
+  }
+  var q2 = g(x.id); if (!q2) return { ok:false, mensaje:'Ese pedido ya no existe.' };
+  if (accion === 'tarea_finalizar') {
+    if (q2.creado_por !== yo || q2.asignado_a !== yo) return { ok:false, mensaje:'Esto es solo para tus tareas propias.' };
+    q2.estado = 'confirmado'; q2.confirmado_en = ahora; q2.realizado_en = ahora;
+    if ((x.nota || '').trim()) q2.comentarios.push({ id:'c' + Date.now(), autor:yo, tipo:'cierre', texto:x.nota.trim(), created_at:ahora });
+    q2.historial.push({ accion:'Tarea finalizada', quien:yo, detalle:null, created_at:ahora }); return { ok:true };
+  }
+  if (q2.creado_por !== yo) return { ok:false, mensaje:'Solo quien creó el pedido puede ' + (accion === 'pedido_editar' ? 'editarlo.' : 'eliminarlo.') };
+  if (q2.estado !== 'creado' && q2.estado !== 'en_proceso') return { ok:false, mensaje:'Ya fue realizado. Si algo está mal, reábrelo.' };
+  if (accion === 'pedido_editar') {
+    if (!x.titulo || x.titulo.trim().length < 3) return { ok:false, mensaje:'El título debe tener entre 3 y 140 letras.' };
+    var ch = ['titulo','descripcion','prioridad','fecha_limite','asignado_a'].filter(function(k){ return x[k] !== undefined && (x[k] || null) !== (q2[k] || null); });
+    if (!ch.length) return { ok:true, sin_cambios:true };
+    ch.forEach(function(k){ q2[k] = x[k] || (k === 'fecha_limite' ? null : q2[k]); });
+    q2.historial.push({ accion:'Editado', quien:yo, detalle:'Cambió: ' + ch.join(', '), created_at:ahora }); return { ok:true };
+  }
+  if (accion === 'pedido_eliminar') { DEMO_REQ.lista = DEMO_REQ.lista.filter(function(q){ return q.id !== x.id; }); return { ok:true }; }
+  return { ok:false, mensaje:'Acción desconocida.' };
+};
+
+montarInterno();
+setInterval(ixLatido, 4000);
 
 })();
 </script>
