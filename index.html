@@ -765,6 +765,76 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .ops-prm1{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
 .ops-prm1 input{width:110px}.ops-prm1 .fld{display:flex;flex-direction:column;gap:4px}
 @media(max-width:900px){.ops-2c{grid-template-columns:1fr}.ops-steps{grid-template-columns:repeat(5,1fr)}}
+/* ── banner animado de cada departamento ── */
+.dp-anim{height:108px;border-radius:14px;margin:8px 0 16px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 50%,rgba(10,108,224,.22),transparent 62%),linear-gradient(135deg,#0a1630,#0d2244)}
+.dp-anim svg{display:block;width:100%;height:100%}
+.da-par{transition:transform .25s ease-out;transform:translate(calc(var(--mx,0)*16px),calc(var(--my,0)*8px))}
+.dp-anim:hover .da-par{filter:drop-shadow(0 0 8px rgba(56,224,255,.55))}
+.dp-anim [class^="da-"],.dp-anim [class*=" da-"]{transform-box:fill-box;transform-origin:center}
+.da-p{animation:daFloat 5s ease-in-out infinite;animation-duration:var(--d,5s)}
+.da-bounce{animation:daBounce var(--d,1.6s) ease-in-out infinite}
+.da-pulse{animation:daPulse var(--d,2s) ease-in-out infinite}
+.da-spin{animation:daSpin var(--d,2s) linear infinite}
+.da-draw{stroke-dasharray:400;stroke-dashoffset:400;animation:daDraw 3.6s ease-in-out infinite}
+.da-grow{transform-origin:bottom;animation:daGrow var(--d,2.6s) ease-in-out infinite}
+.da-flip{animation:daFlip 2.4s ease-in-out infinite}
+.da-stack{animation:daStack 3.2s ease-in-out infinite;opacity:0}
+.da-blink{animation:daBlink 2s ease-in-out infinite}
+.da-sway{transform-origin:50% 50%;animation:daSway 4s ease-in-out infinite}
+.da-road{animation:daRoad .9s linear infinite}
+.da-bob{animation:daBob .5s ease-in-out infinite alternate}
+.da-beat{stroke-dasharray:70;animation:daBeatL 1.6s linear infinite}
+.da-tick{stroke-dasharray:40;stroke-dashoffset:40;animation:daTick 4s ease-in-out infinite}
+.da-scan{animation:daScan 4s ease-in-out infinite}
+.da-meet-l{animation:daMeetL 3s ease-in-out infinite}
+.da-meet-r{animation:daMeetR 3s ease-in-out infinite}
+.da-sweep{animation:daSweep 2.4s ease-in-out infinite}
+.da-fall{animation:daFall 3.4s linear infinite;opacity:0}
+.da-merid{animation:daMerid 4.2s linear infinite}
+.dp-anim:hover .da-spin,.dp-anim:hover .da-road,.dp-anim:hover .da-sway,.dp-anim:hover .da-merid,.dp-anim:hover .da-scan{animation-duration:calc(var(--d,2s)*.4)}
+.dp-anim:hover .da-road{animation-duration:.35s}
+.dp-anim:hover .da-sway{animation-duration:1.6s}
+.dp-anim:hover .da-merid{animation-duration:1.8s}
+.dp-anim:hover .da-scan{animation-duration:1.6s}
+@keyframes daFloat{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-8px);opacity:1}}
+@keyframes daBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes daPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.75}}
+@keyframes daSpin{to{transform:rotate(360deg)}}
+@keyframes daDraw{0%{stroke-dashoffset:400}55%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:-400}}
+@keyframes daGrow{0%{transform:scaleY(.08)}50%,85%{transform:scaleY(1)}100%{transform:scaleY(.08)}}
+@keyframes daFlip{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.08)}}
+@keyframes daStack{0%{opacity:0;transform:translateY(-14px)}25%,80%{opacity:1;transform:translateY(0)}100%{opacity:0}}
+@keyframes daBlink{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes daSway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes daRoad{to{stroke-dashoffset:-26}}
+@keyframes daBob{to{transform:translateY(-2px)}}
+@keyframes daBeatL{from{stroke-dashoffset:140}to{stroke-dashoffset:0}}
+@keyframes daTick{0%,10%{stroke-dashoffset:40}30%,80%{stroke-dashoffset:0}95%,100%{stroke-dashoffset:40}}
+@keyframes daScan{0%,100%{transform:translate(-48px,-6px)}50%{transform:translate(48px,10px)}}
+@keyframes daMeetL{0%,100%{transform:translateX(-14px)}50%{transform:translateX(8px)}}
+@keyframes daMeetR{0%,100%{transform:translateX(14px)}50%{transform:translateX(-8px)}}
+@keyframes daSweep{0%,100%{transform:translateY(0)}50%{transform:translateY(78px)}}
+@keyframes daFall{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(70px);opacity:0}}
+@keyframes daMerid{0%{transform:scaleX(1)}50%{transform:scaleX(.02)}100%{transform:scaleX(1)}}
+/* ── ícono del chat: logo de Poseidón con ondas ── */
+#chatBtn{overflow:visible;background:linear-gradient(135deg,#0A6CE0,#02a9d6)}
+#chatBtn .ix-core{position:relative;display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+#chatBtn .ix-core img{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;z-index:2;transition:transform .35s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+#chatBtn .ix-wave{position:absolute;left:0;bottom:0;width:200%;height:46%;z-index:1;opacity:.55;animation:ixWave 3.2s linear infinite}
+#chatBtn .ix-wave.b{opacity:.3;height:58%;animation-duration:5s;animation-direction:reverse}
+#chatBtn::before,#chatBtn::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(56,224,255,.6);animation:ixOnda 2.8s ease-out infinite;pointer-events:none}
+#chatBtn::after{animation-delay:1.4s}
+#chatBtn:hover .ix-core img{transform:rotate(-10deg) scale(1.14)}
+#chatBtn:hover::before,#chatBtn:hover::after{animation-duration:1.4s}
+#chatBtn:active{transform:scale(.92)}
+#chatBtn.on::before,#chatBtn.on::after{animation:none;opacity:0}
+@keyframes ixOnda{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.85);opacity:0}}
+@keyframes ixWave{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.dp-anim *,#chatBtn *,#chatBtn::before,#chatBtn::after{animation:none!important}}
+/* ── filtros de pedidos y tareas ── */
+.rq-fil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 4px}
+.rq-fil input[type=search],.rq-fil select{padding:8px 10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font:inherit;font-size:14px}
+.rq-fil input[type=search]{flex:1 1 240px;min-width:200px}
 </style>
 </head>
 <body>
@@ -1911,6 +1981,24 @@ FEST.aplicar();
 
 /* ═════════ REQUERIMIENTOS INTERNOS (CEO ⇄ CIO) ═════════ */
 var REQ = null, REQ_HOY = null, REQ_TAB = 'mios', REQ_CERR = false, REQ_ABIERTO = null;
+var REQ_Q = '', REQ_PF = '', REQ_ORD = 'prio', REQ_VENC = false;
+function reqOrdF(a, b){
+  if (REQ_ORD === 'nuevo') return b.numero - a.numero;
+  if (REQ_ORD === 'antiguo') return a.numero - b.numero;
+  if (REQ_ORD === 'fecha') { if (a.fecha_limite && b.fecha_limite) return a.fecha_limite < b.fecha_limite ? -1 : a.fecha_limite > b.fecha_limite ? 1 : reqOrden(a, b); if (a.fecha_limite) return -1; if (b.fecha_limite) return 1; return reqOrden(a, b); }
+  if (REQ_ORD === 'titulo') return String(a.titulo).localeCompare(String(b.titulo), 'es');
+  return reqOrden(a, b);
+}
+function reqFiltrar(l){
+  var q = REQ_Q.trim().toLowerCase();
+  return l.filter(function(r){
+    if (REQ_PF && r.prioridad !== REQ_PF) return false;
+    if (REQ_VENC && !reqVencido(r)) return false;
+    if (q && (r.codigo + ' ' + r.titulo + ' ' + (r.descripcion || '') + ' ' + r.creado_por + ' ' + r.asignado_a + ' ' + (r.departamento ? depNombre(r.departamento) : '')).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
+function reqHayFiltro(){ return !!(REQ_Q.trim() || REQ_PF || REQ_VENC || REQ_ORD !== 'prio'); }
 var REQ_EQUIPO = ['CEO','CIO'];   // para sumar gente: agrégala aquí y en el nodo "Requerimientos Panel" del flujo
 var REQ_PRIO = { urgente:['Urgente','bad'], normal:['Normal',''], baja:['Puede esperar','mute'] };
 var REQ_EST = { creado:['Nuevo','warn'], en_proceso:['En proceso',''], realizado:['Por confirmar','gold'], confirmado:['Confirmado','ok'] };
@@ -1962,9 +2050,16 @@ function vRequerimientos(){
   var tab = function(k, t, n){ return '<button type="button" class="chip" data-rqtab="' + k + '" aria-pressed="' + (REQ_TAB === k) + '">' + t + '<b>' + n + '</b></button>'; };
   h += '<div class="rq-top"><div class="rq-tabs">' + tab('mios', 'Para mí', mios.filter(reqAbierto).length) + tab('pedi', 'Que pedí', pedi.filter(function(r){ return r.estado !== 'confirmado'; }).length) + tab('tareas', 'Mis tareas', tareas.filter(reqAbierto).length) + tab('todos', 'Todos', REQ.filter(function(r){ return r.estado !== 'confirmado' && !reqPersonal(r); }).length) + '</div>' +
     '<span class="rq-new"><button type="button" class="btn ghost" id="rqTarea">+ Nueva tarea mía</button> <button type="button" class="btn" id="rqNuevo">+ Nuevo pedido</button></span></div>';
-  var porAtender = lista.filter(reqAbierto).sort(reqOrden);
-  var porConf = lista.filter(function(r){ return r.estado === 'realizado'; }).sort(reqOrden);
-  var cerrados = lista.filter(function(r){ return r.estado === 'confirmado'; }).sort(function(a, b){ return b.numero - a.numero; });
+  var totalLista = lista.length; lista = reqFiltrar(lista);
+  var fil = '<div class="rq-fil"><input type="search" id="rqQ" placeholder="Buscar por código, título, persona o área…" aria-label="Buscar pedidos y tareas" value="' + esc(REQ_Q) + '">' +
+    '<select id="rqPF" aria-label="Filtrar por prioridad"><option value="">Toda prioridad</option><option value="urgente"' + (REQ_PF === 'urgente' ? ' selected' : '') + '>Urgente</option><option value="normal"' + (REQ_PF === 'normal' ? ' selected' : '') + '>Normal</option><option value="baja"' + (REQ_PF === 'baja' ? ' selected' : '') + '>Puede esperar</option></select>' +
+    '<select id="rqOrd" aria-label="Ordenar"><option value="prio"' + (REQ_ORD === 'prio' ? ' selected' : '') + '>Orden: prioridad</option><option value="fecha"' + (REQ_ORD === 'fecha' ? ' selected' : '') + '>Orden: fecha límite</option><option value="nuevo"' + (REQ_ORD === 'nuevo' ? ' selected' : '') + '>Orden: más nuevos</option><option value="antiguo"' + (REQ_ORD === 'antiguo' ? ' selected' : '') + '>Orden: más antiguos</option><option value="titulo"' + (REQ_ORD === 'titulo' ? ' selected' : '') + '>Orden: A → Z</option></select>' +
+    '<button type="button" class="chip" id="rqVenc" aria-pressed="' + REQ_VENC + '">Solo vencidos</button>' +
+    (reqHayFiltro() ? '<button type="button" class="btn ghost sm" id="rqLimpiar">Quitar filtros</button><span class="tag">' + lista.length + ' de ' + totalLista + '</span>' : '') + '</div>';
+  h += fil;
+  var porAtender = lista.filter(reqAbierto).sort(reqOrdF);
+  var porConf = lista.filter(function(r){ return r.estado === 'realizado'; }).sort(reqOrdF);
+  var cerrados = lista.filter(function(r){ return r.estado === 'confirmado'; }).sort(function(a, b){ return REQ_ORD === 'antiguo' ? a.numero - b.numero : b.numero - a.numero; });
   var sec = function(t, arr, vacio){ return '<div class="rq-sec">' + t + '<i>' + arr.length + '</i></div>' + (arr.length ? '<div class="rows">' + arr.map(filaReq).join('') + '</div>' : '<p class="empty" style="padding:10px 0">' + vacio + '</p>'); };
   h += sec(REQ_TAB === 'pedi' ? 'En curso' : 'Por atender', porAtender, REQ_TAB === 'mios' ? 'No tienes pedidos pendientes. 🎉' : REQ_TAB === 'tareas' ? 'No tienes tareas propias pendientes. Usa «+ Nueva tarea mía» para anotar algo que te toca hacer (por ejemplo, pagar a un proveedor) y el panel te lo recordará.' : 'Nada en curso.');
   if (REQ_TAB !== 'tareas') h += sec('Esperando confirmación', porConf, 'Nada esperando confirmación.');
@@ -2081,6 +2176,11 @@ enlazar = function(){
   _enlazarReq0();
   $$('[data-rq]').forEach(function(el){ el.addEventListener('click', function(){ abrirReq(el.dataset.rq); }); });
   $$('[data-rqtab]').forEach(function(el){ el.addEventListener('click', function(){ REQ_TAB = el.dataset.rqtab; pintar(); }); });
+  var rq = $('#rqQ'); if (rq) rq.addEventListener('input', function(){ REQ_Q = rq.value; var pos = rq.selectionStart; pintar(); var n = $('#rqQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} } });
+  var rp = $('#rqPF'); if (rp) rp.addEventListener('change', function(){ REQ_PF = rp.value; pintar(); });
+  var ro = $('#rqOrd'); if (ro) ro.addEventListener('change', function(){ REQ_ORD = ro.value; pintar(); });
+  var rv = $('#rqVenc'); if (rv) rv.addEventListener('click', function(){ REQ_VENC = !REQ_VENC; pintar(); });
+  var rl = $('#rqLimpiar'); if (rl) rl.addEventListener('click', function(){ REQ_Q = ''; REQ_PF = ''; REQ_ORD = 'prio'; REQ_VENC = false; pintar(); });
   var n = $('#rqNuevo'); if (n) n.addEventListener('click', abrirReqNuevo);
   var tn = $('#rqTarea'); if (tn) tn.addEventListener('click', function(){ abrirTareaNueva(); });
   var c = $('#rqCerr'); if (c) c.addEventListener('click', function(){ REQ_CERR = !REQ_CERR; pintar(); });
@@ -3489,10 +3589,11 @@ function montarInterno(){
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b class="bd" id="bellN" hidden>0</b></button>' +
       '<div id="bellPanel" hidden role="dialog" aria-label="Notificaciones"></div></div>' +
     '<div class="chat-w"><div id="chatBox" hidden role="dialog" aria-label="Chat interno"></div>' +
-      '<button type="button" id="chatBtn" aria-label="Chat interno" title="Chat interno"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/></svg><b class="bd" id="chatN" hidden>0</b></button></div>' +
+      '<button type="button" id="chatBtn" aria-label="Chat interno" title="Chat interno"><span class="ix-core"><svg class="ix-wave" viewBox="0 0 112 20" preserveAspectRatio="none"><path d="M0 10 Q14 0 28 10 T56 10 T84 10 T112 10 V20 H0Z" fill="#fff"/></svg><svg class="ix-wave b" viewBox="0 0 112 20" preserveAspectRatio="none"><path d="M0 10 Q14 0 28 10 T56 10 T84 10 T112 10 V20 H0Z" fill="#fff"/></svg><img alt="" id="chatLogo"></span><b class="bd" id="chatN" hidden>0</b></button></div>' +
     '<div id="toast" role="status" aria-live="polite"></div>';
   document.body.appendChild(w);
   $('#bellBtn').addEventListener('click', function(e){ e.stopPropagation(); bellAbrir(!BELL.abierto); });
+  $('#chatLogo').src = LOGO;
   $('#chatBtn').addEventListener('click', function(e){ e.stopPropagation(); chatAbrir(!CH.abierto); });
   $('#bellPanel').addEventListener('click', function(e){ e.stopPropagation(); });
   $('#chatBox').addEventListener('click', function(e){ e.stopPropagation(); });
@@ -4208,11 +4309,71 @@ pintarEnt = function(c){
 var _vDepResp0 = vDep;
 vDep = function(d){
   var h = _vDepResp0(d);
-  if (!d.responsable || d.estado === 'definir') return h;
   var i = h.indexOf('</h2>'); if (i < 0) return h;
-  return h.slice(0, i + 5) + '<p class="tag" style="margin:-4px 0 6px">Responsable: <b>' + esc(d.responsable) + '</b></p>' + h.slice(i + 5);
+  var resp = (d.responsable && d.estado !== 'definir') ? '<p class="tag" style="margin:-4px 0 6px">Responsable: <b>' + esc(d.responsable) + '</b></p>' : '';
+  var k = h.indexOf('</p>', i), pos = k < 0 ? i + 5 : k + 4;
+  return h.slice(0, i + 5) + resp + h.slice(i + 5, pos) + depAnim(d.numero) + h.slice(pos);
 };
 
+
+/* ── animación propia de cada departamento (SVG, sin imágenes externas): un banner vivo, acorde a lo que hace el área ── */
+var DA_C = { c:'#38E0FF', b:'#0A6CE0', g:'#FFB020', l:'#2a6fa8', f:'#0d1d38', t:'#cfe6ff', ok:'#3DDC97' };
+function daMarco(inner){
+  return '<div class="dp-anim" aria-hidden="true"><svg viewBox="0 0 800 110" preserveAspectRatio="xMidYMid meet">' +
+    '<defs><linearGradient id="daG" x1="0" x2="1"><stop offset="0" stop-color="#38E0FF" stop-opacity="0"/><stop offset=".5" stop-color="#38E0FF" stop-opacity=".35"/><stop offset="1" stop-color="#38E0FF" stop-opacity="0"/></linearGradient></defs>' +
+    '<g class="da-bg"><path d="M0 92 H800" stroke="url(#daG)" stroke-width="1"/><path d="M0 18 H800" stroke="url(#daG)" stroke-width="1"/>' +
+    [60,150,250,560,660,740].map(function(x, i){ return '<circle class="da-p" style="--d:' + (4 + i) + 's;animation-delay:-' + i + 's" cx="' + x + '" cy="' + (30 + (i * 17) % 50) + '" r="2" fill="#38E0FF"/>'; }).join('') + '</g>' +
+    '<g transform="translate(400 55) scale(1.15)"><g class="da-par">' + inner + '</g></g></svg></div>';
+}
+var DA = {
+ '01': function(){ var N = [[-95,-24],[-70,30],[90,-28],[100,26],[0,-38],[0,40]], s = '';
+   N.forEach(function(n, i){ s += '<path d="M0 0 L' + n[0] + ' ' + n[1] + '" stroke="' + DA_C.l + '" stroke-width="1.5"/><circle class="da-pulse" style="--d:' + (2 + i * .4) + 's" cx="' + n[0] + '" cy="' + n[1] + '" r="6" fill="' + DA_C.b + '" stroke="' + DA_C.c + '"/><circle r="3" fill="' + DA_C.c + '"><animateMotion dur="' + (1.6 + i * .3) + 's" repeatCount="indefinite" path="M0 0 L' + n[0] + ' ' + n[1] + '"/></circle>'; });
+   return s + '<circle class="da-pulse" style="--d:2.4s" r="14" fill="' + DA_C.b + '" stroke="' + DA_C.c + '" stroke-width="2"/><path d="M-5 0h10M0 -5v10" stroke="#fff" stroke-width="2"/>'; },
+ '02': function(){ return '<path class="da-draw" d="M-110 28 C-60 -52 0 62 110 -22" fill="none" stroke="' + DA_C.c + '" stroke-width="4" stroke-linecap="round"/>' +
+   [[-48,DA_C.g],[-16,DA_C.c],[16,'#ff5d8f'],[48,DA_C.ok]].map(function(c, i){ return '<circle class="da-bounce" style="--d:' + (1.4 + i * .25) + 's;animation-delay:-' + i * .3 + 's" cx="' + c[0] + '" cy="36" r="8" fill="' + c[1] + '"/>'; }).join(''); },
+ '02.1': function(){ return '<rect x="-80" y="-36" width="160" height="72" rx="8" fill="' + DA_C.f + '" stroke="' + DA_C.l + '" stroke-width="2"/><rect x="-68" y="-26" width="60" height="10" rx="3" fill="' + DA_C.l + '"/><rect x="-68" y="-8" width="136" height="6" rx="3" fill="#1c3a5e"/><rect x="-68" y="6" width="100" height="6" rx="3" fill="#1c3a5e"/><rect x="-68" y="20" width="44" height="10" rx="4" fill="' + DA_C.b + '"/>' +
+   '<g class="da-scan"><circle r="17" fill="rgba(56,224,255,.12)" stroke="' + DA_C.c + '" stroke-width="3"/><path d="M12 12 L26 26" stroke="' + DA_C.c + '" stroke-width="4" stroke-linecap="round"/></g>'; },
+ '03': function(){ return [[-60,30],[-30,48],[0,62],[30,40],[60,76]].map(function(b, i){ return '<rect class="da-grow" style="--d:' + (2.6) + 's;animation-delay:' + i * .18 + 's" x="' + (b[0] - 10) + '" y="' + (40 - b[1]) + '" width="20" height="' + b[1] + '" rx="3" fill="' + (i === 4 ? DA_C.c : DA_C.b) + '"/>'; }).join('') +
+   '<polyline class="da-draw" points="-70,20 -35,0 0,-12 35,-26 72,-44" fill="none" stroke="' + DA_C.g + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path class="da-pulse" style="--d:1.6s" d="M64 -46 L80 -50 L74 -34 Z" fill="' + DA_C.g + '"/>'; },
+ '04': function(){ return '<g class="da-flip"><circle r="22" fill="' + DA_C.g + '" stroke="#fff3c4" stroke-width="3"/><text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="#7a4b00" font-family="sans-serif">$</text></g>' +
+   [0, 1, 2, 3].map(function(i){ return '<ellipse class="da-stack" style="animation-delay:' + i * .45 + 's" cx="78" cy="' + (30 - i * 9) + '" rx="22" ry="6" fill="' + DA_C.g + '" stroke="#fff3c4"/>'; }).join('') +
+   [0, 1, 2, 3].map(function(i){ return '<rect class="da-blink" style="animation-delay:' + i * .5 + 's" x="-110" y="' + (-24 + i * 14) + '" width="' + (70 - i * 8) + '" height="5" rx="2.5" fill="' + DA_C.l + '"/>'; }).join(''); },
+ '05': function(){ return '<path d="M0 -38 V38 M-26 38 H26" stroke="' + DA_C.t + '" stroke-width="4" stroke-linecap="round"/><circle cy="-40" r="5" fill="' + DA_C.g + '"/>' +
+   '<g class="da-sway"><path d="M-70 -24 H70" stroke="' + DA_C.g + '" stroke-width="4" stroke-linecap="round"/>' +
+   [-70, 70].map(function(x){ return '<path d="M' + x + ' -24 L' + (x - 18) + ' 10 M' + x + ' -24 L' + (x + 18) + ' 10" stroke="' + DA_C.t + '" stroke-width="1.5"/><path d="M' + (x - 22) + ' 10 H' + (x + 22) + ' Q' + x + ' 34 ' + (x - 22) + ' 10Z" fill="' + DA_C.b + '" stroke="' + DA_C.c + '"/>'; }).join('') + '</g>'; },
+ '06': function(){ return '<path class="da-road" d="M-130 40 H130" stroke="' + DA_C.l + '" stroke-width="3" stroke-dasharray="14 12"/><g class="da-bob"><rect x="-52" y="-18" width="56" height="44" rx="5" fill="' + DA_C.b + '" stroke="' + DA_C.c + '"/><path d="M4 -6 H30 L44 10 V26 H4Z" fill="' + DA_C.l + '" stroke="' + DA_C.c + '"/><rect x="12" y="0" width="14" height="10" fill="#bfe9ff"/>' +
+   [-30, 26].map(function(x){ return '<g transform="translate(' + x + ' 28)"><circle r="8" fill="' + DA_C.f + '" stroke="' + DA_C.t + '" stroke-width="2"/><path class="da-spin" d="M-6 0H6M0 -6V6" stroke="' + DA_C.t + '" stroke-width="1.5"/></g>'; }).join('') + '</g>' +
+   '<g class="da-bounce" style="--d:1.6s" transform="translate(88 -8)"><path d="M0 22 C-14 4 -14 -18 0 -18 C14 -18 14 4 0 22Z" fill="' + DA_C.g + '"/><circle cy="-6" r="5" fill="' + DA_C.f + '"/></g>'; },
+ '07': function(){ var P = [[-70,10],[0,-14],[70,10]], s = '<path class="da-draw" d="M-70 10 L0 -14 L70 10 Z" fill="none" stroke="' + DA_C.l + '" stroke-width="2"/>';
+   P.forEach(function(p, i){ s += '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><circle class="da-pulse" style="--d:' + (2 + i * .5) + 's" r="14" fill="none" stroke="' + DA_C.c + '"/><circle cy="-6" r="7" fill="' + DA_C.t + '"/><path d="M-12 14 Q0 -4 12 14Z" fill="' + DA_C.b + '"/></g>'; });
+   return s + '<path class="da-beat" d="M-24 38 H-10 L-4 28 L4 48 L10 38 H24" fill="none" stroke="#ff5d8f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'; },
+ '08': function(){ return '<rect x="-52" y="-42" width="104" height="84" rx="8" fill="' + DA_C.f + '" stroke="' + DA_C.l + '" stroke-width="2"/><rect x="-18" y="-48" width="36" height="12" rx="4" fill="' + DA_C.b + '"/>' +
+   [0, 1, 2, 3].map(function(i){ var y = -22 + i * 18; return '<rect x="-36" y="' + (y - 5) + '" width="10" height="10" rx="2" fill="none" stroke="' + DA_C.l + '"/><rect x="-18" y="' + (y - 2) + '" width="' + (52 - i * 8) + '" height="4" rx="2" fill="#1c3a5e"/><path class="da-tick" style="animation-delay:' + i * .8 + 's" d="M-35 ' + y + ' l4 4 l8 -9" fill="none" stroke="' + DA_C.ok + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'; }).join(''); },
+ '09': function(){ return '<g class="da-spin" style="--d:14s">' + [0, 60, 120].map(function(a){ return '<ellipse rx="46" ry="16" transform="rotate(' + a + ')" fill="none" stroke="' + DA_C.l + '" stroke-width="1.8"/>'; }).join('') + '</g>' +
+   [0, 60, 120].map(function(a, i){ return '<g transform="rotate(' + a + ')"><circle r="4.5" fill="' + DA_C.c + '"><animateMotion dur="' + (3 + i * .7) + 's" repeatCount="indefinite" path="M-46 0 a46 16 0 1 0 92 0 a46 16 0 1 0 -92 0"/></circle></g>'; }).join('') +
+   '<circle class="da-pulse" style="--d:2s" r="9" fill="' + DA_C.g + '"/>'; },
+ '10': function(){ return '<path d="M-44 6 A44 44 0 0 1 44 6" fill="none" stroke="' + DA_C.t + '" stroke-width="5" stroke-linecap="round"/><rect x="-54" y="0" width="16" height="28" rx="7" fill="' + DA_C.b + '" stroke="' + DA_C.c + '"/><rect x="38" y="0" width="16" height="28" rx="7" fill="' + DA_C.b + '" stroke="' + DA_C.c + '"/><path d="M46 28 Q46 44 20 44" fill="none" stroke="' + DA_C.t + '" stroke-width="3"/><circle cx="16" cy="44" r="5" fill="' + DA_C.c + '"/>' +
+   '<g transform="translate(70 -34)"><rect class="da-bounce" style="--d:2s" width="62" height="30" rx="12" fill="' + DA_C.f + '" stroke="' + DA_C.c + '"/>' + [0, 1, 2].map(function(i){ return '<circle class="da-blink" style="animation-delay:' + i * .25 + 's" cx="' + (19 + i * 12) + '" cy="15" r="3.5" fill="' + DA_C.c + '"/>'; }).join('') + '</g>' +
+   '<g transform="translate(-130 -30)"><rect class="da-bounce" style="--d:2.4s" width="52" height="26" rx="10" fill="' + DA_C.l + '"/><rect x="10" y="9" width="32" height="4" rx="2" fill="#fff"/></g>'; },
+ '11': function(){ return '<circle class="da-meet-l" cx="-18" r="28" fill="rgba(10,108,224,.18)" stroke="' + DA_C.c + '" stroke-width="3"/><circle class="da-meet-r" cx="18" r="28" fill="rgba(255,176,32,.14)" stroke="' + DA_C.g + '" stroke-width="3"/><path class="da-pulse" style="--d:1.6s" d="M0 -8 L3 -2 L10 -1 L5 4 L6 11 L0 8 L-6 11 L-5 4 L-10 -1 L-3 -2Z" fill="#fff"/>' +
+   [[-100,-10],[-110,24],[100,-14],[112,22]].map(function(p, i){ return '<circle class="da-p" style="--d:' + (3 + i) + 's" cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="' + (i < 2 ? DA_C.c : DA_C.g) + '"/>'; }).join(''); },
+ '12': function(){ return '<path d="M0 -44 L38 -30 V4 C38 28 18 40 0 48 C-18 40 -38 28 -38 4 V-30Z" fill="rgba(10,108,224,.2)" stroke="' + DA_C.c + '" stroke-width="3"/><path class="da-tick" d="M-14 2 l10 10 l20 -22" fill="none" stroke="' + DA_C.ok + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="animation-duration:3s"/><rect class="da-sweep" x="-36" y="-40" width="72" height="3" fill="' + DA_C.c + '" opacity=".8"/>' +
+   [-120, -96, 96, 120].map(function(x, i){ return '<text class="da-fall" style="animation-delay:-' + i * .7 + 's" x="' + x + '" y="-30" font-size="14" fill="' + DA_C.l + '" font-family="monospace">' + (i % 2 ? '01' : '10') + '</text>'; }).join(''); },
+ '13': function(){ return '<circle r="38" fill="rgba(10,108,224,.18)" stroke="' + DA_C.c + '" stroke-width="2.5"/><path d="M-38 0H38M-33 -18H33M-33 18H33" stroke="' + DA_C.l + '" stroke-width="1.2"/>' + [0, 1, 2].map(function(i){ return '<ellipse class="da-merid" style="animation-delay:-' + i * 1.4 + 's" rx="38" ry="38" fill="none" stroke="' + DA_C.l + '" stroke-width="1.4"/>'; }).join('') +
+   '<g><path d="M-6 0 L8 -3 L2 -12 L10 -12 L20 -2 L28 -2 L28 2 L20 2 L10 12 L2 12 L8 3 L-6 0Z" fill="' + DA_C.g + '" transform="scale(.9)"><animateMotion dur="6s" repeatCount="indefinite" rotate="auto" path="M-92 18 A92 34 0 1 1 92 18 A92 34 0 1 1 -92 18"/></path></g>'; },
+ '14': function(){ return '<text class="da-bounce" style="--d:2.6s" text-anchor="middle" y="24" font-size="78" font-weight="700" fill="' + DA_C.c + '" font-family="sans-serif">?</text>' + [-70, -40, 40, 70].map(function(x, i){ return '<circle class="da-p" style="--d:' + (3 + i) + 's" cx="' + x + '" cy="' + (i % 2 ? 20 : -20) + '" r="4" fill="' + DA_C.g + '"/>'; }).join(''); }
+};
+function depAnim(n){ var f = DA[n]; return f ? daMarco(f()) : ''; }
+
+
+var _enlazarDa0 = enlazar;
+enlazar = function(){
+  _enlazarDa0();
+  $$('.dp-anim').forEach(function(el){
+    el.addEventListener('mousemove', function(e){ var r = el.getBoundingClientRect(); el.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(2)); el.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(2)); });
+    el.addEventListener('mouseleave', function(){ el.style.setProperty('--mx', 0); el.style.setProperty('--my', 0); });
+  });
+};
 })();
 </script>
 </body>
