@@ -666,7 +666,9 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .tc .fr-b{height:5px;margin-top:4px}
 .tc .fr-t{font-size:13.5px}
 /* ── campanita, chat y tareas propias ── */
-.av.ia{background:linear-gradient(135deg,#ffb020,#ff6b57);font-size:18px}
+.chip-f{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:center top;margin-right:8px;vertical-align:middle;border:1.5px solid rgba(56,224,255,.5)}
+.av.foto{background-size:cover;background-position:center top;background-color:#0b2a4a;border:2px solid rgba(56,224,255,.55)}.av.ia{background:linear-gradient(135deg,#ffb020,#ff6b57);font-size:18px}
+.av.foto.foto{background-size:cover;background-position:center top;background-repeat:no-repeat;background-color:#0b2a4a;font-size:0}.av.ia.foto{border-color:rgba(255,176,32,.75)}
 .ia-t{display:block;font-size:11px;color:#ffb020;font-weight:500}
 .ch-m .bb.typing{display:flex;gap:4px;padding:12px 14px}
 .bb.typing i{width:7px;height:7px;border-radius:50%;background:#7fd0ff;animation:ixdot 1.1s infinite ease-in-out}
@@ -750,8 +752,8 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
         <h1>Iniciar sesión</h1>
         <p>Entra al panel gerencial de Poseidón. La clave no se guarda: se pide cada vez que abres el panel.</p>
         <div class="chips" role="group" aria-label="¿Quién eres?">
-      <button type="button" class="chip" data-quien="Alejandro" aria-pressed="true">Alejandro</button>
-      <button type="button" class="chip" data-quien="Mario" aria-pressed="false">Mario</button>
+      <button type="button" class="chip" data-quien="Alejandro" aria-pressed="true"><img class="chip-f" src="brand/equipo/alejandro.webp" alt="">Alejandro</button>
+      <button type="button" class="chip" data-quien="Mario" aria-pressed="false"><img class="chip-f" src="brand/equipo/mario.webp" alt="">Mario</button>
     </div>
     <label class="field">Clave de equipo
       <input id="lgClave" type="password" autocomplete="new-password" placeholder="••••••••" required>
@@ -3435,6 +3437,8 @@ var BELL = { n:0, items:null, abierto:false }, CH = { n:0, con:null, contactos:n
 var IX_TICK = 0, IX_VISIBLE = false, TITULO0 = document.title;
 function ixQuien(){ return rolActual(); }
 function ixNombre(rol){ return rol === 'CEO' ? 'Mario (CEO)' : rol === 'CIO' ? 'Alejandro (CIO)' : rol; }
+var IX_FOTO = {CEO:'brand/equipo/mario.webp', CIO:'brand/equipo/alejandro.webp', AFRODITA:'brand/equipo/afrodita.webp'};
+function ixAv(rol, cls){ var f = IX_FOTO[rol]; return '<span class="av' + (cls||'') + (f ? ' foto' : '') + '"' + (f ? ' style="background-image:url(' + f + ')"' : '') + '>' + (f ? '' : esc(ixIni(rol))) + '</span>'; }
 function ixIni(rol){ return rol === 'CEO' ? 'M' : rol === 'CIO' ? 'A' : rol === 'AFRODITA' ? '🔱' : '·'; }
 var AFRO_URL = 'https://mkposeidon.com/webhook/afrodita-panel';
 function afroPreguntar(texto){
@@ -3536,7 +3540,7 @@ function chatLista(){
   var b = $('#chatBox'); if (!b) return; var cs = CH.contactos;
   b.innerHTML = '<div class="ch-h"><div><b>Chat interno</b><small>Elige con quién quieres hablar</small></div><button type="button" class="ch-x" id="chX" aria-label="Cerrar chat">×</button></div><div class="ch-list">' +
     (cs === null ? '<p class="empty" style="padding:22px">Cargando…</p>' : cs.length ? cs.map(function(c){
-      return '<button type="button" class="ch-c" data-con="' + esc(c.rol) + '"><span class="av' + (c.ia ? ' ia' : '') + '">' + esc(ixIni(c.rol)) + '</span><span class="ch-ct"><b>' + esc(c.nombre || ixNombre(c.rol)) + '</b>' + (c.ia ? '<small class="ia-t">IA · conoce todo el panel</small>' : '') + '<em>' + esc(c.ultimo || 'Escribe el primer mensaje') + '</em></span>' +
+      return '<button type="button" class="ch-c" data-con="' + esc(c.rol) + '">' + ixAv(c.rol, c.ia ? ' ia' : '') + '<span class="ch-ct"><b>' + esc(c.nombre || ixNombre(c.rol)) + '</b>' + (c.ia ? '<small class="ia-t">IA · conoce todo el panel</small>' : '') + '<em>' + esc(c.ultimo || 'Escribe el primer mensaje') + '</em></span>' +
         '<span class="ch-meta">' + (c.ultimo_en ? '<small>' + esc(horaL(c.ultimo_en)) + '</small>' : '') + (c.no_leidos ? '<i>' + c.no_leidos + '</i>' : '') + '</span></button>';
     }).join('') : '<p class="empty" style="padding:22px">Todavía no hay nadie más en el equipo con acceso al chat.</p>') + '</div>';
   $('#chX').addEventListener('click', function(){ chatAbrir(false); });
@@ -3544,7 +3548,7 @@ function chatLista(){
 }
 function chatConv(){
   var b = $('#chatBox'); var c = (CH.contactos || []).filter(function(x){ return x.rol === CH.con; })[0];
-  b.innerHTML = '<div class="ch-h"><button type="button" class="ch-x" id="chBack" aria-label="Volver a los contactos">‹</button><span class="av sm' + (CH.con === 'AFRODITA' ? ' ia' : '') + '">' + esc(ixIni(CH.con)) + '</span><div><b>' + esc((c && c.nombre) || ixNombre(CH.con)) + '</b><small>' + (CH.con === 'AFRODITA' ? 'Asistente IA · solo CEO y CIO' : esc(CH.con)) + '</small></div><button type="button" class="ch-x" id="chX" aria-label="Cerrar chat">×</button></div>' +
+  b.innerHTML = '<div class="ch-h"><button type="button" class="ch-x" id="chBack" aria-label="Volver a los contactos">‹</button>' + ixAv(CH.con, ' sm' + (CH.con === 'AFRODITA' ? ' ia' : '')) + '<div><b>' + esc((c && c.nombre) || ixNombre(CH.con)) + '</b><small>' + (CH.con === 'AFRODITA' ? 'Asistente IA · solo CEO y CIO' : esc(CH.con)) + '</small></div><button type="button" class="ch-x" id="chX" aria-label="Cerrar chat">×</button></div>' +
     '<div class="ch-msgs" id="chMsgs" aria-live="polite"><p class="empty" style="padding:22px">Cargando…</p></div>' +
     '<form class="ch-f" id="chForm" autocomplete="off"><textarea id="chTxt" rows="1" maxlength="2000" placeholder="Escribe un mensaje…" aria-label="Mensaje"></textarea><button type="submit" class="ch-s" id="chSend" aria-label="Enviar"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.1 6.5L15 12 3.3 13.9z"/></svg></button></form><div class="ch-err" id="chErr" role="status"></div>';
   $('#chX').addEventListener('click', function(){ chatAbrir(false); });
