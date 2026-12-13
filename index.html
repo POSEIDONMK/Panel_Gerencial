@@ -766,10 +766,11 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .ops-prm1 input{width:110px}.ops-prm1 .fld{display:flex;flex-direction:column;gap:4px}
 @media(max-width:900px){.ops-2c{grid-template-columns:1fr}.ops-steps{grid-template-columns:repeat(5,1fr)}}
 /* ── banner animado de cada departamento ── */
-.dp-anim{height:108px;border-radius:14px;margin:8px 0 16px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 50%,rgba(10,108,224,.22),transparent 62%),linear-gradient(135deg,#0a1630,#0d2244)}
-.dp-anim svg{display:block;width:100%;height:100%}
+.dp-anim{position:relative;height:0;margin:0;pointer-events:none}
+.dp-anim svg{position:absolute;right:0;top:-150px;width:620px;height:150px;opacity:.55;-webkit-mask-image:radial-gradient(ellipse at 55% 50%,#000 40%,transparent 78%);mask-image:radial-gradient(ellipse at 55% 50%,#000 40%,transparent 78%);transition:opacity .3s}
+.dp-anim.hot svg{opacity:.95}
 .da-par{transition:transform .25s ease-out;transform:translate(calc(var(--mx,0)*16px),calc(var(--my,0)*8px))}
-.dp-anim:hover .da-par{filter:drop-shadow(0 0 8px rgba(56,224,255,.55))}
+.dp-anim.hot .da-par{filter:drop-shadow(0 0 8px rgba(56,224,255,.55))}
 .dp-anim [class^="da-"],.dp-anim [class*=" da-"]{transform-box:fill-box;transform-origin:center}
 .da-p{animation:daFloat 5s ease-in-out infinite;animation-duration:var(--d,5s)}
 .da-bounce{animation:daBounce var(--d,1.6s) ease-in-out infinite}
@@ -791,11 +792,11 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .da-sweep{animation:daSweep 2.4s ease-in-out infinite}
 .da-fall{animation:daFall 3.4s linear infinite;opacity:0}
 .da-merid{animation:daMerid 4.2s linear infinite}
-.dp-anim:hover .da-spin,.dp-anim:hover .da-road,.dp-anim:hover .da-sway,.dp-anim:hover .da-merid,.dp-anim:hover .da-scan{animation-duration:calc(var(--d,2s)*.4)}
-.dp-anim:hover .da-road{animation-duration:.35s}
-.dp-anim:hover .da-sway{animation-duration:1.6s}
-.dp-anim:hover .da-merid{animation-duration:1.8s}
-.dp-anim:hover .da-scan{animation-duration:1.6s}
+.dp-anim.hot .da-spin,.dp-anim.hot .da-road,.dp-anim.hot .da-sway,.dp-anim.hot .da-merid,.dp-anim.hot .da-scan{animation-duration:calc(var(--d,2s)*.4)}
+.dp-anim.hot .da-road{animation-duration:.35s}
+.dp-anim.hot .da-sway{animation-duration:1.6s}
+.dp-anim.hot .da-merid{animation-duration:1.8s}
+.dp-anim.hot .da-scan{animation-duration:1.6s}
 @keyframes daFloat{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-8px);opacity:1}}
 @keyframes daBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes daPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.75}}
@@ -4366,12 +4367,15 @@ var DA = {
 function depAnim(n){ var f = DA[n]; return f ? daMarco(f()) : ''; }
 
 
-var _enlazarDa0 = enlazar;
+var _enlazarDa0 = enlazar, DA_ESC = false;
 enlazar = function(){
   _enlazarDa0();
-  $$('.dp-anim').forEach(function(el){
-    el.addEventListener('mousemove', function(e){ var r = el.getBoundingClientRect(); el.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(2)); el.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(2)); });
-    el.addEventListener('mouseleave', function(){ el.style.setProperty('--mx', 0); el.style.setProperty('--my', 0); });
+  if (DA_ESC) return; DA_ESC = true;
+  document.addEventListener('mousemove', function(e){
+    var el = document.querySelector('.dp-anim'); if (!el) return; var sv = el.querySelector('svg'); if (!sv) return; var r = sv.getBoundingClientRect();
+    var dentro = e.clientX >= r.left - 30 && e.clientX <= r.right + 30 && e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20;
+    el.classList.toggle('hot', dentro);
+    el.style.setProperty('--mx', dentro ? ((e.clientX - r.left) / r.width - .5).toFixed(2) : 0); el.style.setProperty('--my', dentro ? ((e.clientY - r.top) / r.height - .5).toFixed(2) : 0);
   });
 };
 })();
