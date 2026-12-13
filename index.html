@@ -260,6 +260,13 @@ svg text{fill:var(--muted)}
 .fm .fld{font-size:12.5px;color:var(--muted);display:block}
 .fm .fld input,.fm .fld select{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);background:#081428;border-radius:10px;font-size:14.5px;color:var(--ink)}
 .fm .fgo{display:flex;gap:8px;align-items:end;grid-column:1/-1}
+.fm-sec{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.fm-sec:first-child{margin-top:0;padding-top:0;border-top:0}
+.fm-sec b{font:700 12.5px var(--head);letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)}
+.fm-sec span{font-size:12px;color:var(--muted)}
+.fm .fm-monto input{font:700 22px var(--head);color:#fff;letter-spacing:.01em}
+.fm-resumen{grid-column:1/-1;padding:12px 14px;border-radius:12px;background:rgba(56,224,255,.07);border:1px dashed rgba(56,224,255,.35);font-size:13.5px;line-height:1.5;color:var(--ink)}
+.fm-resumen .mut{color:var(--muted)}
 
 /* ═══ FICHA PREMIUM · pestañas, marketing y entrega ═══ */
 aside#ficha{width:min(800px,100%);padding:28px 30px 64px;background:linear-gradient(180deg,#07142b 0%,#050d1e 100%)}
@@ -2845,6 +2852,7 @@ demoRespuesta = function(accion, extra){
 var CON = null, CON_CARGANDO = false, CON_AUD = null, CON_RES = null, CON_ABIERTO = null;
 var CON_F = { tipo:'todos', mes:'', q:'', sin:false, pend:false, lim:60 };
 var CON_PAG = { empresa:'La empresa', CEO:'Mario (se le debe reembolsar)', CIO:'Alejandro (se le debe reembolsar)' };
+var CON_REC = { empresa:'La empresa (Poseidón)', CEO:'Mario (CEO) directo', CIO:'Alejandro (CIO) directo' };
 var CON_SOP = { factura_proveedor:'Factura del proveedor', comprobante_pago:'Comprobante de pago', factura_emitida:'Factura emitida a cliente', xml_factura:'XML de la factura', retencion:'Retención', contrato:'Contrato', otro:'Otro documento' };
 var CON_AUDT = [
   ['gastos_sin_soporte','Gastos sin soporte','Un gasto sin factura o comprobante no se puede defender ante el SRI ni ante un socio. Sube el documento.','bad'],
@@ -2943,7 +2951,7 @@ function conDibujar(r, aviso){
     '<p style="font-size:26px;margin:6px 0" class="num ' + (esI ? 'pos' : 'neg') + '">' + (esI ? '+' : '−') + usd(t.monto, true) + ' ' + conEstadoPill(t) + '</p>' +
     (aviso ? '<p class="msg ok" role="status">' + esc(aviso) + '</p>' : '') + (cerr ? '<p class="sub">🔒 El mes está cerrado: no se puede editar ni anular.</p>' : '') +
     (anul ? '<p class="sub"><b>Anulado</b> por ' + esc(t.anulado_por || '') + ': ' + esc(t.motivo_anulacion || '') + '</p>' : '') +
-    '<table><tbody>' + fila('Fecha', conFecha(t.fecha)) + fila('Categoría', t.categoria) + fila(esI ? 'Cliente' : 'Proveedor', esI ? t.cliente : t.proveedor) + fila('Código de cliente', t.caso_codigo) + fila('Método de pago', t.metodo_pago) + (esI ? '' : fila('Pagó', CON_PAG[t.pagado_por] || t.pagado_por)) + fila('N.º de factura', t.numero_factura || t.factura_numero) +
+    '<table><tbody>' + fila('Fecha', conFecha(t.fecha)) + fila(esI ? 'Línea de servicio' : 'Categoría', t.categoria) + fila(esI ? 'Cliente' : 'Proveedor', esI ? t.cliente : t.proveedor) + fila('Código de cliente', t.caso_codigo) + fila('Método de pago', t.metodo_pago) + (esI ? fila('Recibió el dinero', CON_REC[t.recibido_por] || t.recibido_por) : fila('Pagó', CON_PAG[t.pagado_por] || t.pagado_por)) + fila('N.º de factura', t.numero_factura || t.factura_numero) +
     (t.subtotal != null ? fila('Subtotal', usd(t.subtotal, true)) + fila('IVA', usd(t.iva, true)) : '<tr><th style="text-align:left">IVA</th><td><span class="pill warn">sin desglose</span></td></tr>') + fila('Proforma', t.proforma_numero) + fila('Registrado por', t.registrado_por) + '</tbody></table>';
   h += '<h4 style="margin:18px 0 6px">Soportes (' + r.soportes.length + ')</h4>';
   h += r.soportes.length ? '<div class="rows">' + r.soportes.map(function(s){ return '<div class="row"><span class="what"><span class="who">' + esc(CON_SOP[s.tipo] || s.tipo) + '</span> — ' + esc(s.nombre) + (s.tamano ? ' · ' + Math.max(1, Math.round(s.tamano / 1024)) + ' KB' : '') + '<br><span class="tag">Subido por ' + esc(s.subido_por || s.origen || '') + ' · ' + esc(cuando(s.created_at)) + '</span></span><button type="button" class="btn ghost sm" data-consop="' + esc(s.id) + '"' + (s.externo ? ' data-ext="' + esc(s.url_externa || '') + '"' : '') + '>Ver</button></div>'; }).join('') + '</div>' : '<p class="empty" style="padding:6px 0">' + (esI ? 'Aún no hay factura ni comprobante de este cobro.' : 'Aún no hay factura ni comprobante de este gasto.') + '</p>';
@@ -2995,20 +3003,68 @@ function conCampos(t, nuevo){
   var tipo = t.tipo, esI = tipo === 'ingreso', cat = CON.catalogos;
   var casos = (D && D.casos ? D.casos : []).slice().sort(function(a, b){ return String(a._nombre).localeCompare(String(b._nombre)); });
   var sel = function(n, opts, v, ph){ return '<select name="' + n + '" required><option value="">' + (ph || '— Elige —') + '</option>' + opts.map(function(o){ return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-  var h = '<label class="fld">Fecha<input type="date" name="fecha" required max="' + esc(CON.hoy) + '" value="' + esc(t.fecha || CON.hoy) + '"></label>' +
-    '<label class="fld">Monto total (USD, con IVA)<input type="number" name="monto" required min="0.01" step="0.01" value="' + esc(t.monto == null ? '' : t.monto) + '"></label>' +
-    '<label class="fld">Subtotal sin IVA (opcional)<input type="number" name="subtotal" min="0" step="0.01" value="' + esc(t.subtotal == null ? '' : t.subtotal) + '"></label>' +
-    '<label class="fld">IVA (si pusiste subtotal)<input type="number" name="iva" min="0" step="0.01" value="' + esc(t.iva == null ? '' : t.iva) + '"></label>' +
-    '<label class="fld">Categoría' + sel('categoria', (esI ? cat.ingreso : cat.gasto).map(function(c){ return [c, c]; }), t.categoria) + '</label>' +
+  var sec = function(ico, tit, sub){ return '<div class="fm-sec"><b>' + ico + ' ' + tit + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>'; };
+  var quien = function(n, mapa, v){ return '<select name="' + n + '" required>' + cat.pagado_por.map(function(k){ return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(mapa[k] || k) + '</option>'; }).join('') + '</select>'; };
+  var h = sec('💵', 'El movimiento', esI ? 'Lo que cobraste' : 'Lo que pagaste') +
+    '<label class="fld">Fecha<input type="date" name="fecha" required max="' + esc(CON.hoy) + '" value="' + esc(t.fecha || CON.hoy) + '"></label>' +
+    '<label class="fld fm-monto">Monto total (USD, con IVA)<input type="number" name="monto" required min="0.01" step="0.01" inputmode="decimal" value="' + esc(t.monto == null ? '' : t.monto) + '"></label>' +
     '<label class="fld">Método de pago' + sel('metodo_pago', cat.metodos.map(function(c){ return [c, c]; }), t.metodo_pago) + '</label>' +
-    '<label class="fld" style="grid-column:1/-1">Detalle<input name="descripcion" required minlength="3" maxlength="300" value="' + esc(t.descripcion || '') + '" placeholder="' + (esI ? 'Ej. Pago de la suscripción de diciembre' : 'Ej. Renovación del dominio') + '"></label>' +
-    (esI ? '<label class="fld">Cliente (nombre)<input name="cliente" required maxlength="120" value="' + esc(t.cliente || '') + '"></label><label class="fld">Código del cliente<select name="caso_codigo"><option value="">— Sin código —</option>' + casos.map(function(c){ return '<option value="' + esc(c.codigo) + '"' + (c.codigo === t.caso_codigo ? ' selected' : '') + '>' + esc(c._nombre + ' (' + c.codigo + ')') + '</option>'; }).join('') + '</select></label>'
-      : '<label class="fld">Proveedor<input name="proveedor" required maxlength="120" list="conProvs" value="' + esc(t.proveedor || '') + '"><datalist id="conProvs">' + conProvs().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label><label class="fld">¿Quién lo pagó?' + sel('pagado_por', cat.pagado_por.map(function(k){ return [k, CON_PAG[k] || k]; }), t.pagado_por || 'empresa') + '</label>') +
-    '<label class="fld">N.º de factura (001-001-000000123)<input name="numero_factura" pattern="[0-9]{3}-[0-9]{3}-[0-9]{9}" maxlength="17" value="' + esc(t.numero_factura || '') + '" placeholder="001-001-000000123"></label>';
+    '<label class="fld" style="grid-column:1/-1">' + (esI ? 'Línea de servicio' : 'Categoría') + sel('categoria', (esI ? cat.ingreso : cat.gasto).map(function(c){ return [c, c]; }), t.categoria, esI ? '— ¿Qué vendiste? —' : '— Elige —') + '</label>' +
+    '<label class="fld" style="grid-column:1/-1">Detalle<input name="descripcion" required minlength="3" maxlength="300" value="' + esc(t.descripcion || '') + '" placeholder="' + (esI ? 'Ej. Firma electrónica a 1 año' : 'Ej. Renovación del dominio') + '"></label>';
+  if (esI) {
+    h += sec('🤝', 'Cliente y cobro', 'Si ya es cliente, elige su código: el cobro queda ligado a su ficha y a su próximo pago') +
+      '<label class="fld" style="grid-column:1/-1">Código del cliente<select name="caso_codigo"><option value="">— Cliente nuevo, sin código —</option>' + casos.map(function(c){ return '<option value="' + esc(c.codigo) + '"' + (c.codigo === t.caso_codigo ? ' selected' : '') + '>' + esc(c._nombre + ' (' + c.codigo + ')') + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fld">Cliente (nombre)<input name="cliente" required maxlength="120" value="' + esc(t.cliente || '') + '"></label>' +
+      '<label class="fld">¿Quién recibió el dinero?' + quien('recibido_por', CON_REC, t.recibido_por || 'empresa') + '</label>';
+  } else {
+    h += sec('🏢', 'Proveedor y pago', 'Si lo pagó un socio de su bolsillo, la empresa le queda debiendo') +
+      '<label class="fld">Proveedor<input name="proveedor" required maxlength="120" list="conProvs" value="' + esc(t.proveedor || '') + '"><datalist id="conProvs">' + conProvs().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label>' +
+      '<label class="fld">¿Quién lo pagó?' + sel('pagado_por', cat.pagado_por.map(function(k){ return [k, CON_PAG[k] || k]; }), t.pagado_por || 'empresa') + '</label>';
+  }
+  h += sec('🧾', 'Factura e IVA', 'Opcional, pero ayuda a cerrar el mes') +
+    '<label class="fld">N.º de factura (001-001-000000123)<input name="numero_factura" pattern="[0-9]{3}-[0-9]{3}-[0-9]{9}" maxlength="17" value="' + esc(t.numero_factura || '') + '" placeholder="001-001-000000123"></label>' +
+    '<label class="fld">Subtotal sin IVA<input type="number" name="subtotal" min="0" step="0.01" value="' + esc(t.subtotal == null ? '' : t.subtotal) + '"></label>' +
+    '<label class="fld">IVA<input type="number" name="iva" min="0" step="0.01" value="' + esc(t.iva == null ? '' : t.iva) + '"></label>' +
+    '<div class="fld" style="align-self:end"><button type="button" class="btn ghost sm" data-coniva>Desglosar IVA 15%</button></div>' +
+    '<div class="fm-resumen" id="conRes"></div>';
   return h;
 }
+function conSocioKpi(a, k, nom){
+  var v = (a.por_reembolsar || {})[k] || 0, d = (a.socios_detalle || {})[k] || { pagados: 0, recibidos: 0 };
+  if (v < 0) return kpi(nom + ' tiene dinero de la empresa', usd(-v, true), 'cobró ' + usd(d.recibidos, true) + ' directo' + (d.pagados ? ' y pagó ' + usd(d.pagados, true) : ''));
+  return kpi('Se le debe a ' + nom, usd(v, true), d.recibidos ? 'pagó ' + usd(d.pagados, true) + ' y cobró ' + usd(d.recibidos, true) : 'gastos que pagó de su bolsillo');
+}
+function conLigar(f, tipo){
+  var g = function(n){ return f.elements[n] ? f.elements[n].value : ''; };
+  var casos = (D && D.casos) || [], res = f.querySelector('#conRes');
+  var pintarRes = function(){
+    if (!res) return;
+    var m = Number(g('monto'));
+    if (!(m > 0)) { res.innerHTML = '<span class="mut">Escribe el monto y aquí verás un resumen antes de guardar.</span>'; return; }
+    var p = [(tipo === 'ingreso' ? 'Ingreso de ' : 'Egreso de ') + '<b>' + usd(m, true) + '</b>'];
+    if (g('categoria')) p.push(esc(g('categoria')));
+    if (tipo === 'ingreso') {
+      if (g('caso_codigo')) p.push('ligado a <b>' + esc(g('caso_codigo')) + '</b>');
+      var rc = g('recibido_por');
+      p.push(rc === 'CEO' || rc === 'CIO' ? 'lo recibió <b>' + (rc === 'CEO' ? 'Mario' : 'Alejandro') + '</b>: queda como dinero de la empresa en su cuenta' : 'entra a la cuenta de la empresa');
+    } else {
+      var pg = g('pagado_por');
+      p.push(pg === 'CEO' || pg === 'CIO' ? 'lo pagó <b>' + (pg === 'CEO' ? 'Mario' : 'Alejandro') + '</b>: la empresa le debe reembolsar' : 'pagado por la empresa');
+    }
+    res.innerHTML = p.join(' · ');
+  };
+  var sc = f.elements.caso_codigo;
+  if (sc && f.elements.cliente) {
+    var cl = f.elements.cliente;
+    sc.addEventListener('change', function(){ var c = casos.filter(function(x){ return x.codigo === sc.value; })[0]; if (c && (!cl.value || cl.dataset.auto === '1')) { cl.value = c._nombre; cl.dataset.auto = '1'; } });
+    cl.addEventListener('input', function(){ cl.dataset.auto = ''; });
+  }
+  var bi = f.querySelector('[data-coniva]');
+  if (bi) bi.addEventListener('click', function(){ var m = Number(g('monto')); if (!(m > 0)) { conMsg('Primero escribe el monto total.'); return; } var sub = Math.round(m / 1.15 * 100) / 100; f.elements.subtotal.value = sub.toFixed(2); f.elements.iva.value = (Math.round((m - sub) * 100) / 100).toFixed(2); conMsg(''); pintarRes(); });
+  f.addEventListener('input', pintarRes); f.addEventListener('change', pintarRes); pintarRes();
+}
 function conLeerForm(f, tipo, soloCambios, orig){
-  var d = {}, ks = ['fecha','monto','subtotal','iva','categoria','metodo_pago','descripcion','cliente','proveedor','pagado_por','caso_codigo','numero_factura'];
+  var d = {}, ks = ['fecha','monto','subtotal','iva','categoria','metodo_pago','descripcion','cliente','proveedor','pagado_por','recibido_por','caso_codigo','numero_factura'];
   ks.forEach(function(k){ if (f.elements[k]) d[k] = f.elements[k].value; });
   ['monto','subtotal','iva'].forEach(function(k){ if (k in d) d[k] = d[k] === '' ? null : Number(d[k]); });
   return d;
@@ -3026,7 +3082,7 @@ function conNuevo(pre){
     $('#conForm').innerHTML = '<form class="fm" id="conNForm" autocomplete="off">' + conCampos(Object.assign({ tipo: tipo }, pf), true) +
       '<label class="fld" style="grid-column:1/-1">Soporte ahora (opcional, también se puede subir después)<input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png,.xml"></label>' +
       '<div class="fgo"><button class="btn" type="submit">Guardar movimiento</button><span class="msg" id="conMsg" role="status"></span></div></form>';
-    var f = $('#conNForm');
+    var f = $('#conNForm'); conLigar(f, tipo);
     f.addEventListener('submit', function(e){
       e.preventDefault(); var btn = f.querySelector('button[type=submit]'); btn.disabled = true; conMsg('Guardando…', true);
       var d = conLeerForm(f); d.tipo = tipo; d.quien = rolActual(); if (tipo === 'ingreso' && !d.pagado_por) d.pagado_por = 'empresa';
@@ -3045,7 +3101,7 @@ function conNuevo(pre){
 }
 function conFormEditar(t){
   $('#conAccion').innerHTML = '<form class="fm" id="conEForm" style="margin-top:12px">' + conCampos(t, false) + '<label class="fld" style="grid-column:1/-1">Motivo del cambio (queda en el historial)<input name="motivo" required minlength="3" maxlength="300"></label><div class="fgo"><button class="btn" type="submit">Guardar cambios</button><span class="msg" id="conMsg" role="status"></span></div></form>';
-  var f = $('#conEForm');
+  var f = $('#conEForm'); conLigar(f, t.tipo);
   f.addEventListener('submit', function(e){
     e.preventDefault(); var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
     var d = conLeerForm(f), env = { id: t.id, motivo: f.elements.motivo.value, quien: rolActual() };
@@ -3084,7 +3140,7 @@ function vAuditoria(){
   var a = CON_AUD, tot = 0, h = '';
   CON_AUDT.forEach(function(x){ tot += a.resumen[x[0]] || 0; });
   h += '<p class="sub">Aquí aparece todo lo que está incompleto o raro en los libros. La meta es que esta pantalla quede vacía: cada pendiente es un riesgo ante un socio, un comprador del sistema o el SRI.</p>';
-  h += '<div class="kpis">' + kpi('Pendientes por corregir', String(tot), tot ? 'revisar abajo' : 'libros en orden', tot ? 'neg' : 'pos') + kpi('Meses sin cerrar', String(a.meses_sin_cerrar.length), 'pasados y abiertos') + kpi('Se le debe a Mario', usd(a.por_reembolsar.CEO, true), 'gastos que pagó de su bolsillo') + kpi('Se le debe a Alejandro', usd(a.por_reembolsar.CIO, true), 'gastos que pagó de su bolsillo') + '</div>';
+  h += '<div class="kpis">' + kpi('Pendientes por corregir', String(tot), tot ? 'revisar abajo' : 'libros en orden', tot ? 'neg' : 'pos') + kpi('Meses sin cerrar', String(a.meses_sin_cerrar.length), 'pasados y abiertos') + conSocioKpi(a, 'CEO', 'Mario') + conSocioKpi(a, 'CIO', 'Alejandro') + '</div>';
   var abierto = false;
   CON_AUDT.forEach(function(x){
     var n = a.resumen[x[0]] || 0; if (!n) return;
@@ -3138,7 +3194,7 @@ enlazar = function(){
   var ab = function(el){ conAbrir(Number(el.dataset.contx)); };
   $$('[data-contx]').forEach(function(el){ el.addEventListener('click', function(){ ab(el); }); el.addEventListener('keydown', function(e){ if (e.key === 'Enter') ab(el); }); });
   var n = $('#conNuevo'); if (n) n.addEventListener('click', function(){ conNuevo(); });
-  $$('[data-cobrar]').forEach(function(b){ b.addEventListener('click', function(e){ e.stopPropagation(); var c = (D.casos || []).filter(function(x){ return x.codigo === b.dataset.cobrar; })[0]; if (!c) return; var tot = Math.round((Number(c.proforma_total) || 0) * 1.15 * 100) / 100, sub = Number(c.proforma_total) || 0; conNuevo({ tipo:'ingreso', cliente:c._nombre, caso_codigo:c.codigo, monto:tot, subtotal:sub, iva:Math.round((tot - sub) * 100) / 100, categoria:'Venta de servicios', descripcion:'Pago de proforma ' + (c.proforma_numero || '') + ' - ' + c._nombre }); }); });
+  $$('[data-cobrar]').forEach(function(b){ b.addEventListener('click', function(e){ e.stopPropagation(); var c = (D.casos || []).filter(function(x){ return x.codigo === b.dataset.cobrar; })[0]; if (!c) return; var tot = Math.round((Number(c.proforma_total) || 0) * 1.15 * 100) / 100, sub = Number(c.proforma_total) || 0; conNuevo({ tipo:'ingreso', cliente:c._nombre, caso_codigo:c.codigo, monto:tot, subtotal:sub, iva:Math.round((tot - sub) * 100) / 100, categoria:(c.tipo === 'ecosistema' ? 'Ecosistemas y agentes IA' : ''), descripcion:'Pago de proforma ' + (c.proforma_numero || '') + ' - ' + c._nombre }); }); });
   var ri = $('#conReint'); if (ri) ri.addEventListener('click', function(){ CON = null; pintar(); });
   $$('[data-cftipo]').forEach(function(b){ b.addEventListener('click', function(){ CON_F.tipo = b.dataset.cftipo; CON_F.lim = 60; pintar(); }); });
   var s = $('#conFsin'); if (s) s.addEventListener('click', function(){ CON_F.sin = !CON_F.sin; pintar(); });
@@ -3162,13 +3218,13 @@ demoRespuesta = function(accion, extra){
   if (!/^con_/.test(accion)) return _demoCon0(accion, extra);
   var hoy = ecuNow().toISOString().slice(0,10), mes = hoy.slice(0,7), ant = mesMas(mes, -1) + '-10';
   var mv = [
-    { id:3, tipo:'ingreso', estado:'confirmado', monto:230, subtotal:200, iva:30, categoria:'Venta de servicios', descripcion:'Suscripción mensual', cliente:'Mc Automotriz', proveedor:null, metodo_pago:'Transferencia', pagado_por:'empresa', fecha:hoy, caso_codigo:'CLI-001', soportes:1, con_factura:true, numero_factura:'001-001-000000045', registrado_por:'Mario' },
+    { id:3, tipo:'ingreso', estado:'confirmado', monto:230, subtotal:200, iva:30, categoria:'Ecosistemas y agentes IA', recibido_por:'CIO', descripcion:'Suscripción mensual', cliente:'Mc Automotriz', proveedor:null, metodo_pago:'Transferencia', pagado_por:'empresa', fecha:hoy, caso_codigo:'CLI-001', soportes:1, con_factura:true, numero_factura:'001-001-000000045', registrado_por:'Mario' },
     { id:2, tipo:'gasto', estado:'confirmado', monto:57.6, subtotal:null, iva:null, categoria:'Hosting y Servidores', descripcion:'Servidor del mes', cliente:null, proveedor:'DigitalOcean', metodo_pago:'Tarjeta', pagado_por:'CEO', fecha:ant, caso_codigo:null, soportes:0, con_factura:false, registrado_por:'Mario' },
     { id:1, tipo:'gasto', estado:'confirmado', monto:11.5, subtotal:10, iva:1.5, categoria:'Software y Licencias', descripcion:'Dominio', cliente:null, proveedor:'Namecheap', metodo_pago:'Tarjeta', pagado_por:'empresa', fecha:ant, caso_codigo:null, soportes:1, con_factura:false, registrado_por:'Alejandro' }
   ];
-  if (accion === 'con_listar') return { ok:true, hoy:hoy, mes_actual:mes, catalogos:{ gasto:['Hosting y Servidores','Software y Licencias','Publicidad','Oficina y Equipos','Internet y Telefonía','Servicios','Sueldos y Honorarios','Impuestos y Tasas','Viáticos y Transporte','Otros Gastos'], ingreso:['Venta de servicios','Suscripción mensual','Otros ingresos'], metodos:['Transferencia','Tarjeta','Efectivo','Payphone'], pagado_por:['empresa','CEO','CIO'], tipos_soporte:['factura_proveedor','comprobante_pago','factura_emitida','xml_factura','retencion','contrato','otro'] }, cierres:[], movimientos:mv };
+  if (accion === 'con_listar') return { ok:true, hoy:hoy, mes_actual:mes, catalogos:{ gasto:['Hosting y Servidores','Software y Licencias','Publicidad','Oficina y Equipos','Internet y Telefonía','Servicios','Sueldos y Honorarios','Impuestos y Tasas','Viáticos y Transporte','Otros Gastos'], ingreso:['Firmas electrónicas','Páginas web','Ecosistemas y agentes IA','Tarjetas digitales','Argos','Marketing y diseño','Otros ingresos'], metodos:['Transferencia','Tarjeta','Efectivo','Payphone'], pagado_por:['empresa','CEO','CIO'], tipos_soporte:['factura_proveedor','comprobante_pago','factura_emitida','xml_factura','retencion','contrato','otro'] }, cierres:[], movimientos:mv };
   if (accion === 'con_ver') { var t = mv.filter(function(x){ return x.id === Number(extra.id); })[0] || mv[0]; return { ok:true, movimiento:t, soportes: t.soportes ? [{ id:'s1', tipo:'factura_proveedor', nombre:'factura.pdf', tamano:48000, subido_por:'CIO', created_at:new Date().toISOString() }] : [], historial:[{ accion:'creado', quien:'CEO', created_at:new Date().toISOString() }] }; }
-  if (accion === 'con_auditoria') return { ok:true, resumen:{ gastos_sin_soporte:1, ingresos_sin_factura:0, ingresos_sin_cliente:0, gastos_sin_proveedor:0, categoria_sin_unificar:0, metodo_sin_unificar:0, sin_desglose_iva:1, proformas_como_ingreso:0, posibles_duplicados:0, soportes_repetidos:0 }, listas:{ gastos_sin_soporte:[{ id:2, fecha:ant, monto:57.6, descripcion:'Servidor del mes', contraparte:'DigitalOcean' }], sin_desglose_iva:[{ id:2, fecha:ant, monto:57.6, descripcion:'Servidor del mes', contraparte:'DigitalOcean' }] }, meses_sin_cerrar:[{ mes:ant.slice(0,7), movimientos:2 }], por_reembolsar:{ CEO:57.6, CIO:0 }, total_movimientos:3 };
+  if (accion === 'con_auditoria') return { ok:true, resumen:{ gastos_sin_soporte:1, ingresos_sin_factura:0, ingresos_sin_cliente:0, gastos_sin_proveedor:0, categoria_sin_unificar:0, metodo_sin_unificar:0, sin_desglose_iva:1, proformas_como_ingreso:0, posibles_duplicados:0, soportes_repetidos:0 }, listas:{ gastos_sin_soporte:[{ id:2, fecha:ant, monto:57.6, descripcion:'Servidor del mes', contraparte:'DigitalOcean' }], sin_desglose_iva:[{ id:2, fecha:ant, monto:57.6, descripcion:'Servidor del mes', contraparte:'DigitalOcean' }] }, meses_sin_cerrar:[{ mes:ant.slice(0,7), movimientos:2 }], por_reembolsar:{ CEO:57.6, CIO:-120 }, socios_detalle:{ CEO:{ pagados:57.6, recibidos:0 }, CIO:{ pagados:0, recibidos:120 } }, total_movimientos:3 };
   if (accion === 'con_resumen') { var ms = []; for (var i = 0; i < 12; i++) { var k = mesMas(mes, -i); ms.push({ mes:k, ingresos: i === 0 ? 230 : 0, egresos: i === 1 ? 69.1 : 0, iva_ventas: i === 0 ? 30 : 0, iva_compras: i === 1 ? 1.5 : 0, movimientos: i < 2 ? 2 : 0, cerrado:false, resultado: i === 0 ? 230 : i === 1 ? -69.1 : 0 }); } return { ok:true, meses:ms, cierres:[] }; }
   if (accion === 'con_crear') return { ok:true, movimiento: Object.assign({ id:99, soportes:0, con_factura:false, estado:'confirmado', registrado_por:'Demo' }, extra) };
   return { ok:true, cambiados:0, id:'demo' };
