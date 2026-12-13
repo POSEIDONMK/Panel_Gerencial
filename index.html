@@ -2119,7 +2119,7 @@ function depPorNum(n){ return (DEP || []).filter(function(d){ return d.numero ==
 function depNombre(n){ var d = depPorNum(n); return d ? n + ' ' + d.nombre : 'Depto. ' + n; }
 function depRaiz(){ return (DEP || []).filter(function(d){ return !d.padre; }); }
 function depHijos(n){ return (DEP || []).filter(function(d){ return d.padre === n; }); }
-function depPedidos(n){ return (REQ || []).filter(function(r){ return r.departamento && (r.departamento === n || r.departamento.indexOf(n + '.') === 0); }); }
+function depPedidos(n){ return (REQ || []).filter(function(r){ return !reqPersonal(r) && r.departamento && (r.departamento === n || r.departamento.indexOf(n + '.') === 0); }); }
 function depPedAbiertos(n){ return depPedidos(n).filter(reqAbierto).length; }
 function depPill(d){ var e = DEP_EST[d.estado] || DEP_EST.pronto; return '<span class="pill ' + e[1] + '">' + e[0] + '</span>'; }
 
@@ -3475,7 +3475,7 @@ function ixLatido(){
   if (!IX_VISIBLE) { IX_VISIBLE = true; IX_TICK = 0; $('#ix').hidden = false; ixResumen(); return; }
   IX_TICK++;
   if (CH.abierto && CH.con) chatRefrescar(false);
-  if (IX_TICK % 5 === 0) ixResumen();
+  if (IX_TICK % 3 === 0) ixResumen();
 }
 
 /* ── campanita ── */
@@ -3585,7 +3585,8 @@ pintarReqDet = function(d, aviso){
   var soyOrigen = r.creado_por === yo;
   if (soyOrigen && reqAbierto(r)) {
     var pills = root.querySelector('h3').nextElementSibling;
-    if (pills) pills.insertAdjacentHTML('afterend', '<div class="rq-tools" id="rqTools"><button type="button" class="btn ghost sm" id="rqEditar">Editar</button><button type="button" class="btn ghost sm bad" id="rqElim">Eliminar</button><span class="tag">' + (pers ? 'Tu tarea' : 'Lo creaste tú: puedes corregirlo mientras no esté realizado') + '</span></div>');
+    if (pills) pills.insertAdjacentHTML('afterend', '<div class="rq-tools" id="rqTools"><button type="button" class="btn ghost sm" id="rqEditar">Editar</button><button type="button" class="btn ghost sm bad" id="rqElim">Eliminar</button>' + (pers ? '' : '<button type="button" class="btn ghost sm" id="rqATarea" title="Deja de ser un pedido para ' + esc(r.asignado_a) + ' y pasa a ser una tarea solo tuya">Mover a mis tareas</button>') + '<span class="tag">' + (pers ? 'Tu tarea' : 'Lo creaste tú: puedes corregirlo mientras no esté realizado') + '</span></div>');
+    var at = $('#rqATarea'); if (at) at.addEventListener('click', function(){ pedidoATareaConfirmar(r); });
     var e = $('#rqEditar'); if (e) e.addEventListener('click', function(){ pedidoEditarForm(r); });
     var x = $('#rqElim'); if (x) x.addEventListener('click', function(){ pedidoElimConfirmar(r); });
   }
@@ -3601,6 +3602,20 @@ pintarReqDet = function(d, aviso){
       }); }); }
   }
 };
+function pedidoATareaConfirmar(r){
+  var t = $('#rqTools'); if (!t) return;
+  t.classList.add('conf');
+  t.innerHTML = '<span class="tag" style="flex:1 1 100%">¿Mover «' + esc(r.titulo) + '» a tus tareas? Ya no será un pedido para ' + esc(r.asignado_a) + ': será solo tuyo (' + esc(r.asignado_a) + ' recibe un aviso) y se saca de las cuentas del departamento de ' + esc(r.asignado_a) + '.</span>' +
+    '<button type="button" class="btn sm" id="rqATSi">Sí, moverlo</button><button type="button" class="btn ghost sm" id="rqATNo">No, volver</button><span class="msg" id="rqMsg2" role="status"></span>';
+  $('#rqATNo').addEventListener('click', function(){ pintarReqDet(LAST_DET); });
+  $('#rqATSi').addEventListener('click', function(){
+    this.disabled = true;
+    api('pedido_a_tarea', { id:r.id, quien:rolActual() }).then(function(res){
+      if (res && res.ok === true) { REQ_TAB = 'tareas'; cargarReq().then(function(){ pintar(); abrirReq(r.id, 'Listo: ahora es una tarea tuya.'); }); }
+      else { var b = $('#rqATSi'); if (b) b.disabled = false; var m = $('#rqMsg2'); if (m) m.textContent = limpio((res && res.mensaje) || 'No se pudo mover.'); }
+    });
+  });
+}
 function pedidoElimConfirmar(r){
   var t = $('#rqTools'); if (!t) return;
   var otro = r.asignado_a !== rolActual();
@@ -3711,6 +3726,7 @@ demoRespuesta = function(accion, extra){
     ch.forEach(function(k){ q2[k] = x[k] || (k === 'fecha_limite' ? null : q2[k]); });
     q2.historial.push({ accion:'Editado', quien:yo, detalle:'Cambió: ' + ch.join(', '), created_at:ahora }); return { ok:true };
   }
+  if (accion === 'pedido_a_tarea') { if (q2.asignado_a !== yo) { q2.asignado_a = yo; q2.estado = 'en_proceso'; q2.historial.push({ accion:'Movido a tareas', quien:yo, detalle:null, created_at:ahora }); } return { ok:true }; }
   if (accion === 'pedido_eliminar') { DEMO_REQ.lista = DEMO_REQ.lista.filter(function(q){ return q.id !== x.id; }); return { ok:true }; }
   return { ok:false, mensaje:'Acción desconocida.' };
 };
