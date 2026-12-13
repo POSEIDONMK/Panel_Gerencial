@@ -3029,7 +3029,7 @@ function conNuevo(pre){
     var f = $('#conNForm');
     f.addEventListener('submit', function(e){
       e.preventDefault(); var btn = f.querySelector('button[type=submit]'); btn.disabled = true; conMsg('Guardando…', true);
-      var d = conLeerForm(f); d.tipo = tipo; d.quien = rolActual();
+      var d = conLeerForm(f); d.tipo = tipo; d.quien = rolActual(); if (tipo === 'ingreso' && !d.pagado_por) d.pagado_por = 'empresa';
       api('con_crear', d).then(function(r){
         if (!r || r.ok !== true) { btn.disabled = false; conMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); return; }
         var arch = f.elements.archivo.files[0], id = r.movimiento.id;
