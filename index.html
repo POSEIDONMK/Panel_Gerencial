@@ -735,6 +735,36 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .btn.sm.bad:not(.ghost){background:#c2412c;color:#fff;border-color:#c2412c}
 @media(max-width:700px){.bell-w{top:10px;right:12px}.chat-w{right:12px;bottom:12px}#chatBox{height:min(480px,calc(100vh - 100px))}.rq-new{width:100%}.rq-new .btn{flex:1}}
 @media(prefers-reduced-motion:reduce){#ix.ring #bellBtn svg{animation:none}}
+/* ── departamentos 04·06·08·09·11·13 ── */
+.ops-card{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px;margin:12px 0}
+.ops-ch{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.ops-pl{padding:8px 0;border-top:1px solid var(--line2);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.ops-pl>.ops-ck,.ops-pl>details{flex-basis:100%}
+.ops-pl>div{flex-basis:100%}
+.ops-ck{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.ops-t{display:flex;gap:8px;align-items:baseline;cursor:pointer}
+.ops-t.on{color:var(--muted);text-decoration:line-through}
+.ops-bar{display:inline-block;width:90px;height:7px;border-radius:999px;background:var(--line2);vertical-align:middle;overflow:hidden}
+.ops-bar i{display:block;height:100%;background:var(--teal)}
+.ops-bar i.sobre{background:var(--rust)}
+.ops-sig{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex-basis:100%;margin-top:4px}
+.ops-det summary{padding:3px 0}
+.ops-det .fm{margin-top:8px}
+.ops-det textarea,.ops-det select,.ops-det input{width:100%}
+.ops-imp>summary{cursor:pointer;list-style:none;padding:2px 0}
+.ops-imp>summary::-webkit-details-marker{display:none}
+.ops-steps{list-style:none;display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:0;margin:10px 0 6px}
+.ops-steps li{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:11px;color:var(--muted);gap:3px}
+.ops-steps b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--line2);color:var(--ink2);font-size:12px}
+.ops-steps li.ok b{background:#D9F2E3;color:#0F6B3A}
+.ops-steps li.now b{background:var(--teal);color:#fff}
+.ops-steps li.now{color:var(--ink);font-weight:600}
+.ops-2c{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px}
+.ops-2c h4{margin:6px 0;font:600 14px var(--head)}
+.ops-prm{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px}
+.ops-prm1{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.ops-prm1 input{width:110px}.ops-prm1 .fld{display:flex;flex-direction:column;gap:4px}
+@media(max-width:900px){.ops-2c{grid-template-columns:1fr}.ops-steps{grid-template-columns:repeat(5,1fr)}}
 </style>
 </head>
 <body>
@@ -2293,16 +2323,16 @@ var DEMO_DEP = [
   ['02','Diseño de alto impacto','parte',null,'Artes, videos y calidad visual.',['Piezas de marketing por cliente'],['Cola de artes y videos','Biblioteca de marca por cliente']],
   ['02.1','Auditoría UX & UI','pronto','02','Definido por el CEO.',[],['Auditorías heurísticas','Accesibilidad WCAG']],
   ['03','Negocios y ventas','marcha',null,'Clientes, propuestas, proformas y marketing.',['Clientes y embudo','Proformas y cotizaciones'],['Solicitudes de clientes']],
-  ['04','Finanzas y auditoría','marcha',null,'Ingresos, gastos, proveedores y control.',['Ingresos y gastos','Proveedores'],['Comprobantes de cada gasto']],
+  ['04','Finanzas y auditoría','marcha',null,'Ingresos, gastos, proveedores y control.',['Ingresos y gastos','Proveedores','Desembolsos y presupuestos con doble firma'],['Comprobantes de cada gasto']],
   ['05','Legal','parte',null,'Contratos y cumplimiento.',['Contratos con firma por código'],['Plantillas de contrato']],
-  ['06','Logística y eventos','pronto',null,'Eventos y logística de clientes.',[],['Calendario de eventos']],
+  ['06','Logística y eventos','parte',null,'Eventos y logística de clientes.',['Eventos con presupuesto, tareas y clientes que llegan'],['Entregas y materiales']],
   ['07','Recursos humanos','parte',null,'Equipo, freelancers y accesos.',['Qué espera a cada uno (CEO y CIO)'],['Directorio del equipo','Freelancers y pagos','Accesos y roles del panel']],
-  ['08','Administración','pronto',null,'Trámites, compras y archivo.',[],['Vencimientos de dominios y licencias']],
-  ['09','Investigación y capacitación','pronto',null,'Pruebas, conocimiento y formación.',[],['Base de conocimiento de Afrodita']],
+  ['08','Administración','parte',null,'Trámites, compras y archivo.',['Trámites con alertas y planes de la empresa'],['Vencimientos de dominios y licencias']],
+  ['09','Investigación y capacitación','parte',null,'Pruebas, conocimiento y formación.',['Capacitaciones, investigaciones y pruebas de usabilidad'],['Base de conocimiento de Afrodita']],
   ['10','Soporte y servicios','parte',null,'Atención y soporte a los clientes.',['Atención por Chatwoot'],['Tickets de soporte']],
-  ['11','Alianzas y convenios','pronto',null,'Convenios y alianzas estratégicas.',[],['Directorio de aliados']],
+  ['11','Alianzas y convenios','parte',null,'Convenios y alianzas estratégicas.',['Alianzas con obligaciones y vigencia'],['Clientes referidos por cada aliado']],
   ['12','Datos y ciberseguridad','parte',null,'Analítica, reportes y seguridad.',['Reportes ejecutivos'],['Indicadores globales']],
-  ['13','Comercio exterior','pronto',null,'Definido por el CEO; falta confirmar contenido.',[],['Cobros y pagos internacionales']],
+  ['13','Comercio exterior','parte',null,'Importaciones y equipos del exterior.',['Importaciones en 10 etapas con costos y equipos'],['Cobros y pagos internacionales']],
   ['14','Por definir','definir',null,'Falta que el CEO lo nombre.',[],[]]
 ].map(function(a, i){ return { numero:a[0], nombre:a[1], nombre_en:null, estado:a[2], padre:a[3], responsable:null, descripcion:a[4], ya:a[5], prop:a[6], orden:i + 1 }; });
 var _demoDep0 = demoRespuesta;
@@ -3496,7 +3526,7 @@ function ixLatido(){
 }
 
 /* ── campanita ── */
-var BELL_ICO = { pedido_nuevo:'nuevo', pedido_tomado:'info', pedido_realizado:'ok', pedido_confirmado:'ok', pedido_reabierto:'warn', pedido_comentario:'info', pedido_editado:'info', pedido_retirado:'mute', pedido_eliminado:'mute', recordatorio:'warn' };
+var BELL_ICO = { desembolso:'warn', presupuesto:'info', evento:'info', importacion:'info', aviso:'info', pedido_nuevo:'nuevo', pedido_tomado:'info', pedido_realizado:'ok', pedido_confirmado:'ok', pedido_reabierto:'warn', pedido_comentario:'info', pedido_editado:'info', pedido_retirado:'mute', pedido_eliminado:'mute', recordatorio:'warn' };
 function bellAbrir(si){
   BELL.abierto = !!si; var p = $('#bellPanel'); if (!p) return; p.hidden = !si; $('#bellBtn').setAttribute('aria-expanded', si ? 'true' : 'false');
   if (si) { chatAbrir(false); if (!BELL.items) p.innerHTML = '<p class="empty" style="padding:22px">Cargando…</p>'; bellCargar(); }
@@ -3520,7 +3550,8 @@ function bellPintar(){
     if (!n.leida_en) api('notif_leer', { quien: ixQuien(), id:n.id }).then(ixResumen);
     n.leida_en = n.leida_en || new Date().toISOString(); BELL.n = Math.max(0, BELL.n - (b.classList.contains('nueva') ? 1 : 0)); ixBadges();
     bellAbrir(false);
-    if (n.ref_id && n.tipo !== 'pedido_eliminado') { (REQ ? Promise.resolve() : cargarReq()).then(function(){ abrirReq(n.ref_id); }); }
+    var rutaOps = ({ desembolso:['04','desemb04'], presupuesto:['04','desemb04'], evento:['06','evt06'], importacion:['13','imp13'] })[n.tipo]; if (rutaOps) { DEP_TAB[rutaOps[0]] = rutaOps[1]; ir('dep:' + rutaOps[0]); return; }
+    if (n.ref_id && n.tipo !== 'pedido_eliminado' && n.tipo !== 'aviso') { (REQ ? Promise.resolve() : cargarReq()).then(function(){ abrirReq(n.ref_id); }); }
   }); });
 }
 
@@ -3774,6 +3805,413 @@ demoRespuesta = function(accion, extra){
 
 montarInterno();
 setInterval(ixLatido, 4000);
+
+
+/* ═════════ DEPARTAMENTOS 04 · 06 · 08 · 09 · 11 · 13 — desembolsos y presupuestos con doble firma, eventos, trámites y planes, capacitación, alianzas e importaciones ═════════
+   Todo vive en la base (nada confidencial en este archivo). Cada vista pide sus datos con la clave del equipo. */
+var OPS = {};
+function opsGet(k, accion){
+  if (OPS[k] === undefined) {
+    OPS[k] = null;
+    api(accion, { quien: rolActual() }).then(function(r){ OPS[k] = (r && r.ok === true) ? r : false; if (/^dep:/.test(VISTA)) pintar(); });
+  }
+  return OPS[k];
+}
+function opsReset(){ OPS = {}; }
+function opsCargando(t){ return '<div class="block"><h3>' + esc(t) + '</h3><p class="tag">Cargando…</p></div>'; }
+function opsError(t){ return '<div class="block"><h3>' + esc(t) + '</h3><p class="empty">No se pudo leer esta información. Revisa la conexión y vuelve a entrar a la pestaña.</p></div>'; }
+function opsF(f){ return f ? fechaCorta(String(f).slice(0, 10)) : '—'; }
+function opsYo(){ return rolActual(); }
+function opsOtro(){ return rolActual() === 'CEO' ? 'Alejandro (CIO)' : 'Mario (CEO)'; }
+function opsFirma(rol, ts){ return '<span class="pill ' + (ts ? 'ok' : 'mute') + '">' + (ts ? '✓ ' : '') + rol + (ts ? '' : ' pendiente') + '</span>'; }
+function opsDias(n){ return n == null ? '' : n < 0 ? 'venció hace ' + (-n) + (n === -1 ? ' día' : ' días') : n === 0 ? 'vence hoy' : 'en ' + n + (n === 1 ? ' día' : ' días'); }
+function opsDiasPill(n){ return n == null ? '<span class="pill mute">Sin fecha</span>' : '<span class="pill ' + (n < 0 ? 'bad' : n <= 30 ? 'bad' : n <= 60 ? 'warn' : 'ok') + '">' + opsDias(n) + '</span>'; }
+function opsBtn(txt, accion, params, o){
+  o = o || {};
+  return '<button type="button" class="btn ' + (o.ghost ? 'ghost ' : '') + (o.danger ? 'danger ' : '') + 'sm" data-oa="' + esc(accion) + '" data-op="' + esc(JSON.stringify(params || {})) + '"' + (o.conf ? ' data-oc="' + esc(o.conf) + '"' : '') + (o.ask ? ' data-oask="' + esc(o.ask) + '"' : '') + '>' + txt + '</button>';
+}
+function opsInput(n, t, o){
+  o = o || {};
+  var v = o.v == null ? '' : o.v;
+  if (o.sel) return '<label class="fld">' + t + '<select name="' + n + '">' + o.sel.map(function(x){ return '<option value="' + esc(x[0]) + '"' + (String(x[0]) === String(v) ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>';
+  if (o.area) return '<label class="fld" style="grid-column:1/-1">' + t + '<textarea name="' + n + '" rows="2" maxlength="' + (o.max || 500) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>' + esc(v) + '</textarea></label>';
+  return '<label class="fld">' + t + '<input name="' + n + '" type="' + (o.t || 'text') + '"' + (o.step ? ' step="' + o.step + '"' : '') + (o.max ? ' maxlength="' + o.max + '"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + ' value="' + esc(v) + '"></label>';
+}
+function opsForm(accion, titulo, campos, extra, o){
+  o = o || {};
+  return '<details class="ops-det"' + (o.abierto ? ' open' : '') + '><summary class="tag" style="cursor:pointer">' + titulo + '</summary><form class="fm" data-of="' + esc(accion) + '" data-ox="' + esc(JSON.stringify(extra || {})) + '" style="margin-top:8px"><div class="eco-g">' + campos + '</div><div class="fgo"><button class="btn sm" type="submit">' + (o.boton || 'Guardar') + '</button> <span class="msg" role="status"></span></div></form></details>';
+}
+function opsBarra(g, m){ var p = m > 0 ? Math.min(100, Math.round(g * 100 / m)) : 0; return '<span class="ops-bar" role="img" aria-label="' + p + '% usado"><i class="' + (g > m ? 'sobre' : '') + '" style="width:' + p + '%"></i></span>'; }
+function opsNoHay(t){ return '<p class="empty" style="padding:6px 0">' + t + '</p>'; }
+function opsPresupLinea(p, ambito, codigo, concepto){
+  /* una línea de presupuesto con barra, firmas y botones; si no existe, formulario para proponerlo */
+  var yo = opsYo();
+  if (!p) return '<div class="ops-pl"><span class="tag">Sin presupuesto.</span> ' + opsForm('presup_guardar', 'Proponer presupuesto', opsInput('monto', 'Monto (USD)', { t:'number', step:'0.01' }) + opsInput('periodo', 'Periodo (opcional)', { max:30, ph:'Ej. 2027-T1' }), { ambito: ambito, codigo: codigo, concepto: concepto }, { boton:'Proponer' }) + '</div>';
+  var yaFirme = yo === 'CEO' ? p.aprobado_ceo : p.aprobado_cio;
+  return '<div class="ops-pl"><span class="tag">Presupuesto</span> <b>' + usd2(p.monto) + '</b> · gastado ' + usd2(p.gastado || 0) + ' ' + opsBarra(p.gastado || 0, p.monto) + ' ' + opsFirma('CEO', p.aprobado_ceo) + opsFirma('CIO', p.aprobado_cio) +
+    (!p.aprobado && !yaFirme ? ' ' + opsBtn('Aprobar como ' + yo, 'presup_aprobar', { id: p.id }) : '') + (!p.aprobado && yaFirme ? ' <span class="tag">Falta la firma de ' + esc(opsOtro()) + '</span>' : '') + '</div>';
+}
+
+/* ───── 04 · Desembolsos y presupuestos ───── */
+var AMBITO_N = { departamento:'Departamento', plan:'Plan', evento:'Evento', importacion:'Importación' };
+var ORIGEN_N = { evento:'Evento', importacion:'Importación', plan:'Plan', proveedor:'Proveedor', freelancer:'Freelancer', compra:'Compra', otro:'Otro' };
+var DES_EST = { pendiente:['warn','Por autorizar'], autorizado:['ok','Autorizado · por pagar'], pagado:['mute','Pagado'], rechazado:['bad','Rechazado'] };
+function vDesemb04(){
+  var D1 = opsGet('des', 'desemb_listar'), P1 = opsGet('pre', 'presup_listar'), G1 = opsGet('gas', 'gasto_sin_etiqueta');
+  if (D1 === null || P1 === null) return opsCargando('Desembolsos y presupuestos');
+  if (D1 === false || P1 === false) return opsError('Desembolsos y presupuestos');
+  var yo = opsYo(), L = D1.desembolsos || [], PR = P1.presupuestos || [];
+  var pend = L.filter(function(d){ return d.estado === 'pendiente'; }), aut = L.filter(function(d){ return d.estado === 'autorizado'; }), pag = L.filter(function(d){ return d.estado === 'pagado'; });
+  var mias = pend.filter(function(d){ return !(yo === 'CEO' ? d.autorizo_ceo : d.autorizo_cio); }).length;
+  var suma = function(a){ return a.reduce(function(s, d){ return s + Number(d.monto); }, 0); };
+  var sinEt = G1 && G1.gastos ? G1.gastos.length : null;
+  var h = '<div class="kpis">' + kpi('Por autorizar', String(pend.length), mias ? mias + (mias === 1 ? ' espera tu firma' : ' esperan tu firma') : pend.length ? 'esperan la firma de ' + opsOtro().split(' ')[0] : 'nada pendiente', mias ? 'neg' : 'pos') +
+    kpi('Autorizados por pagar', usd2(suma(aut)), aut.length + (aut.length === 1 ? ' desembolso' : ' desembolsos') + ' con las dos firmas') +
+    kpi('Pagados', usd2(suma(pag)), pag.length + (pag.length === 1 ? ' desembolso' : ' desembolsos')) +
+    kpi('Gastos sin etiquetar', sinEt == null ? '…' : String(sinEt), sinEt ? 'no cuentan en ningún presupuesto' : 'todos tienen destino', sinEt ? 'neg' : 'pos') + '</div>';
+  h += '<p class="sub" style="margin-top:12px">Regla de la casa: <b>todo desembolso lo autorizan el CEO y el CIO</b>. Quien lo crea ya firma de su lado; el sistema no mueve dinero, solo registra las firmas y el pago.</p>';
+  /* desembolsos */
+  h += '<div class="block"><h3>Desembolsos</h3>' + (L.length ? '<div class="rows">' + L.map(function(d){
+    var e = DES_EST[d.estado] || ['', d.estado], miFirma = yo === 'CEO' ? d.autorizo_ceo : d.autorizo_cio, acts = '';
+    if (d.estado === 'pendiente' && !miFirma) acts += opsBtn('Autorizar como ' + yo, 'desemb_autorizar', { id: d.id }) + ' ';
+    if (d.estado === 'autorizado') acts += opsBtn('Marcar pagado', 'desemb_pagado', { id: d.id }, { ask:'nota|Nota del pago (opcional: referencia de la transferencia)' }) + ' ';
+    if (d.estado === 'pendiente' || d.estado === 'autorizado') acts += opsBtn('Rechazar', 'desemb_rechazar', { id: d.id }, { ghost:true, ask:'motivo|¿Por qué se rechaza?' });
+    return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(d.codigo) + '</span> — ' + esc(d.concepto) + '<br><span class="tag">' + (d.beneficiario ? esc(d.beneficiario) + ' · ' : '') + (d.origen_codigo ? esc(d.origen_codigo) + ' · ' : esc(ORIGEN_N[d.origen_tipo] || '') + ' · ') + (d.vence ? 'vence ' + esc(opsF(d.vence)) + ' · ' : '') + 'creado por ' + esc(d.creado_por) + '</span>' +
+      (d.motivo ? '<br><span class="tag">Motivo: ' + esc(d.motivo) + '</span>' : '') + (d.pagado_nota ? '<br><span class="tag">' + esc(d.pagado_nota) + '</span>' : '') + '</span>' +
+      '<span class="when" style="text-align:right"><b>' + usd2(d.monto) + '</b><br><span class="pill ' + e[0] + '">' + e[1] + '</span></span>' +
+      '<span class="ops-sig">' + opsFirma('CEO', d.autorizo_ceo) + opsFirma('CIO', d.autorizo_cio) + ' ' + acts + '</span></div>';
+  }).join('') + '</div>' : opsNoHay('Aún no hay desembolsos. Cuando alguien pida pagar algo —un proveedor, una importación, un evento— aparece aquí para que firmen los dos.')) +
+    opsForm('desemb_crear', '+ Nuevo desembolso', opsInput('concepto', 'Concepto', { max:140, ph:'Ej. Pago FOB laptops' }) + opsInput('beneficiario', 'Beneficiario', { max:80 }) + opsInput('monto', 'Monto (USD)', { t:'number', step:'0.01' }) +
+      opsInput('origen_tipo', 'Origen', { sel: Object.keys(ORIGEN_N).map(function(k){ return [k, ORIGEN_N[k]]; }), v:'otro' }) + opsInput('origen_codigo', 'Código de origen (opcional)', { max:24, ph:'EVT-001, IMP-001…' }) + opsInput('vence', 'Fecha límite (opcional)', { t:'date' }), {}, { boton:'Crear y firmar' }) +
+    '<p class="tag" style="margin-top:6px">«Marcar pagado» solo anota que se pagó. El gasto contable lo registra Finanzas con su comprobante.</p></div>';
+  /* presupuestos */
+  h += '<div class="block"><h3>Presupuestos <span class="sub" style="font-weight:500;font-size:13px">· una sola tabla, con la firma del CEO y la del CIO</span></h3>' + (PR.length ? '<div class="rows">' + PR.map(function(p){
+    var miFirma = yo === 'CEO' ? p.aprobado_ceo : p.aprobado_cio;
+    return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(p.codigo) + '</span> — ' + esc(p.concepto) + '<br><span class="tag">' + esc(AMBITO_N[p.ambito] || p.ambito) + (p.periodo ? ' · ' + esc(p.periodo) : '') + ' · gastado ' + usd2(p.gastado || 0) + ' · comprometido ' + usd2(p.comprometido || 0) + '</span></span>' +
+      '<span class="when" style="text-align:right"><b>' + usd2(p.monto) + '</b><br>' + opsBarra(p.gastado || 0, p.monto) + '</span>' +
+      '<span class="ops-sig">' + opsFirma('CEO', p.aprobado_ceo) + opsFirma('CIO', p.aprobado_cio) + ' ' + (!p.aprobado && !miFirma ? opsBtn('Aprobar como ' + yo, 'presup_aprobar', { id: p.id }) : '') + '</span></div>';
+  }).join('') + '</div>' : opsNoHay('Aún no hay presupuestos. Propón el primero: de un departamento, de un plan, de un evento o de una importación.')) +
+    opsForm('presup_guardar', '+ Proponer o corregir un presupuesto', opsInput('ambito', 'Para', { sel: Object.keys(AMBITO_N).map(function(k){ return [k, AMBITO_N[k]]; }) }) + opsInput('codigo', 'Código', { max:24, ph:'09, PLN-2, EVT-001, IMP-001' }) + opsInput('concepto', 'Concepto', { max:140 }) + opsInput('monto', 'Monto (USD)', { t:'number', step:'0.01' }) + opsInput('periodo', 'Periodo (opcional)', { max:30, ph:'2027-T1' }), {}, { boton:'Guardar' }) +
+    '<p class="tag" style="margin-top:6px">Si cambias el monto o el concepto, se borran las firmas y los dos deben volver a aprobar.</p></div>';
+  /* gastos sin etiqueta */
+  if (G1 && G1.gastos && G1.gastos.length) {
+    h += '<div class="block"><h3>Gastos sin etiquetar <span class="sub" style="font-weight:500;font-size:13px">· ponles el código de su evento, plan o importación para que cuenten</span></h3><div class="rows">' + G1.gastos.slice(0, 12).map(function(g){
+      return '<form class="row ops-row" data-of="gasto_etiquetar" data-ox="' + esc(JSON.stringify({ transaccion_id: g.id })) + '" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(g.descripcion || 'Gasto') + '</span><br><span class="tag">' + esc(opsF(g.fecha)) + (g.proveedor ? ' · ' + esc(g.proveedor) : '') + '</span></span><span class="when"><b>' + usd2(g.monto) + '</b></span>' +
+        '<span class="ops-sig"><input name="ref_codigo" maxlength="24" placeholder="EVT-001" style="width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:6px"> <button class="btn ghost sm" type="submit">Etiquetar</button> <span class="msg" role="status"></span></span></form>';
+    }).join('') + '</div>' + (G1.gastos.length > 12 ? '<p class="tag">Y ' + (G1.gastos.length - 12) + ' más.</p>' : '') + '</div>';
+  }
+  return h;
+}
+
+/* ───── 06 · Logística y eventos ───── */
+var EVT_EST = { planificado:['', 'Planificado'], aprobado:['ok', 'Aprobado'], ejecutado:['warn', 'Ejecutado'], cerrado:['mute', 'Cerrado'], cancelado:['bad', 'Cancelado'] };
+var EVT_SIG = { planificado:['aprobado', 'Aprobar evento'], aprobado:['ejecutado', 'Marcar ejecutado'], ejecutado:['cerrado', 'Cerrar evento'] };
+var EVT_TIPO = [['feria','Feria'],['stand','Stand'],['lanzamiento','Lanzamiento'],['cooperativo','Evento cooperativo'],['otro','Otro']];
+var RESP_OP = [['CEO + CIO','CEO + CIO'],['CEO','CEO'],['CIO','CIO']];
+function evtForm(e){
+  e = e || {};
+  return opsInput('nombre', 'Nombre', { v:e.nombre, max:120 }) + opsInput('tipo', 'Tipo', { sel:EVT_TIPO, v:e.tipo || 'feria' }) + opsInput('fecha_inicio', 'Desde', { t:'date', v:e.fecha_inicio }) + opsInput('fecha_fin', 'Hasta', { t:'date', v:e.fecha_fin }) +
+    opsInput('lugar', 'Lugar', { v:e.lugar, max:120 }) + opsInput('responsable', 'Responsable', { sel:RESP_OP, v:e.responsable || 'CEO + CIO' }) + opsInput('notas', 'Notas', { v:e.notas, area:true, max:1000 });
+}
+function vEvt06(){
+  var R = opsGet('evt', 'evt_listar');
+  if (R === null) return opsCargando('Eventos');
+  if (R === false) return opsError('Eventos');
+  var L = R.eventos || [], act = L.filter(function(e){ return e.estado !== 'cerrado' && e.estado !== 'cancelado'; });
+  var prox = act.filter(function(e){ return e.fecha_inicio; }).sort(function(a, b){ return a.fecha_inicio < b.fecha_inicio ? -1 : 1; })[0];
+  var pres = L.reduce(function(s, e){ return s + (e.presupuesto && e.presupuesto.aprobado ? Number(e.presupuesto.monto) : 0); }, 0), gas = L.reduce(function(s, e){ return s + Number(e.gastado || 0); }, 0), leads = L.reduce(function(s, e){ return s + Number(e.leads || 0); }, 0);
+  var h = '<div class="kpis">' + kpi('Próximo evento', prox ? esc(opsF(prox.fecha_inicio)) : '—', prox ? esc(prox.nombre) + (prox.lugar ? ' · ' + esc(prox.lugar) : '') : 'ninguno con fecha') + kpi('Eventos en marcha', String(act.length), L.length + ' en total') +
+    kpi('Presupuesto aprobado', usd2(pres), 'gastado ' + usd2(gas), gas > pres && pres ? 'neg' : '') + kpi('Clientes que llegaron', String(leads), 'por eventos') + '</div>';
+  h += '<div class="block"><h3>Eventos</h3>' + (L.length ? L.map(function(e){
+    var es = EVT_EST[e.estado] || ['', e.estado], sig = EVT_SIG[e.estado], t = e.tareas || [], hechas = t.filter(function(x){ return x.hecho; }).length, cerrado = e.estado === 'cerrado' || e.estado === 'cancelado';
+    return '<div class="ops-card"><div class="ops-ch"><span><span class="who">' + esc(e.codigo) + '</span> · <b>' + esc(e.nombre) + '</b> <span class="pill ' + es[0] + '">' + es[1] + '</span></span><span class="tag">' + esc((EVT_TIPO.filter(function(x){ return x[0] === e.tipo; })[0] || [0, e.tipo])[1]) + ' · ' + esc(opsF(e.fecha_inicio)) + (e.fecha_fin && e.fecha_fin !== e.fecha_inicio ? ' al ' + esc(opsF(e.fecha_fin)) : '') + (e.lugar ? ' · ' + esc(e.lugar) : '') + ' · responsable ' + esc(e.responsable) + '</span></div>' +
+      opsPresupLinea(e.presupuesto, 'evento', e.codigo, 'Presupuesto de ' + e.nombre) +
+      '<div class="ops-pl"><span class="tag">Tareas ' + hechas + '/' + t.length + '</span>' + (t.length ? '<div class="ops-ck">' + t.map(function(x){ return '<label class="ops-t' + (x.hecho ? ' on' : '') + '"><input type="checkbox" data-ock="evt_tarea_hecha" data-oid="' + x.id + '"' + (x.hecho ? ' checked' : '') + '> ' + esc(x.titulo) + (x.fecha ? ' <span class="tag">' + esc(opsF(x.fecha)) + '</span>' : '') + '</label>'; }).join('') + '</div>' : ' <span class="tag">sin tareas todavía</span>') +
+      (cerrado ? '' : opsForm('evt_tarea_guardar', '+ Tarea', opsInput('titulo', 'Tarea', { max:140 }) + opsInput('fecha', 'Fecha (opcional)', { t:'date' }), { evento_codigo: e.codigo })) + '</div>' +
+      '<div class="ops-pl"><span class="tag">Clientes que llegaron por este evento:</span> <b>' + (e.leads || 0) + '</b> ' + (cerrado ? '' : opsForm('evt_lead', 'Enlazar un cliente', opsInput('caso_codigo', 'Código del cliente', { max:12, ph:'CLI-003' }), { evento_codigo: e.codigo }, { boton:'Enlazar' })) + '</div>' +
+      (cerrado ? '' : '<div class="ops-pl">' + (sig ? opsBtn(sig[1], 'evt_estado', { codigo: e.codigo, estado: sig[0] }) + ' ' : '') + opsBtn('Cancelar evento', 'evt_estado', { codigo: e.codigo, estado: 'cancelado' }, { ghost:true, conf:'¿Cancelar este evento? Ya no se podrá editar.' }) +
+        (e.estado === 'planificado' && !(e.presupuesto && e.presupuesto.aprobado) ? ' <span class="tag">Para aprobarlo, el presupuesto necesita las dos firmas.</span>' : '') + '</div>' +
+        opsForm('evt_guardar', 'Editar datos del evento', evtForm(e), { codigo: e.codigo })) + '</div>';
+  }).join('') : opsNoHay('Aún no hay eventos. Cuando haya una feria, un stand o un lanzamiento, regístralo aquí con su presupuesto y su lista de tareas.')) +
+    opsForm('evt_guardar', '+ Nuevo evento', evtForm(), {}, { boton:'Crear evento' }) + '</div>';
+  return h;
+}
+
+/* ───── 08 · Administración ───── */
+function vAdm08(){
+  var R = opsGet('adm', 'adm_resumen');
+  if (R === null) return opsCargando('Trámites y planes');
+  if (R === false) return opsError('Trámites y planes');
+  var T = R.tramites || [], PL = R.planes || [];
+  var conFecha = T.filter(function(t){ return t.dias != null; }), prox = conFecha[0], sinFecha = T.length - conFecha.length;
+  var vencen = conFecha.filter(function(t){ return t.dias <= 60; }).length;
+  var h = '<div class="kpis">' + kpi('Trámites registrados', String(T.length), sinFecha ? sinFecha + ' sin fecha de vencimiento' : 'todos con fecha', sinFecha ? 'neg' : 'pos') + kpi('Vencen en 60 días', String(vencen), prox ? 'el primero: ' + esc(prox.nombre) : 'ninguno con fecha', vencen ? 'neg' : 'pos') +
+    kpi('Planes en curso', String(PL.filter(function(p){ return p.estado === 'en_curso'; }).length), PL.filter(function(p){ return p.estado === 'completado'; }).length + ' completados') + kpi('Presupuestos por área', String((R.departamentos || []).length), (R.departamentos || []).filter(function(p){ return p.aprobado; }).length + ' con las dos firmas') + '</div>';
+  h += '<div class="block"><h3>Trámites y permisos</h3><p class="sub">Cada fecha de vencimiento avisa a los 60 y a los 30 días.</p><div class="rows">' + T.map(function(t){
+    return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(t.nombre) + '</span>' + (t.entidad ? ' — ' + esc(t.entidad) : '') + '<br><span class="tag">' + (t.numero ? 'N.º ' + esc(t.numero) + ' · ' : '') + (t.vence ? 'vence ' + esc(opsF(t.vence)) + ' · ' : '') + 'responsable ' + esc(t.responsable) + (t.nota ? ' · ' + esc(t.nota) : '') + '</span></span><span class="when">' + opsDiasPill(t.dias) + '</span>' +
+      '<span class="ops-sig">' + opsForm('adm_tramite_guardar', 'Editar', opsInput('entidad', 'Entidad', { v:t.entidad, max:120 }) + opsInput('numero', 'Número', { v:t.numero, max:60 }) + opsInput('vence', 'Vence', { t:'date', v:t.vence }) + opsInput('responsable', 'Responsable', { sel:RESP_OP, v:t.responsable }) + opsInput('nota', 'Nota', { v:t.nota, max:500 }), { id: t.id, nombre: t.nombre }) + '</span></div>';
+  }).join('') + '</div>' + opsForm('adm_tramite_guardar', '+ Nuevo trámite', opsInput('nombre', 'Nombre', { max:120 }) + opsInput('entidad', 'Entidad', { max:120 }) + opsInput('numero', 'Número', { max:60 }) + opsInput('vence', 'Vence', { t:'date' }) + opsInput('responsable', 'Responsable', { sel:RESP_OP }) + opsInput('nota', 'Nota', { max:500 })) + '</div>';
+  h += '<div class="block"><h3>Planes de la empresa</h3><div class="ops-planes">' + PL.map(function(p){
+    var hs = p.hitos || [], hechos = hs.filter(function(x){ return x.hecho; }).length, es = ({ por_planificar:['mute', 'Por planificar'], en_curso:['warn', 'En curso'], completado:['ok', 'Completado'] })[p.estado] || ['', p.estado];
+    return '<div class="ops-card"><div class="ops-ch"><span><b>Plan ' + p.numero + '</b> · ' + esc(p.nombre) + ' <span class="pill ' + es[0] + '">' + es[1] + '</span></span><span class="tag">' + esc(p.responsable || '') + (p.nota ? ' · ' + esc(p.nota) : '') + '</span></div>' +
+      (p.numero === 0 ? '' : opsPresupLinea(p.presupuesto, 'plan', 'PLN-' + p.numero, 'Plan ' + p.numero + ' · ' + p.nombre)) +
+      '<div class="ops-pl"><span class="tag">Hitos ' + hechos + '/' + hs.length + '</span>' + (hs.length ? '<div class="ops-ck">' + hs.map(function(x){ return '<label class="ops-t' + (x.hecho ? ' on' : '') + '"><input type="checkbox" data-ock="adm_hito_hecho" data-oid="' + x.id + '"' + (x.hecho ? ' checked' : '') + '> ' + esc(x.titulo) + (x.trimestre ? ' <span class="tag">' + esc(x.trimestre) + '</span>' : '') + '</label>'; }).join('') + '</div>' : ' <span class="tag">sin hitos todavía</span>') +
+      (p.estado === 'completado' ? '' : opsForm('adm_hito_guardar', '+ Hito', opsInput('titulo', 'Hito', { max:140 }) + opsInput('trimestre', 'Trimestre', { max:7, ph:'2027-T1' }), { plan_numero: p.numero })) + '</div>' +
+      (p.numero > 0 && p.estado !== 'completado' ? '<div class="ops-pl">' + opsBtn('Marcar plan completado', 'adm_plan_guardar', { numero: p.numero, estado: 'completado' }, { ghost:true, conf:'¿Marcar este plan como completado?' }) + '</div>' : '') + '</div>';
+  }).join('') + '</div></div>';
+  if ((R.departamentos || []).length) h += '<div class="block"><h3>Presupuestos por departamento</h3><div class="rows">' + R.departamentos.map(function(p){ return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(p.codigo) + '</span> — ' + esc(p.concepto) + '</span><span class="when">' + usd2(p.monto) + ' ' + opsFirma('CEO', p.aprobado_ceo) + opsFirma('CIO', p.aprobado_cio) + '</span></div>'; }).join('') + '</div><p class="tag">Se proponen y se firman en 04 Finanzas y auditoría → Desembolsos y presupuestos.</p></div>';
+  return h;
+}
+
+/* ───── 09 · Investigación y capacitación (solo CEO y CIO) ───── */
+function vIdc09(){
+  var R = opsGet('idc', 'idc_resumen');
+  if (R === null) return opsCargando('Investigación y capacitación');
+  if (R === false) return opsError('Investigación y capacitación');
+  var C = R.capacitaciones || [], I = R.investigaciones || [], U = R.pruebas || [], prods = (R.productos || []).map(function(x){ return [x, x]; });
+  var cert = function(r){ return C.filter(function(c){ return c.persona === r && c.estado === 'certificado'; }).length; };
+  var prom = U.length ? Math.round(U.slice(0, 5).reduce(function(s, u){ return s + Number(u.puntaje); }, 0) / Math.min(5, U.length)) : null;
+  var h = '<div class="kpis">' + kpi('Cursos certificados', String(cert('CEO') + cert('CIO')), 'CEO ' + cert('CEO') + ' · CIO ' + cert('CIO')) + kpi('Investigaciones abiertas', String(I.filter(function(i){ return i.estado === 'abierta'; }).length), I.filter(function(i){ return i.estado === 'validada'; }).length + ' mejoras validadas') +
+    kpi('Pruebas de usabilidad', String(U.length), prom == null ? 'ninguna todavía' : 'promedio de las últimas: ' + prom + ' / 100') + kpi('Presupuesto del área', R.presupuesto ? usd2(R.presupuesto.monto) : '—', R.presupuesto ? (R.presupuesto.aprobado ? 'con las dos firmas' : 'falta una firma') : 'sin presupuesto') + '</div>';
+  var capForm = function(c){ c = c || {}; return opsInput('persona', 'Quién', { sel:[['CEO', 'CEO'], ['CIO', 'CIO']], v:c.persona }) + opsInput('curso', 'Curso', { v:c.curso, max:140 }) + opsInput('entidad', 'Entidad', { v:c.entidad, max:120 }) + opsInput('fecha', 'Fecha', { t:'date', v:c.fecha }) + opsInput('horas', 'Horas', { t:'number', v:c.horas }) + opsInput('estado', 'Estado', { sel:[['en_curso', 'En curso'], ['certificado', 'Certificado']], v:c.estado || 'en_curso' }) + opsInput('certificado_ref', 'Dónde está el certificado', { v:c.certificado_ref, max:200, ph:'Enlace o carpeta' }); };
+  h += '<div class="block"><h3>Capacitaciones del equipo</h3>' + (C.length ? '<div class="rows">' + C.map(function(c){ return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(c.curso) + '</span><br><span class="tag">' + esc(c.persona) + (c.entidad ? ' · ' + esc(c.entidad) : '') + (c.fecha ? ' · ' + esc(opsF(c.fecha)) : '') + (c.horas ? ' · ' + c.horas + ' h' : '') + (c.certificado_ref ? ' · ' + esc(c.certificado_ref) : '') + '</span></span><span class="when"><span class="pill ' + (c.estado === 'certificado' ? 'ok' : 'warn') + '">' + (c.estado === 'certificado' ? 'Certificado' : 'En curso') + '</span></span><span class="ops-sig">' + opsForm('idc_capac_guardar', 'Editar', capForm(c), { id: c.id }) + '</span></div>'; }).join('') + '</div>' : opsNoHay('Aún no hay cursos. Anota lo que estudian el CEO y el CIO y sus certificados.')) + opsForm('idc_capac_guardar', '+ Registrar curso', capForm()) + '</div>';
+  h += '<div class="block"><h3>Investigaciones y mejoras</h3>' + (I.length ? '<div class="rows">' + I.map(function(i){
+    var es = ({ abierta:['warn', 'Abierta'], validada:['ok', 'Validada'], descartada:['mute', 'Descartada'] })[i.estado] || ['', i.estado];
+    return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(i.tema) + '</span>' + (i.producto ? ' — ' + esc(i.producto) : '') + (i.descripcion ? '<br><span class="tag">' + esc(i.descripcion) + '</span>' : '') + (i.resultado ? '<br><span class="tag">Resultado: ' + esc(i.resultado) + '</span>' : '') + '</span><span class="when"><span class="pill ' + es[0] + '">' + es[1] + '</span></span>' +
+      '<span class="ops-sig">' + (i.estado === 'abierta' ? opsBtn('Validar', 'idc_invest_estado', { id: i.id, estado:'validada' }, { ask:'resultado|¿Qué resultado o evidencia la valida?' }) + ' ' + opsBtn('Descartar', 'idc_invest_estado', { id: i.id, estado:'descartada' }, { ghost:true, conf:'¿Descartar esta investigación?' }) : opsBtn('Reabrir', 'idc_invest_estado', { id: i.id, estado:'abierta' }, { ghost:true })) + '</span></div>';
+  }).join('') + '</div>' : opsNoHay('Aún no hay investigaciones. Anota cada mejora que quieras probar en un producto.')) + opsForm('idc_invest_guardar', '+ Nueva investigación', opsInput('tema', 'Tema', { max:140 }) + opsInput('producto', 'Producto', { sel:[['', '—']].concat(prods) }) + opsInput('descripcion', 'Qué se quiere probar', { area:true, max:1000 })) + '</div>';
+  h += '<div class="block"><h3>Pruebas de usabilidad</h3>' + (U.length ? '<div class="rows">' + U.slice(0, 8).map(function(u){ return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(u.producto) + '</span> — ' + esc(opsF(u.fecha)) + (u.observaciones ? '<br><span class="tag">' + esc(u.observaciones) + '</span>' : '') + '</span><span class="when"><span class="pill ' + (u.puntaje >= 80 ? 'ok' : u.puntaje >= 60 ? 'warn' : 'bad') + '">' + u.puntaje + ' / 100</span></span></div>'; }).join('') + '</div>' : opsNoHay('Aún no hay pruebas. Cuando alguien use un producto sin ayuda, anota cómo le fue.')) + opsForm('idc_prueba_guardar', '+ Registrar prueba', opsInput('producto', 'Producto', { sel:prods }) + opsInput('fecha', 'Fecha', { t:'date' }) + opsInput('puntaje', 'Puntaje (0 a 100)', { t:'number' }) + opsInput('observaciones', 'Observaciones', { area:true, max:1000 })) + '</div>';
+  return h;
+}
+
+/* ───── 11 · Alianzas y convenios ───── */
+var ALI_TIPO = [['proveedor','Proveedor'],['cliente','Cliente'],['empresa_publica','Empresa pública'],['empresa_privada','Empresa privada'],['internacional','Internacional']];
+var ALI_EST = { conversacion:['mute', 'En conversación'], vigente:['ok', 'Vigente'], vencida:['bad', 'Vencida'], terminada:['mute', 'Terminada'] };
+function aliForm(a, provs){
+  a = a || {};
+  return opsInput('aliado', 'Aliado', { v:a.aliado, max:120 }) + opsInput('tipo', 'Tipo', { sel:ALI_TIPO, v:a.tipo || 'empresa_privada' }) + opsInput('estado', 'Estado', { sel:[['conversacion', 'En conversación'], ['vigente', 'Vigente'], ['vencida', 'Vencida'], ['terminada', 'Terminada']], v:a.estado || 'conversacion' }) +
+    opsInput('fecha_inicio', 'Desde', { t:'date', v:a.fecha_inicio }) + opsInput('fecha_fin', 'Hasta', { t:'date', v:a.fecha_fin }) + opsInput('proveedor_id', 'Proveedor enlazado', { sel:[['', 'Ninguno']].concat((provs || []).map(function(p){ return [p.id, p.nombre]; })), v:a.proveedor_id || '' }) +
+    opsInput('caso_codigo', 'Cliente enlazado', { v:a.caso_codigo, max:12, ph:'CLI-003' }) + opsInput('firmantes', 'Quién firma', { v:a.firmantes, max:300 }) + opsInput('beneficio_poseidon', 'Qué gana Poseidón', { v:a.beneficio_poseidon, area:true }) + opsInput('beneficio_aliado', 'Qué gana el aliado', { v:a.beneficio_aliado, area:true }) +
+    opsInput('beneficio_medible', '¿El beneficio se puede medir?', { sel:[['false', 'No'], ['true', 'Sí']], v:String(!!a.beneficio_medible) }) + opsInput('convenio_ref', 'Dónde está el convenio', { v:a.convenio_ref, max:200, ph:'Enlace o carpeta' });
+}
+function vAli11(){
+  var R = opsGet('ali', 'ali_listar');
+  if (R === null) return opsCargando('Alianzas');
+  if (R === false) return opsError('Alianzas');
+  var L = R.alianzas || [], vig = L.filter(function(a){ return a.estado_real === 'vigente'; }), meta = Number(R.meta) || 0;
+  var porV = vig.filter(function(a){ return a.dias != null && a.dias <= 60; }), ob = 0; L.forEach(function(a){ (a.obligaciones || []).forEach(function(o){ if (!o.cumplida) ob++; }); });
+  var h = '<div class="kpis">' + kpi('Alianzas vigentes', vig.length + (meta ? ' de ' + meta : ''), meta ? 'meta del año: ' + meta : 'sin meta definida') + kpi('Por vencer (60 días)', String(porV.length), porV.length ? esc(porV[0].aliado) + ' ' + opsDias(porV[0].dias) : 'ninguna', porV.length ? 'neg' : 'pos') +
+    kpi('Obligaciones pendientes', String(ob), ob ? 'de las dos partes' : 'todo al día', ob ? 'neg' : 'pos') + kpi('Con beneficio medible', String(L.filter(function(a){ return a.beneficio_medible; }).length), 'de ' + L.length + ' alianzas') + '</div>';
+  h += '<div class="block"><h3>Alianzas y convenios</h3>' + (L.length ? L.map(function(a){
+    var es = ALI_EST[a.estado_real] || ['', a.estado_real], ob2 = a.obligaciones || [];
+    return '<div class="ops-card"><div class="ops-ch"><span><span class="who">' + esc(a.codigo) + '</span> · <b>' + esc(a.aliado) + '</b> <span class="pill ' + es[0] + '">' + es[1] + '</span></span><span class="tag">' + esc((ALI_TIPO.filter(function(x){ return x[0] === a.tipo; })[0] || [0, a.tipo])[1]) + (a.fecha_inicio ? ' · ' + esc(opsF(a.fecha_inicio)) + ' → ' + esc(opsF(a.fecha_fin)) : '') + (a.meses ? ' · ' + a.meses + ' meses' : '') + (a.proveedor ? ' · proveedor ' + esc(a.proveedor) : '') + (a.caso_codigo ? ' · cliente ' + esc(a.caso_codigo) : '') + '</span></div>' +
+      '<div class="ops-pl">' + (a.beneficio_poseidon ? '<div><span class="tag">Gana Poseidón:</span> ' + esc(a.beneficio_poseidon) + '</div>' : '') + (a.beneficio_aliado ? '<div><span class="tag">Gana el aliado:</span> ' + esc(a.beneficio_aliado) + '</div>' : '') + '<div class="tag">' + (a.beneficio_medible ? 'Beneficio medible' : 'Beneficio por medir') + (a.firmantes ? ' · firma: ' + esc(a.firmantes) : '') + (a.convenio_ref ? ' · convenio: ' + esc(a.convenio_ref) : '') + (a.dias != null && a.estado_real === 'vigente' ? ' · ' + opsDias(a.dias) : '') + '</div></div>' +
+      '<div class="ops-pl"><span class="tag">Obligaciones ' + ob2.filter(function(o){ return o.cumplida; }).length + '/' + ob2.length + '</span>' + (ob2.length ? '<div class="ops-ck">' + ob2.map(function(o){ return '<label class="ops-t' + (o.cumplida ? ' on' : '') + '"><input type="checkbox" data-ock="ali_oblig_hecha" data-oid="' + o.id + '" data-okey="hecha"' + (o.cumplida ? ' checked' : '') + '> <span class="pill mute">' + (o.parte === 'poseidon' ? 'Poseidón' : 'Aliado') + '</span> ' + esc(o.descripcion) + (o.fecha_limite ? ' <span class="tag">' + esc(opsF(o.fecha_limite)) + '</span>' : '') + '</label>'; }).join('') + '</div>' : ' <span class="tag">sin obligaciones anotadas</span>') +
+      opsForm('ali_oblig_guardar', '+ Obligación', opsInput('parte', 'De quién', { sel:[['poseidon', 'Poseidón'], ['aliado', 'Del aliado']] }) + opsInput('descripcion', 'Qué debe cumplir', { max:200 }) + opsInput('fecha_limite', 'Fecha límite', { t:'date' }), { alianza_codigo: a.codigo }) + '</div>' +
+      opsForm('ali_guardar', 'Editar alianza', aliForm(a, R.proveedores), { codigo: a.codigo }) + '</div>';
+  }).join('') : opsNoHay('Aún no hay alianzas. Registra cada convenio: con quién, por cuánto tiempo y qué gana cada parte.')) + opsForm('ali_guardar', '+ Nueva alianza', aliForm(null, R.proveedores), {}, { boton:'Crear alianza' }) + '</div>';
+  return h;
+}
+
+/* ───── 13 · Comercio exterior ───── */
+var IMP_ETAPAS = ['Requerimiento', 'Cotización', 'Estructura de costos', 'Aprobación', 'Contratación', 'Trámites previos', 'Embarque y tránsito', 'Nacionalización', 'Logística interna', 'Explotación'];
+var HW_EST = { bodega:['mute', 'En bodega'], instalado:['warn', 'Instalado'], operativo:['ok', 'Operativo'], baja:['bad', 'De baja'] };
+function vImp13(){
+  var R = opsGet('imp', 'imp_listar');
+  if (R === null) return opsCargando('Importaciones');
+  if (R === false) return opsError('Importaciones');
+  var L = R.importaciones || [], K = R.kpis || {}, P = R.parametros || {};
+  var h = '<div class="kpis">' + kpi('Importaciones', K.total + '', K.cerradas + ' cerradas') + kpi('En plazo', K.total ? K.en_plazo + ' de ' + K.total : '—', 'según su fecha límite') +
+    kpi('Costo real vs. presupuesto', K.presup_cerradas ? Math.round(K.real_cerradas * 100 / K.presup_cerradas) + ' %' : '—', K.presup_cerradas ? usd2(K.real_cerradas) + ' de ' + usd2(K.presup_cerradas) : 'se mide al cerrar la primera', K.presup_cerradas && K.real_cerradas > K.presup_cerradas ? 'neg' : '') +
+    kpi('Equipos operativos', K.equipos ? K.equipos_operativos + ' de ' + K.equipos : '—', (K.equipos_bodega || 0) + ' en bodega') + '</div>';
+  var falta = P.isd_pct == null;
+  h += '<div class="block"><h3>Tasas para calcular costos <span class="sub" style="font-weight:500;font-size:13px">· las confirma la contadora o el agente aduanero</span></h3>' +
+    (falta ? '<p class="empty" style="padding:4px 0 8px;color:var(--rust)">Falta la tasa de ISD: sin ella no se puede cerrar la estructura de costos.</p>' : '') +
+    '<div class="ops-prm">' + [['fodinfa_pct', 'FODINFA %'], ['iva_pct', 'IVA %'], ['isd_pct', 'ISD %'], ['meta_alianzas_anio', 'Meta de alianzas al año']].map(function(k){
+      return '<form data-of="prm_guardar" data-ox="' + esc(JSON.stringify({ clave: k[0] })) + '" class="ops-prm1"><label class="fld">' + k[1] + '<input name="valor" type="number" step="0.01" value="' + (P[k[0]] == null ? '' : esc(P[k[0]])) + '" placeholder="sin definir"></label><button class="btn ghost sm" type="submit">Guardar</button><span class="msg" role="status"></span></form>'; }).join('') + '</div></div>';
+  h += '<div class="block"><h3>Importaciones</h3>' + (L.length ? L.map(function(i, n){ return impTarjeta(i, n === 0); }).join('') : opsNoHay('Aún no hay importaciones. Cuando haya que traer equipos del exterior, empieza una aquí y el sistema te guía por las 10 etapas.')) +
+    opsForm('imp_guardar', '+ Nueva importación', opsInput('nombre', 'Qué se importa', { max:120 }) + opsInput('cantidad', 'Cantidad', { t:'number' }) + opsInput('proveedor', 'Proveedor del exterior', { max:120 }) + opsInput('fecha_limite', 'Fecha límite', { t:'date' }) + opsInput('justificacion', 'Por qué se necesita', { area:true }) + opsInput('especificaciones', 'Especificaciones', { area:true, max:1000 }), {}, { boton:'Crear importación' }) + '</div>';
+  return h;
+}
+function impTarjeta(i, abierta){
+  var c = i.costos || {}, hechas = {}, es = ({ en_curso:['warn', 'En curso'], cerrada:['ok', 'Cerrada'], cancelada:['bad', 'Cancelada'] })[i.estado] || ['', i.estado];
+  (i.hechas || []).forEach(function(x){ hechas[x.etapa] = x; });
+  var act = i.estado === 'en_curso' ? i.etapa_actual : 0;
+  var steps = '<ol class="ops-steps">' + IMP_ETAPAS.map(function(t, k){ var n = k + 1, ok = !!hechas[n]; return '<li class="' + (ok ? 'ok' : n === act ? 'now' : '') + '"><b>' + (ok ? '✓' : n) + '</b><span>' + esc(t) + '</span></li>'; }).join('') + '</ol>';
+  var fila = function(t, v, neg){ return '<div class="row" style="cursor:default;padding:5px 0"><span class="what">' + t + '</span><span class="when"><b>' + (v == null ? '—' : usd2(v)) + '</b></span></div>'; };
+  var costos = '<div class="ops-costos">' + fila('Precio FOB', c.fob) + fila('Flete', c.flete) + fila('Seguro', c.seguro) + fila('<b>Base CIF</b>', c.cif) + fila('Arancel (' + (c.arancel_pct || 0) + ' %)', c.arancel) + fila('FODINFA (' + (c.fodinfa_pct == null ? '—' : c.fodinfa_pct) + ' %)', c.fodinfa) +
+    fila('IVA (' + (c.iva_pct == null ? '—' : c.iva_pct) + ' %)', c.iva) + (c.falta_isd ? '<div class="row" style="cursor:default;padding:5px 0"><span class="what">ISD</span><span class="when"><span class="pill bad">falta la tasa</span></span></div>' : fila('ISD (' + c.isd_pct + ' %)', c.isd)) + fila('Agente de aduana', c.agente) + fila('Transporte interno', c.transporte) +
+    '<div class="row" style="cursor:default;padding:7px 0;border-top:2px solid var(--line)"><span class="what"><b>Costo total en bodega' + (c.falta_isd ? ' (sin ISD)' : '') + '</b></span><span class="when"><b>' + usd2(c.total_bodega || 0) + '</b></span></div></div>';
+  var d = i.desembolsos || [], eq = i.equipos || [], enCurso = i.estado === 'en_curso';
+  var costosForm = opsForm('imp_costos', 'Anotar o corregir los costos', opsInput('fob', 'FOB', { t:'number', step:'0.01', v:c.fob }) + opsInput('flete', 'Flete', { t:'number', step:'0.01', v:c.flete }) + opsInput('seguro', 'Seguro', { t:'number', step:'0.01', v:c.seguro }) + opsInput('arancel_pct', 'Arancel %', { t:'number', step:'0.01', v:c.arancel_pct }) + opsInput('agente', 'Agente de aduana', { t:'number', step:'0.01', v:c.agente }) + opsInput('transporte', 'Transporte interno', { t:'number', step:'0.01', v:c.transporte }), { codigo: i.codigo });
+  return '<details class="ops-card ops-imp"' + (abierta ? ' open' : '') + '><summary><span class="who">' + esc(i.codigo) + '</span> · <b>' + esc(i.nombre) + '</b> <span class="pill ' + es[0] + '">' + es[1] + '</span> <span class="tag">' + (i.cantidad ? i.cantidad + ' unidades · ' : '') + (i.proveedor ? esc(i.proveedor) + ' · ' : '') + (i.fecha_limite ? 'límite ' + esc(opsF(i.fecha_limite)) + ' · ' : '') + (enCurso ? 'etapa ' + act + ' de 10' : '') + '</span></summary>' + steps +
+    (enCurso ? '<div class="ops-pl">' + opsBtn('Cerrar etapa ' + act + ': ' + IMP_ETAPAS[act - 1], 'imp_etapa', { codigo: i.codigo, etapa: act }, { ask:'nota|Nota de la etapa (opcional)' }) + ' ' + opsBtn('Cancelar importación', 'imp_cancelar', { codigo: i.codigo }, { ghost:true, ask:'motivo|¿Por qué se cancela?' }) + '</div>' : '') +
+    (i.justificacion ? '<p class="sub" style="margin:8px 0">' + esc(i.justificacion) + '</p>' : '') +
+    '<div class="ops-2c"><div><h4>Estructura de costos</h4>' + costos + (enCurso ? costosForm : '') + '</div><div>' +
+    '<h4>Presupuesto y pagos</h4>' + opsPresupLinea(i.presupuesto, 'importacion', i.codigo, 'Importación de ' + i.nombre) +
+    (d.length ? '<div class="rows">' + d.map(function(x){ var e = DES_EST[x.estado] || ['', x.estado]; return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(x.codigo) + '</span> — ' + esc(x.concepto) + '</span><span class="when">' + usd2(x.monto) + ' <span class="pill ' + e[0] + '">' + e[1] + '</span></span></div>'; }).join('') + '</div>' : '<p class="tag" style="margin:6px 0">Sin desembolsos todavía.</p>') +
+    (enCurso ? opsForm('desemb_crear', '+ Pedir desembolso', opsInput('concepto', 'Concepto', { max:140, ph:'Pago FOB' }) + opsInput('beneficiario', 'Beneficiario', { v:i.proveedor, max:80 }) + opsInput('monto', 'Monto (USD)', { t:'number', step:'0.01' }), { origen_tipo:'importacion', origen_codigo: i.codigo }, { boton:'Crear y firmar' }) : '') +
+    '<h4 style="margin-top:14px">Equipos con número de serie</h4>' + (eq.length ? '<div class="rows">' + eq.map(function(x){ var e = HW_EST[x.estado] || ['', x.estado];
+      return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(x.nombre) + '</span><br><span class="tag">Serie ' + esc(x.serie || '—') + (x.caso_codigo ? ' · cliente ' + esc(x.caso_codigo) : '') + '</span></span><span class="when"><span class="pill ' + e[0] + '">' + e[1] + '</span></span><span class="ops-sig">' +
+        opsForm('hw_estado', 'Cambiar estado', opsInput('estado', 'Estado', { sel:Object.keys(HW_EST).map(function(k){ return [k, HW_EST[k][1]]; }), v:x.estado }) + opsInput('caso_codigo', 'Cliente (si se instala)', { v:x.caso_codigo, max:12, ph:'CLI-003' }), { id: x.id }) + '</span></div>'; }).join('') + '</div>' : '<p class="tag" style="margin:6px 0">Aún no hay equipos registrados.</p>') +
+    (enCurso ? opsForm('hw_guardar', '+ Registrar equipo', opsInput('nombre', 'Equipo', { max:120 }) + opsInput('serie', 'Número de serie', { max:80 }) + opsInput('notas', 'Notas', { max:300 }), { importacion_codigo: i.codigo }) : '') +
+    '</div></div></details>';
+}
+
+/* ───── enganche en los departamentos (pestañas) ───── */
+LEGACY.desemb04 = ['04', 'desemb04']; LEGACY_NOM.desemb04 = 'Desembolsos y presupuestos'; CON_VISTAS.desemb04 = vDesemb04;
+LEGACY.evt06 = ['06', 'evt06']; LEGACY_NOM.evt06 = 'Eventos'; CON_VISTAS.evt06 = vEvt06;
+LEGACY.adm08 = ['08', 'adm08']; LEGACY_NOM.adm08 = 'Trámites y planes'; CON_VISTAS.adm08 = vAdm08;
+LEGACY.idc09 = ['09', 'idc09']; LEGACY_NOM.idc09 = 'Capacitación e investigación'; CON_VISTAS.idc09 = vIdc09;
+LEGACY.ali11 = ['11', 'ali11']; LEGACY_NOM.ali11 = 'Alianzas'; CON_VISTAS.ali11 = vAli11;
+LEGACY.imp13 = ['13', 'imp13']; LEGACY_NOM.imp13 = 'Importaciones'; CON_VISTAS.imp13 = vImp13;
+MOD_ACC['04']['Desembolsos y presupuestos con doble firma'] = 'desemb04';
+MOD_ACC['06'] = { 'Eventos con presupuesto, tareas y clientes que llegan': 'evt06' };
+MOD_ACC['08'] = { 'Trámites con alertas y planes de la empresa': 'adm08' };
+MOD_ACC['09'] = { 'Capacitaciones, investigaciones y pruebas de usabilidad': 'idc09' };
+MOD_ACC['11'] = { 'Alianzas con obligaciones y vigencia': 'ali11' };
+MOD_ACC['13'] = { 'Importaciones en 10 etapas con costos y equipos': 'imp13' };
+
+var _enlazarOps0 = enlazar;
+enlazar = function(){
+  _enlazarOps0();
+  var cb = function(r, el){ var m = el.querySelector && el.querySelector('.msg'); if (m) m.textContent = eqMsg(r); else toast(eqMsg(r)); };
+  $$('[data-oa]').forEach(function(b){ b.addEventListener('click', function(){
+    var p = {}; try { p = JSON.parse(b.dataset.op || '{}'); } catch(e){}
+    if (b.dataset.oc && !confirm(b.dataset.oc)) return;
+    if (b.dataset.oask) { var q = b.dataset.oask.split('|'), v = prompt(q[1] || 'Escribe el dato'); if (v === null) return; p[q[0]] = v; }
+    p.quien = rolActual(); b.disabled = true;
+    api(b.dataset.oa, p).then(function(r){ if (r && r.ok === true) { opsReset(); pintar(); } else { b.disabled = false; toast(eqMsg(r)); } });
+  }); });
+  $$('[data-ock]').forEach(function(c){ c.addEventListener('change', function(){
+    var p = { id: c.dataset.oid, quien: rolActual() }; p[c.dataset.okey || 'hecho'] = c.checked; c.disabled = true;
+    api(c.dataset.ock, p).then(function(r){ if (r && r.ok === true) { opsReset(); pintar(); } else { c.disabled = false; c.checked = !c.checked; toast(eqMsg(r)); } });
+  }); });
+  $$('form[data-of]').forEach(function(f){ f.addEventListener('submit', function(ev){
+    ev.preventDefault(); var p = {}, x = {}; try { x = JSON.parse(f.dataset.ox || '{}'); } catch(e){}
+    Array.prototype.forEach.call(f.elements, function(el){ if (el.name) p[el.name] = el.value; });
+    Object.keys(x).forEach(function(k){ p[k] = x[k]; }); p.quien = rolActual();
+    var b = f.querySelector('button[type=submit]'); if (b) b.disabled = true;
+    api(f.dataset.of, p).then(function(r){ if (b) b.disabled = false; if (r && r.ok === true) { opsReset(); pintar(); toast('Guardado'); } else cb(r, f); });
+  }); });
+};
+
+/* ── modo ejemplo (#demo) de estos departamentos: datos inventados, nada real ── */
+var DEMO_OP = null;
+function demoOpIni(){
+  var hoy = new Date(), f = function(d){ var x = new Date(hoy.getTime() + d * 86400000); return x.toISOString().slice(0, 10); };
+  DEMO_OP = { des: [
+      { id:'de1', codigo:'DES-001', concepto:'Pago FOB laptops (ejemplo)', beneficiario:'Proveedor de ejemplo', monto:10900, origen_tipo:'importacion', origen_codigo:'IMP-001', vence:f(10), creado_por:'CIO', autorizo_ceo:null, autorizo_cio:new Date().toISOString(), estado:'pendiente' },
+      { id:'de2', codigo:'DES-002', concepto:'Stand de la feria (ejemplo)', beneficiario:'Organizador', monto:450, origen_tipo:'evento', origen_codigo:'EVT-001', creado_por:'CEO', autorizo_ceo:new Date().toISOString(), autorizo_cio:new Date().toISOString(), estado:'autorizado' }],
+    pre: [
+      { id:'pr1', ambito:'evento', codigo:'EVT-001', concepto:'Feria de ejemplo', monto:900, aprobado_ceo:new Date().toISOString(), aprobado_cio:new Date().toISOString(), aprobado:true, gastado:120, comprometido:450 },
+      { id:'pr2', ambito:'importacion', codigo:'IMP-001', concepto:'Laptops de ejemplo', monto:13000, aprobado_ceo:null, aprobado_cio:new Date().toISOString(), aprobado:false, gastado:0, comprometido:0 }],
+    evt: [{ id:'ev1', codigo:'EVT-001', nombre:'Feria de ejemplo', tipo:'feria', fecha_inicio:f(40), fecha_fin:f(42), lugar:'Pedernales', responsable:'CEO + CIO', estado:'planificado', leads:0, gastado:120,
+      tareas:[{ id:'t1', titulo:'Reservar el stand', fecha:f(20), hecho:true }, { id:'t2', titulo:'Imprimir tarjetas', fecha:f(30), hecho:false }] }],
+    tramites: [{ id:'tr1', nombre:'Permiso de ejemplo', entidad:'Municipio', numero:'', vence:f(25), dias:25, responsable:'CEO + CIO' }, { id:'tr2', nombre:'Otro trámite de ejemplo', entidad:'', numero:'', vence:null, dias:null, responsable:'CEO + CIO' }],
+    planes: [{ numero:0, nombre:'Plan de ejemplo (hecho)', responsable:'CEO', estado:'completado', hitos:[] }, { numero:1, nombre:'Plan de ejemplo', responsable:'CEO + CIO', estado:'por_planificar', hitos:[] }],
+    capac: [], invest: [], pruebas: [], ali: [], imp: [], eq: [], prm: { fodinfa_pct:0.5, iva_pct:15, isd_pct:null, meta_alianzas_anio:5 }, seq: 3 };
+  DEMO_OP.evt[0].presupuesto = DEMO_OP.pre[0];
+}
+var _demoOp0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (!/^(presup_|desemb_|gasto_|evt_|adm_|idc_|ali_|imp_|hw_|prm_|qa_)/.test(accion)) return _demoOp0(accion, extra);
+  if (!DEMO_OP) demoOpIni();
+  var D = DEMO_OP, x = extra || {}, yo = x.quien, miCampo = yo === 'CEO' ? 'autorizo_ceo' : 'autorizo_cio', ahora = new Date().toISOString(), ok = { ok:true }, mal = function(m){ return { ok:false, mensaje:m }; };
+  var porId = function(a, id){ return a.filter(function(z){ return String(z.id) === String(id); })[0]; };
+  var presDe = function(cod){ return D.pre.filter(function(p){ return p.codigo === cod; })[0] || null; };
+  if (accion === 'desemb_listar') return { ok:true, desembolsos:D.des.slice() };
+  if (accion === 'presup_listar') return { ok:true, presupuestos:D.pre.slice() };
+  if (accion === 'gasto_sin_etiqueta') return { ok:true, gastos:[{ id:901, fecha:new Date().toISOString().slice(0, 10), monto:35, descripcion:'Gasto de ejemplo sin etiquetar', proveedor:'DigitalOcean' }] };
+  if (accion === 'gasto_etiquetar') return ok;
+  if (accion === 'presup_guardar') { var ex = presDe(String(x.codigo || '').toUpperCase()), n = Number(x.monto); if (!(n > 0)) return mal('El monto debe ser mayor que 0.'); var o = { id:'pr' + Date.now(), ambito:x.ambito, codigo:String(x.codigo || '').toUpperCase(), concepto:x.concepto, monto:n, periodo:x.periodo, aprobado_ceo:yo === 'CEO' ? ahora : null, aprobado_cio:yo === 'CIO' ? ahora : null, aprobado:false, gastado:0, comprometido:0 }; if (ex) D.pre.splice(D.pre.indexOf(ex), 1); D.pre.push(o); D.evt.forEach(function(e){ if (e.codigo === o.codigo) e.presupuesto = o; }); D.planes.forEach(function(p){ if ('PLN-' + p.numero === o.codigo) p.presupuesto = o; }); D.imp.forEach(function(i){ if (i.codigo === o.codigo) i.presupuesto = o; }); return { ok:true, presupuesto:o }; }
+  if (accion === 'presup_aprobar') { var pp = porId(D.pre, x.id); if (!pp) return mal('Ese presupuesto no existe.'); if (pp[miCampo.replace('autorizo', 'aprobado')]) return mal('Ya lo aprobaste.'); pp[miCampo.replace('autorizo', 'aprobado')] = ahora; pp.aprobado = !!(pp.aprobado_ceo && pp.aprobado_cio); return ok; }
+  if (accion === 'desemb_crear') { var m = Number(x.monto); if (!x.concepto || x.concepto.length < 3) return mal('Escribe el concepto (3 a 140 letras).'); if (!(m > 0)) return mal('El monto debe ser mayor que 0.'); var d = { id:'de' + Date.now(), codigo:'DES-' + String(++D.seq).padStart(3, '0'), concepto:x.concepto, beneficiario:x.beneficiario, monto:m, origen_tipo:x.origen_tipo || 'otro', origen_codigo:x.origen_codigo || null, vence:x.vence || null, creado_por:yo, autorizo_ceo:yo === 'CEO' ? ahora : null, autorizo_cio:yo === 'CIO' ? ahora : null, estado:'pendiente' }; D.des.unshift(d); return { ok:true, desembolso:d }; }
+  if (/^desemb_(autorizar|rechazar|pagado)$/.test(accion)) { var dd = porId(D.des, x.id); if (!dd) return mal('Ese desembolso no existe.');
+    if (accion === 'desemb_autorizar') { if (dd[miCampo]) return mal('Ya lo autorizaste.'); dd[miCampo] = ahora; if (dd.autorizo_ceo && dd.autorizo_cio) dd.estado = 'autorizado'; }
+    else if (accion === 'desemb_rechazar') { if (!x.motivo || x.motivo.length < 3) return mal('Escribe el motivo.'); dd.estado = 'rechazado'; dd.motivo = x.motivo; }
+    else { if (dd.estado !== 'autorizado') return mal('Solo se marca como pagado lo que tiene las dos firmas.'); dd.estado = 'pagado'; dd.pagado_nota = x.nota || null; }
+    return ok; }
+  if (accion === 'evt_listar') { D.evt.forEach(function(e){ e.presupuesto = presDe(e.codigo); }); return { ok:true, eventos:D.evt.slice() }; }
+  if (accion === 'evt_guardar') { if (!x.nombre || x.nombre.length < 3) return mal('Escribe el nombre del evento (mínimo 3 letras).'); var ev = x.codigo ? D.evt.filter(function(e){ return e.codigo === x.codigo; })[0] : null; if (!ev) { ev = { id:'ev' + Date.now(), codigo:'EVT-' + String(D.evt.length + 1).padStart(3, '0'), estado:'planificado', leads:0, gastado:0, tareas:[] }; D.evt.push(ev); } ['nombre', 'tipo', 'fecha_inicio', 'fecha_fin', 'lugar', 'responsable', 'notas'].forEach(function(k){ ev[k] = x[k] || null; }); return ok; }
+  if (accion === 'evt_estado') { var e2 = D.evt.filter(function(e){ return e.codigo === x.codigo; })[0]; if (!e2) return mal('Ese evento no existe.'); if (x.estado === 'aprobado') { var pe = presDe(e2.codigo); if (!pe || !pe.aprobado) return mal('Primero el presupuesto debe tener la firma del CEO y la del CIO.'); } e2.estado = x.estado; return ok; }
+  if (accion === 'evt_tarea_guardar') { var e3 = D.evt.filter(function(e){ return e.codigo === x.evento_codigo; })[0]; if (!x.titulo) return mal('Escribe la tarea.'); e3.tareas.push({ id:'t' + Date.now(), titulo:x.titulo, fecha:x.fecha || null, hecho:false }); return ok; }
+  if (accion === 'evt_tarea_hecha') { D.evt.forEach(function(e){ var t = porId(e.tareas, x.id); if (t) t.hecho = !!x.hecho; }); return ok; }
+  if (accion === 'evt_lead') { var e4 = D.evt.filter(function(e){ return e.codigo === x.evento_codigo; })[0]; if (e4) e4.leads++; return ok; }
+  if (accion === 'adm_resumen') return { ok:true, tramites:D.tramites, planes:D.planes, departamentos:D.pre.filter(function(p){ return p.ambito === 'departamento'; }) };
+  if (accion === 'adm_tramite_guardar') { if (!x.nombre) return mal('Escribe el nombre del trámite.'); var t = x.id ? porId(D.tramites, x.id) : null; if (!t) { t = { id:'tr' + Date.now() }; D.tramites.push(t); } ['nombre', 'entidad', 'numero', 'vence', 'responsable', 'nota'].forEach(function(k){ t[k] = x[k] || null; }); t.dias = t.vence ? Math.round((new Date(t.vence) - new Date()) / 86400000) : null; return ok; }
+  if (accion === 'adm_hito_guardar') { if (!x.titulo) return mal('Escribe el hito.'); if (x.trimestre && !/^20\d\d-T[1-4]$/.test(x.trimestre)) return mal('El trimestre debe verse así: 2027-T1.'); var pl = D.planes.filter(function(p){ return String(p.numero) === String(x.plan_numero); })[0]; pl.hitos.push({ id:'h' + Date.now(), titulo:x.titulo, trimestre:x.trimestre || null, hecho:false }); if (pl.estado === 'por_planificar') pl.estado = 'en_curso'; return ok; }
+  if (accion === 'adm_hito_hecho') { D.planes.forEach(function(p){ var h = porId(p.hitos, x.id); if (h) h.hecho = !!x.hecho; }); return ok; }
+  if (accion === 'adm_plan_guardar') { D.planes.forEach(function(p){ if (String(p.numero) === String(x.numero)) p.estado = x.estado; }); return ok; }
+  if (accion === 'idc_resumen') return { ok:true, capacitaciones:D.capac, investigaciones:D.invest, pruebas:D.pruebas, productos:['Afrodita', 'Argos', 'Panel gerencial', 'Tarjeta digital', 'InSecret'], presupuesto:presDe('09') };
+  if (accion === 'idc_capac_guardar') { if (!x.curso) return mal('Escribe el nombre del curso.'); var c = x.id ? porId(D.capac, x.id) : null; if (!c) { c = { id:'c' + Date.now() }; D.capac.unshift(c); } ['persona', 'curso', 'entidad', 'fecha', 'horas', 'estado', 'certificado_ref'].forEach(function(k){ c[k] = x[k] || null; }); return ok; }
+  if (accion === 'idc_invest_guardar') { if (!x.tema) return mal('Escribe el tema de la investigación.'); D.invest.unshift({ id:'i' + Date.now(), tema:x.tema, producto:x.producto, descripcion:x.descripcion, estado:'abierta' }); return ok; }
+  if (accion === 'idc_invest_estado') { var iv = porId(D.invest, x.id); if (x.estado === 'validada' && !x.resultado) return mal('Para validar una mejora escribe su resultado o evidencia.'); iv.estado = x.estado; if (x.resultado) iv.resultado = x.resultado; return ok; }
+  if (accion === 'idc_prueba_guardar') { var pu = Number(x.puntaje); if (!(pu >= 0 && pu <= 100) || x.puntaje === '') return mal('El puntaje va de 0 a 100.'); D.pruebas.unshift({ id:'u' + Date.now(), producto:x.producto, fecha:x.fecha || new Date().toISOString().slice(0, 10), puntaje:pu, observaciones:x.observaciones }); return ok; }
+  if (accion === 'ali_listar') return { ok:true, meta:D.prm.meta_alianzas_anio, proveedores:[{ id:'p1', nombre:'Proveedor de ejemplo' }], alianzas:D.ali.slice() };
+  if (accion === 'ali_guardar') { if (!x.aliado) return mal('Escribe el nombre del aliado.'); var a = x.codigo ? D.ali.filter(function(z){ return z.codigo === x.codigo; })[0] : null; if (!a) { a = { id:'a' + Date.now(), codigo:'ALI-' + String(D.ali.length + 1).padStart(3, '0'), obligaciones:[] }; D.ali.push(a); } ['aliado', 'tipo', 'estado', 'fecha_inicio', 'fecha_fin', 'caso_codigo', 'firmantes', 'beneficio_poseidon', 'beneficio_aliado', 'convenio_ref'].forEach(function(k){ a[k] = x[k] || null; }); a.beneficio_medible = x.beneficio_medible === 'true'; a.estado_real = a.estado; a.dias = a.fecha_fin ? Math.round((new Date(a.fecha_fin) - new Date()) / 86400000) : null; return ok; }
+  if (accion === 'ali_oblig_guardar') { var a2 = D.ali.filter(function(z){ return z.codigo === x.alianza_codigo; })[0]; if (!x.descripcion) return mal('Escribe la obligación.'); a2.obligaciones.push({ id:'o' + Date.now(), parte:x.parte, descripcion:x.descripcion, fecha_limite:x.fecha_limite || null, cumplida:false }); return ok; }
+  if (accion === 'ali_oblig_hecha') { D.ali.forEach(function(a3){ var o3 = porId(a3.obligaciones, x.id); if (o3) o3.cumplida = !!x.hecha; }); return ok; }
+  var impJson = function(i){ var P = D.prm, cif = i.fob + i.flete + i.seguro, ara = Math.round(cif * i.arancel_pct) / 100, fod = Math.round(cif * P.fodinfa_pct) / 100, iva = Math.round((cif + ara + fod) * P.iva_pct) / 100, isd = P.isd_pct == null ? null : Math.round(cif * P.isd_pct) / 100;
+    i.costos = { fob:i.fob, flete:i.flete, seguro:i.seguro, cif:cif, arancel_pct:i.arancel_pct, arancel:ara, fodinfa_pct:P.fodinfa_pct, fodinfa:fod, iva_pct:P.iva_pct, iva:iva, isd_pct:P.isd_pct, isd:isd, agente:i.agente, transporte:i.transporte, falta_isd:P.isd_pct == null, total_bodega:cif + ara + fod + iva + (isd || 0) + i.agente + i.transporte };
+    i.etapa_actual = Math.min(i.hechas.length + 1, 10); i.presupuesto = presDe(i.codigo); i.desembolsos = D.des.filter(function(z){ return z.origen_codigo === i.codigo; }); i.equipos = D.eq.filter(function(z){ return z.importacion_codigo === i.codigo; }); return i; };
+  var impPor = function(c){ return D.imp.filter(function(i){ return i.codigo === c; })[0]; };
+  if (accion === 'imp_listar') { D.imp.forEach(impJson); return { ok:true, importaciones:D.imp.slice(), parametros:D.prm, kpis:{ total:D.imp.length, cerradas:D.imp.filter(function(i){ return i.estado === 'cerrada'; }).length, en_plazo:D.imp.length, real_cerradas:0, presup_cerradas:0, equipos:D.eq.length, equipos_operativos:D.eq.filter(function(z){ return z.estado === 'operativo'; }).length, equipos_bodega:D.eq.filter(function(z){ return z.estado === 'bodega'; }).length } }; }
+  if (accion === 'imp_guardar') { if (!x.nombre || x.nombre.length < 3) return mal('Escribe qué se va a importar (mínimo 3 letras).'); var im = x.codigo ? impPor(x.codigo) : null; if (!im) { im = { id:'im' + Date.now(), codigo:'IMP-' + String(D.imp.length + 1).padStart(3, '0'), estado:'en_curso', fob:0, flete:0, seguro:0, arancel_pct:0, agente:0, transporte:0, hechas:[{ etapa:1 }] }; D.imp.push(im); } ['nombre', 'cantidad', 'proveedor', 'fecha_limite', 'justificacion', 'especificaciones'].forEach(function(k){ im[k] = x[k] || null; }); return ok; }
+  if (accion === 'imp_costos') { var i2 = impPor(x.codigo); ['fob', 'flete', 'seguro', 'arancel_pct', 'agente', 'transporte'].forEach(function(k){ if (x[k] !== '' && x[k] != null) { if (Number(x[k]) < 0) return; i2[k] = Number(x[k]); } }); return ok; }
+  if (accion === 'imp_etapa') { var i3 = impPor(x.codigo), n3 = Number(x.etapa); impJson(i3); if (n3 !== i3.hechas.length + 1) return mal('Las etapas van en orden: ahora toca la etapa ' + (i3.hechas.length + 1) + '.');
+    if (n3 === 2 && (!i3.proveedor || i3.fob <= 0)) return mal('Para cerrar la cotización anota el proveedor y el precio FOB.');
+    if (n3 === 3 && D.prm.isd_pct == null) return mal('Falta definir la tasa de ISD en los parámetros (confírmala con la contadora o el agente aduanero).');
+    if (n3 === 4 && !(presDe(i3.codigo) && presDe(i3.codigo).aprobado)) return mal('La aprobación pide el presupuesto con la firma del CEO y la del CIO.');
+    if (n3 === 5 && !D.des.some(function(z){ return z.origen_codigo === i3.codigo && /autorizado|pagado/.test(z.estado); })) return mal('La contratación pide al menos un desembolso con las dos firmas (el pago internacional).');
+    if (n3 === 9 && !D.eq.some(function(z){ return z.importacion_codigo === i3.codigo; })) return mal('Registra los equipos con su número de serie antes de cerrar esta etapa.');
+    i3.hechas.push({ etapa:n3 }); if (n3 === 10) i3.estado = 'cerrada'; return ok; }
+  if (accion === 'imp_cancelar') { var i4 = impPor(x.codigo); if (!x.motivo) return mal('Escribe el motivo.'); i4.estado = 'cancelada'; return ok; }
+  if (accion === 'hw_guardar') { if (!x.nombre) return mal('Escribe el nombre del equipo.'); if (x.serie && D.eq.some(function(z){ return z.serie === x.serie; })) return mal('Ya hay un equipo con ese número de serie.'); D.eq.push({ id:'q' + Date.now(), importacion_codigo:x.importacion_codigo, nombre:x.nombre, serie:x.serie, estado:'bodega' }); return ok; }
+  if (accion === 'hw_estado') { var q2 = porId(D.eq, x.id); if (/instalado|operativo/.test(x.estado) && !x.caso_codigo) return mal('Para instalarlo indica el cliente (CLI-xxx).'); q2.estado = x.estado; q2.caso_codigo = x.caso_codigo || null; return ok; }
+  if (accion === 'prm_guardar') { var vv = Number(x.valor); if (x.valor === '' || isNaN(vv) || vv < 0) return mal('El valor no es un número.'); D.prm[x.clave] = vv; return ok; }
+  if (accion === 'qa_firmas' || accion === 'qa_firmar') { DEMO_OP.qa = DEMO_OP.qa || {}; var k = x.caso_codigo; DEMO_OP.qa[k] = DEMO_OP.qa[k] || {}; if (accion === 'qa_firmar') DEMO_OP.qa[k][yo] = ahora; return { ok:true, firmas:Object.keys(DEMO_OP.qa[k]).map(function(r){ return { rol:r, firmado_en:DEMO_OP.qa[k][r] }; }) }; }
+  return mal('En el modo de ejemplo esa acción no existe.');
+};
+
+
+/* ── QA y entrega con doble auditoría: quién revisa cada etapa y las dos firmas (CEO y CIO) ── */
+var QA_REV = { pruebas_funcionales:'CIO', testeo:'CIO', usabilidad:'CEO', seguridad:'CIO', revision_final:'CEO + CIO', entrega_cliente:'CEO + CIO' };
+var QA_FIR = {};
+var _pintarEntQa0 = pintarEnt;
+pintarEnt = function(c){
+  _pintarEntQa0(c);
+  var p = panelTab('entrega'); if (!p || !EN.data) return;
+  $$('.et', p).forEach(function(li){
+    var b = li.querySelector('[data-etapa]'), t = li.querySelector('.et1'); if (!b || !t) return;
+    var r = QA_REV[b.dataset.etapa]; if (r) t.insertAdjacentHTML('beforeend', '<span class="pill" title="Quién revisa esta etapa" style="margin-left:6px">Revisa: ' + r + '</span>');
+  });
+  var fir = QA_FIR[c.codigo];
+  if (fir === undefined) {
+    QA_FIR[c.codigo] = null; fir = null;
+    api('qa_firmas', { caso_codigo: c.codigo, quien: rolActual() }).then(function(r){ QA_FIR[c.codigo] = (r && r.ok === true) ? (r.firmas || []) : false; if (CASO_ABIERTO === c.codigo) pintarEnt(c); });
+  }
+  if (!fir && fir !== null && fir !== undefined) return;
+  var f = fir || [], ceo = f.filter(function(x){ return x.rol === 'CEO'; })[0], cio = f.filter(function(x){ return x.rol === 'CIO'; })[0], yo = rolActual(), mia = yo === 'CEO' ? ceo : cio, ambas = !!(ceo && cio);
+  var caja = '<div class="ops-card" id="qaFirmas"><h4 style="margin:0 0 4px;font:600 15px var(--head)">Doble auditoría</h4><p class="tag" style="margin:0 0 8px">El CEO revisa la interfaz y la usabilidad. El CIO revisa el código, los flujos y la seguridad. La revisión final se cierra cuando firman los dos.</p>' +
+    (fir === null ? '<p class="tag">Cargando firmas…</p>' : '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' + opsFirma('CEO', ceo && ceo.firmado_en) + opsFirma('CIO', cio && cio.firmado_en) +
+      (!mia ? '<button type="button" class="btn sm" id="qaFirmar">Firmar como ' + yo + '</button>' : '') + (mia && !ambas ? '<span class="tag">Falta la firma de ' + esc(opsOtro()) + '</span>' : '') + (ambas ? '<span class="pill ok">Auditoría completa</span>' : '') + '</div>') + '</div>';
+  var h2 = p.querySelector('.hist2'), anc = h2 || p.querySelector('#tpMsg-entrega');
+  if (anc) anc.insertAdjacentHTML('beforebegin', caja); else p.insertAdjacentHTML('beforeend', caja);
+  var bf = $('#qaFirmar', p);
+  if (bf) bf.addEventListener('click', function(){ bf.disabled = true; api('qa_firmar', { caso_codigo: c.codigo, quien: yo }).then(function(r){ if (r && r.ok === true) { QA_FIR[c.codigo] = undefined; pintarEnt(c); } else { bf.disabled = false; msgTab('entrega', eqMsg(r)); } }); });
+  /* la revisión final no se puede cerrar sin las dos firmas: se frena aquí con un mensaje claro */
+  var rf = $('[data-etapa="revision_final"]', p);
+  if (rf && rf.dataset.hecho === '1' && fir !== null && !ambas) { var cl = rf.cloneNode(true); rf.parentNode.replaceChild(cl, rf); cl.addEventListener('click', function(){ msgTab('entrega', 'Para cerrar la revisión final firman primero el CEO y el CIO (arriba, en «Doble auditoría»).'); }); }
+};
+/* responsable de cada departamento, a la vista */
+var _vDepResp0 = vDep;
+vDep = function(d){
+  var h = _vDepResp0(d);
+  if (!d.responsable || d.estado === 'definir') return h;
+  var i = h.indexOf('</h2>'); if (i < 0) return h;
+  return h.slice(0, i + 5) + '<p class="tag" style="margin:-4px 0 6px">Responsable: <b>' + esc(d.responsable) + '</b></p>' + h.slice(i + 5);
+};
 
 })();
 </script>
