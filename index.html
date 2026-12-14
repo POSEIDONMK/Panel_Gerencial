@@ -1228,7 +1228,7 @@ function siguientePaso(c){
   if (c.estado==='pagado') return ct ? 'Esperar las firmas' : 'Crear el contrato';
   return m[c.estado] || '';
 }
-function textoContrato(ct){ return ({borrador:'borrador',enviado:'falta firma del cliente',firmado_cliente:'falta firma de Poseidón',firmado:'firmado por ambos',vencido:'vencido'})[ct.estado] || ct.estado; }
+function textoContrato(ct){ return (({borrador:'borrador',enviado:'falta firma del cliente',firmado_cliente:'falta firma de Poseidón',firmado:'firmado por ambos',vencido:'vencido'})[ct.estado] || ct.estado) + (ctVencido(ct) ? ' · enlace vencido' : ''); }
 document.addEventListener('keydown', function(e){ if (e.key==='Enter' && e.target && e.target.matches && e.target.matches('tr.click')) abrirFicha(e.target.dataset.caso); if (e.key==='Escape') cerrarFicha(); });
 
 /* ── ficha del cliente ── */
@@ -1267,7 +1267,8 @@ function fichaHtml(c){
   h += '<div class="acts"><h3>Acciones</h3>';
   h += '<div class="line"><select id="acEstado" aria-label="Nuevo estado"><option value="">Cambiar estado a…</option>'+CAMBIABLES.filter(function(x){return x[0]!==c.estado;}).map(function(x){return '<option value="'+x[0]+'">'+esc(x[1])+'</option>';}).join('')+'</select><input type="text" id="acMotivo" placeholder="Motivo (si lo cierras)" maxlength="200" aria-label="Motivo"></div>';
   if (ct && ct.tiene_pdf) h += '<div class="line"><button class="btn ghost" id="acPdf" type="button">Ver PDF del contrato '+esc(ct.numero)+(ct.estado==='firmado'?' (firmado)':' (borrador)')+'</button></div>';
-  if (ct && (ct.estado==='enviado' || ct.estado==='firmado_cliente')) h += '<div class="line"><button class="btn ghost" id="acReenviar" type="button">Reenviar link del contrato ('+esc(ct.numero)+')</button></div>';
+  if (ct && ctVencido(ct)) h += '<p class="dd" style="margin:10px 0 0"><span class="pill bad">Enlace vencido</span> El enlace de '+esc(ct.numero)+' venció el '+esc(ctFecha(CT_ENL[ct.numero].enlace_expira))+'. Es el mismo contrato: al enviar el enlace nuevo, el anterior deja de funcionar y '+(ct.estado==='enviado'?'le llega al cliente por WhatsApp':'le llega a Poseidón por WhatsApp')+'.</p>';
+  if (ct && (ct.estado==='enviado' || ct.estado==='firmado_cliente')) h += '<div class="line"><button class="'+(ctVencido(ct)?'btn':'btn ghost')+'" id="acReenviar" type="button">'+(ctVencido(ct)?'Enviar enlace nuevo':'Reenviar link')+' del contrato ('+esc(ct.numero)+')</button></div>';
   h += '<div class="line"><input type="password" id="acClave" autocomplete="new-password" placeholder="Clave de equipo para confirmar" aria-label="Clave de equipo"><button class="btn" id="acAplicar" type="button">Aplicar</button></div>';
   h += '<div class="msg" id="acMsg" role="status" aria-live="polite"></div></div>';
   return h;
@@ -1328,6 +1329,7 @@ function vContratos(){
   var porFirmar = lista.filter(function(c){ return c.estado!=='firmado' && c.estado!=='vencido'; }).length;
   var h = '<h2 class="sec">Contratos</h2><p class="sub">Estado de cada contrato, quién ha firmado y el PDF.</p>';
   h += '<div class="kpis">'+kpi('Firmados', String(lista.filter(function(c){return c.estado==='firmado';}).length), 'por ambas partes')+kpi('Por firmar', String(porFirmar), 'esperando a alguien')+kpi('Valor firmado', usd(lista.filter(function(c){return c.estado==='firmado';}).reduce(function(a,c){return a+(Number(c.total)||0);},0)), 'con IVA')+kpi('De prueba', String(nPrueba), VER_PRUEBAS?'visibles':'ocultos')+'</div>';
+  h += bloqueVenc05();
   if (nPrueba) h += '<div class="fchips" style="margin-top:16px"><button class="chip" id="tgPruebas" aria-pressed="'+VER_PRUEBAS+'">Mostrar contratos de prueba</button></div>';
   if (!lista.length) return h + '<p class="empty">Todavía no hay contratos.</p>';
   h += '<table style="margin-top:8px"><thead><tr><th>Contrato</th><th>Estado</th><th class="hide-s">Firmas</th><th class="hide-s">Creado</th><th class="r">Total</th><th class="r">PDF</th></tr></thead><tbody>';
@@ -2306,6 +2308,8 @@ pintar = function(){
   _pintarReq0.apply(this, arguments);
   var b = $('#navRq'); if (b) { var n = REQ ? reqParaMi().length + reqPorConfirmar().length : 0; b.hidden = !n; b.textContent = n; }
 };
+var _cargarEnl0 = cargar;
+cargar = function(){ return _cargarEnl0().then(function(ok){ return ok ? cargarEnlaces().then(function(){ return true; }) : ok; }); };
 var _cargarReq0 = cargar;
 cargar = function(){ return _cargarReq0().then(function(ok){ return ok ? cargarReq().then(function(){ return true; }) : ok; }); };
 var _vInicioReq0 = vInicio;
@@ -2856,13 +2860,27 @@ var PIPE05 = [
   ['Falta firma de Poseidón', 'El cliente ya firmó', 'firmado_cliente'],
   ['Firmados', 'Vigentes, con copia', 'firmado']
 ];
+var CT_ENL = {};
+function ctFecha(x){ try { return new Date(x).toLocaleDateString('es-EC', { day:'numeric', month:'short' }); } catch(e){ return ''; } }
+function ctVencido(ct){ return !!(ct && CT_ENL[ct.numero] && CT_ENL[ct.numero].vencido && (ct.estado === 'enviado' || ct.estado === 'firmado_cliente')); }
+function cargarEnlaces(){
+  return api('ctr_enlaces', { quien: rolActual() }).then(function(r){ CT_ENL = {}; if (r && r.ok === true && Array.isArray(r.contratos)) r.contratos.forEach(function(x){ CT_ENL[x.numero] = x; }); }).catch(function(){ CT_ENL = {}; });
+}
 function tarj05(c, ct){
   var d = ct ? dias(ct.estado === 'firmado_cliente' ? ct.firmado_cliente_en : ct.estado === 'firmado' ? ct.firmado_equipo_en : ct.created_at) : c._dias;
-  var urg = ct ? (ct.estado === 'firmado_cliente' && d >= 1) || (ct.estado === 'enviado' && d >= 2) : true;
+  var urg = ct ? (ct.estado === 'firmado_cliente' && d >= 1) || (ct.estado === 'enviado' && d >= 2) || ctVencido(ct) : true;
   return '<button type="button" class="pc' + (urg && ct && ct.estado !== 'firmado' ? ' al-rojo' : !ct ? ' al-rojo' : '') + '" data-caso="' + esc(c.codigo) + '"><span class="pc-t"><b>' + esc(c._nombre) + '</b><i>' + esc(ct ? ct.numero : c.codigo) + '</i></span>' +
     '<span class="pc-s">' + esc(ct ? textoContrato(ct) : 'Pagó y no tiene contrato: créalo') + '</span>' +
     '<span class="pc-b"><span class="' + (urg && ct && ct.estado !== 'firmado' ? 'late' : '') + '">' + (d === 0 ? 'hoy' : 'hace ' + d + ' d') + '</span>' + (ct && ct.total != null ? '<b>' + usd(ct.total) + '</b>' : (c.proforma_total != null ? '<b>' + usd(c.proforma_total) + '</b>' : '')) + '</span>' +
-    (ct && ct.modo_prueba ? '<span class="pc-w">De prueba</span>' : '') + '</button>';
+    (ct && ct.modo_prueba ? '<span class="pc-w">De prueba</span>' : '') + (ctVencido(ct) ? '<span class="pc-w" style="background:rgba(248,113,113,.18);color:#fca5a5">Enlace vencido</span>' : '') + '</button>';
+}
+function bloqueVenc05(){
+  var cts = (D.contratos || []), h = '';
+  var venc = cts.filter(function(x){ return ctVencido(x); }).map(function(x){ return { ct: x, c: D.casos.filter(function(k){ return k.codigo === x.caso; })[0] }; }).filter(function(p){ return p.c; });
+  if (!venc.length) return '';
+  return '<div class="block" style="border-color:rgba(248,113,113,.45)"><h3>Enlaces vencidos <span class="sub" style="font-weight:500;font-size:13px">· el cliente no puede firmar con ese enlace</span></h3><div class="rows">' + venc.map(function(p){
+    return '<button type="button" class="row" data-caso="' + esc(p.c.codigo) + '"><span class="sev rojo"></span><span class="what"><span class="who">' + esc(p.c._nombre) + ' · ' + esc(p.ct.numero) + '</span><br><span class="sub">' + (p.ct.estado === 'enviado' ? 'Falta la firma del cliente' : 'Falta la firma de Poseidón') + '. El enlace venció el ' + esc(ctFecha(CT_ENL[p.ct.numero].enlace_expira)) + '.</span></span><span class="pill bad">Enviar enlace nuevo</span></button>'; }).join('') +
+    '</div><p class="sub" style="margin-top:8px">Es el mismo contrato (mismo número y mismas condiciones): solo se manda un enlace nuevo y el anterior deja de funcionar. Si cambió algo del servicio o del precio, el contrato se genera de nuevo desde la propuesta.</p></div>';
 }
 function pipeline05(){
   var casos = D.casos.filter(function(c){ return CERRADOS.indexOf(c.estado) < 0; });
@@ -2874,6 +2892,7 @@ function pipeline05(){
   var h = '<div class="kpis">' + kpi('Por crear', String(porCrear.length), porCrear.length ? 'ya pagaron, falta el contrato' : 'ninguno pendiente', porCrear.length ? 'neg' : '') +
     kpi('Pendientes de firma', String(pend), env.length + ' del cliente · ' + fc.length + ' de Poseidón') +
     kpi('Firmados', String(fir.length), 'contratos vigentes') + kpi('Valor firmado', usd(tot), 'suma de contratos firmados') + '</div>';
+  h += bloqueVenc05();
   h += '<div class="block"><div class="pipe-h"><h3>Contratos por etapa</h3><span>Toca un cliente para ver el contrato y actuar.</span></div><div class="pipe" style="grid-template-columns:repeat(4,minmax(0,1fr))">';
   var cols = [[PIPE05[0], porCrear.map(function(c){ return tarj05(c, null); })], [PIPE05[1], env.map(function(p){ return tarj05(p.c, p.ct); })], [PIPE05[2], fc.map(function(p){ return tarj05(p.c, p.ct); })], [PIPE05[3], fir.map(function(p){ return tarj05(p.c, p.ct); })]];
   cols.forEach(function(k){ h += '<div class="pcol"><div class="pcol-h"><b>' + esc(k[0][0]) + '</b><i>' + k[1].length + '</i></div><div class="pcol-s">' + esc(k[0][1]) + '</div>' + (k[1].length ? k[1].join('') : '<div class="pcol-e">Nada en esta etapa</div>') + '</div>'; });
@@ -2908,7 +2927,7 @@ var _vDepSol0 = vDep;
 vDep = function(d){
   var h = _vDepSol0(d);
   var extra = '', antes = '<div class="block"><h3>Pedidos de esta área';
-  if (d.numero === '05' && d.estado !== 'pronto') { var kp = h.indexOf('<div class="block"><h3>Lo que ya funciona'); extra = pipeline05(); if (kp >= 0) h = h.slice(0, kp) + extra + h.slice(kp); }
+  if (d.numero === '05' && d.estado !== 'pronto') { var kp = h.indexOf('<div class="block"><h3>Lo que ya funciona'); extra = pipeline05(); if (kp >= 0) h = h.slice(0, kp) + extra + h.slice(kp); else { var bv = bloqueVenc05(), ks = h.indexOf('<div class="block"><h3>Módulos de esta área'); if (ks < 0) ks = h.indexOf('<div class="block"><h3>Solicitudes de clientes'); if (bv) h = ks >= 0 ? h.slice(0, ks) + bv + h.slice(ks) : h + bv; } }
   if (d.numero === '10') h = sinKpis(h);
   var bs = d.numero === '03' ? bloqueSol(SOL || [], 'Solicitudes de clientes', 'lo que el cliente pide', '') : d.numero === '10' ? soporteExtra() + bloqueSol(SOL || [], 'Solicitudes de clientes', 'todas las que llegan; Soporte las manda al área correcta', '10') : bloqueSol(solDeDep(d.numero), 'Solicitudes de clientes para esta área', 'llegan desde Negocios y ventas', d.numero);
   if (d.estado === 'definir') return h;
@@ -4667,6 +4686,13 @@ demoRespuesta = function(accion, extra){
   if (accion === 'pedido_tipos') return { ok:true, tipos:DEMO_TIPOS };
   if (accion === 'pedido_tipo') { DEMO_TIPOS[extra.id] = extra.tipo; return { ok:true }; }
   return _demoTipos0(accion, extra);
+};
+
+/* demo: enlaces de contrato */
+var _demoEnl0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (accion === 'ctr_enlaces') { var l = (D && D.contratos || []).filter(function(c){ return c.estado === 'enviado'; }).slice(0, 1).map(function(c){ return { numero:c.numero, estado:c.estado, vencido:true, enlace_expira:'2026-10-13T00:03:00Z' }; }); return { ok:true, contratos:l }; }
+  return _demoEnl0(accion, extra);
 };
 })();
 </script>
