@@ -677,6 +677,33 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .tc .frow{padding:5px 0}
 .tc .fr-b{height:5px;margin-top:4px}
 .tc .fr-t{font-size:13.5px}
+
+/* ── Inicio: próximos cobros y cronología ── */
+.hx{background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:16px 18px;margin-top:14px}
+.hx-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.hx-h h3{margin:0;font-size:16px}
+.hx-sum{font-size:12.5px;color:var(--muted);background:var(--paper);border-radius:999px;padding:3px 10px}.hx-sum b{color:var(--ink)}.hx-sum.ok{color:#19a974;background:rgba(25,169,116,.14)}
+.hx-duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-top:14px}.hx-duo.one{grid-template-columns:1fr}.hx-duo .hx{margin-top:0}
+@media(max-width:980px){.hx-duo{grid-template-columns:1fr}}
+.hx-list{display:grid;gap:8px}
+.hx-cob{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line2);border-left:4px solid #19a974;border-radius:12px;padding:9px 12px;transition:transform .15s,box-shadow .15s}
+.hx-cob:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(11,37,48,.08)}
+.hx-cob.soon{border-left-color:#e8a317}.hx-cob.late{border-left-color:#d64545;background:rgba(214,69,69,.12)}
+.hx-cal{flex:none;width:42px;border-radius:9px;background:var(--surface);border:1px solid var(--line);text-align:center;overflow:hidden;line-height:1}
+.hx-cal i{display:block;font-style:normal;font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--teal);color:#fff;padding:3px 0}.hx-cob.soon .hx-cal i{background:#e8a317}.hx-cob.late .hx-cal i{background:#d64545}
+.hx-cal b{display:block;font:700 17px/1 var(--head);padding:5px 0 6px}
+.hx-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.hx-n{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-bar{display:block;height:5px;border-radius:4px;background:var(--line);overflow:hidden}.hx-bar i{display:block;height:100%;border-radius:4px;background:#19a974}.hx-cob.soon .hx-bar i{background:#e8a317}.hx-cob.late .hx-bar i{background:#d64545}
+.hx-r{flex:none;text-align:right;display:flex;flex-direction:column}.hx-r b{font-size:15px}.hx-r em{font-style:normal;font-size:12px;color:var(--muted)}.hx-cob.late .hx-r em{color:#ff7a7a;font-weight:600}.hx-cal{color:var(--ink)}
+.hx-tl{list-style:none;margin:0;padding:0;position:relative}
+.hx-tl:before{content:"";position:absolute;left:15px;top:8px;bottom:8px;width:2px;background:var(--line2)}
+.hx-tl li{position:relative}
+.hx-ev{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:7px 6px;position:relative}
+.hx-ev:hover{background:var(--paper)}
+.hx-dot{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--surface);border:2px solid var(--line);position:relative;z-index:1}
+.hx-dot.g{border-color:#19a974;background:rgba(25,169,116,.18)}.hx-dot.b{border-color:#3b8cf0;background:rgba(59,140,240,.18)}.hx-dot.a{border-color:#e8a317;background:rgba(232,163,23,.18)}.hx-dot.c{border-color:#38c6e0;background:rgba(56,198,224,.18)}
+.hx-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.hx-tx b{font-size:14px}.hx-tx span{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-ev em{flex:none;font-style:normal;font-size:12px;color:var(--muted)}
 /* ── campanita, chat y tareas propias ── */
 .chip-f{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:center top;margin-right:8px;vertical-align:middle;border:1.5px solid rgba(56,224,255,.5)}
 .av.foto{background-size:cover;background-position:center top;background-color:#0b2a4a;border:2px solid rgba(56,224,255,.55)}.av.ia{background:linear-gradient(135deg,#ffb020,#ff6b57);font-size:18px}
@@ -1053,12 +1080,34 @@ function usd2(n){ return '$'+Number(n).toLocaleString('en-US',{minimumFractionDi
 function provAtencion(){ return (PROV||[]).filter(function(p){ return p.proximo_cobro && diasA(p.proximo_cobro) <= 7; }); }
 function bloqueCobros(){
   if (!PROV) return '';
-  var lista = PROV.filter(function(p){ return p.proximo_cobro; }).slice(0,5);
+  var lista = PROV.filter(function(p){ return p.proximo_cobro; }).sort(function(x, y){ return x.proximo_cobro < y.proximo_cobro ? -1 : 1; }).slice(0,5);
   if (!lista.length) return '';
-  return '<div class="block"><h3>Próximos cobros</h3><div class="rows">'+lista.map(function(p){
-    var d = diasA(p.proximo_cobro), cls = d<0?'rojo':d<=7?'amarillo':'';
-    return '<button class="row" data-ir="proveedores"><span class="sev '+cls+'"></span><span class="what"><span class="who">'+esc(p.nombre)+'</span>'+(p.monto?' — '+usd2(p.monto):'')+'</span><span class="when">'+(d<0?'vencido hace '+(-d)+(d===-1?' día':' días'):d===0?'hoy':'en '+d+(d===1?' día':' días'))+'</span></button>';
-  }).join('')+'</div></div>';
+  var sem = lista.filter(function(p){ return diasA(p.proximo_cobro) <= 7; }).reduce(function(t, p){ return t + (Number(p.monto) || 0); }, 0);
+  return '<div class="block hx hx-cobros"><div class="hx-h"><h3>Próximos cobros</h3>' + (sem > 0 ? '<span class="hx-sum">Esta semana <b>' + usd2(sem) + '</b></span>' : '<span class="hx-sum ok">Nada urgente esta semana</span>') + '</div><div class="hx-list">' + lista.map(function(p){
+    var d = diasA(p.proximo_cobro), cls = d < 0 ? 'late' : d <= 7 ? 'soon' : 'ok', ciclo = p.tipo === 'anual' ? 365 : 30, pct = Math.max(5, Math.min(100, Math.round((1 - d / ciclo) * 100)));
+    var cuando = d < 0 ? 'Vencido hace ' + (-d) + (d === -1 ? ' día' : ' días') : d === 0 ? 'Hoy' : 'En ' + d + (d === 1 ? ' día' : ' días');
+    return '<button type="button" class="hx-cob ' + cls + '" data-ir="proveedores"><span class="hx-cal"><i>' + esc(MES_C[new Date(p.proximo_cobro + 'T12:00:00Z').getUTCMonth()]) + '</i><b>' + new Date(p.proximo_cobro + 'T12:00:00Z').getUTCDate() + '</b></span>' +
+      '<span class="hx-mid"><span class="hx-n">' + esc(p.nombre) + '</span><span class="hx-bar"><i style="width:' + pct + '%"></i></span></span>' +
+      '<span class="hx-r"><b class="num">' + (p.monto ? usd2(p.monto) : '—') + '</b><em>' + cuando + '</em></span></button>';
+  }).join('') + '</div></div>';
+}
+function evIcono(e){
+  var t = (String(e.etapa || '') + ' ' + String(e.detalle || '')).toLowerCase();
+  if (/pag|cobr|dinero|transfer/.test(t)) return ['💵', 'g'];
+  if (/firm|contrat/.test(t)) return ['✍️', 'b'];
+  if (/proforma|propuesta|cotiz/.test(t)) return ['🧾', 'a'];
+  if (/cread|nuevo|lead|llam|contact/.test(t)) return ['✨', 'c'];
+  if (/entreg|listo|activ|constru|qa/.test(t)) return ['🚀', 'b'];
+  return ['•', 'n'];
+}
+function bloqueUltimo(){
+  var ev = (D.eventos || []).slice(0, 7);
+  var h = '<div class="block hx hx-ult"><div class="hx-h"><h3>Lo último que pasó</h3>' + (ev.length ? '<span class="hx-sum">' + ev.length + ' movimientos recientes</span>' : '') + '</div>';
+  if (!ev.length) return h + '<p class="empty">Aún no hay movimientos.</p></div>';
+  return h + '<ol class="hx-tl">' + ev.map(function(e){
+    var ic = evIcono(e), nom = e.cliente || 'Sistema';
+    return '<li><button type="button" class="hx-ev" ' + (e.caso ? 'data-caso="' + esc(e.caso) + '"' : '') + '><span class="hx-dot ' + ic[1] + '">' + ic[0] + '</span><span class="hx-tx"><b>' + esc(nom) + '</b><span>' + esc(textoEvento(e)) + '</span></span><em>' + esc(hace(e.cuando)) + '</em></button></li>';
+  }).join('') + '</ol></div>';
 }
 function tarjetaProv(p){
   var d = p.proximo_cobro ? diasA(p.proximo_cobro) : null, cls = d!==null && d<0 ? 'late' : d!==null && d<=7 ? 'soon' : '';
@@ -1135,8 +1184,7 @@ function vInicio(){
   h += bloqueCobros();
   h += '<div class="block two"><div><h3>Requiere atención</h3>' + (al.length ? '<div class="rows">'+al.slice(0,8).map(function(c){
       return '<button class="row" data-caso="'+esc(c.codigo)+'"><span class="sev '+c._al.nivel+'" title="'+c._al.nivel+'"></span><span class="what"><span class="who">'+esc(c._nombre)+'</span> — '+esc(c._al.texto)+'</span></button>'; }).join('')+'</div>' : '<p class="empty">Todo al día. Ningún caso está atrasado.</p>') + '</div>';
-  h += '<div><h3>Lo último que pasó</h3>' + ((D.eventos||[]).length ? '<div class="rows">'+D.eventos.slice(0,8).map(function(e){
-      return '<button class="row" '+(e.caso?'data-caso="'+esc(e.caso)+'"':'')+'><span class="what"><span class="who">'+esc(e.cliente||'Sistema')+'</span> — '+esc(textoEvento(e))+'</span><span class="when">'+esc(hace(e.cuando))+'</span></button>'; }).join('')+'</div>' : '<p class="empty">Aún no hay movimientos.</p>') + '</div></div>';
+  h += '</div>' + bloqueUltimo();
   return h;
 }
 function kpi(l, v, n, cls){ return '<div class="kpi"><div class="l">'+esc(l)+'</div><div class="v num '+(cls||'')+'">'+esc(v)+'</div><div class="n">'+esc(n)+'</div></div>'; }
@@ -3683,9 +3731,8 @@ vInicio = function(){
     return '<button type="button" class="frow" data-ir="clientes" data-f="' + e[0] + '"><span class="fr-t"><b>' + esc(e[1]) + '</b><span class="tag">' + cs.length + (cs.length === 1 ? ' cliente' : ' clientes') + (v ? ' · ' + usd(v) : '') + '</span></span><span class="fr-b"><i style="width:' + Math.round(cs.length / max * 100) + '%"></i></span></button>';
   }).join('') + '<p class="tag" style="margin-top:10px">' + tot + (tot === 1 ? ' cliente abierto' : ' clientes abiertos') + ' en total.</p></div>';
   h += '<div class="tc-grid">' + dec + fun + '</div>';
-  h += bloqueCobros();
-  h += '<div class="block"><h3>Lo último que pasó</h3>' + ((D.eventos || []).length ? '<div class="rows">' + D.eventos.slice(0, 8).map(function(e){
-      return '<button class="row" ' + (e.caso ? 'data-caso="' + esc(e.caso) + '"' : '') + '><span class="what"><span class="who">' + esc(e.cliente || 'Sistema') + '</span> — ' + esc(textoEvento(e)) + '</span><span class="when">' + esc(hace(e.cuando)) + '</span></button>'; }).join('') + '</div>' : '<p class="empty">Aún no hay movimientos.</p>') + '</div>';
+  var bc = bloqueCobros();
+  h += '<div class="hx-duo' + (bc ? '' : ' one') + '">' + bc + bloqueUltimo() + '</div>';
   return '<div class="tc">' + h + '</div>';
 };
 LEGACY.cola02 = ['02','cola02']; LEGACY_NOM.cola02 = 'Cola de trabajo'; CON_VISTAS.cola02 = vCola02;
