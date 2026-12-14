@@ -517,6 +517,26 @@ button.nav-tg{cursor:pointer}button.nav-tg:hover{color:var(--ink)}
 .nav-b .nn{font:700 11.5px var(--head);color:var(--muted);min-width:22px}
 .nav-b .nt{line-height:1.25;font-size:13.5px}
 .nav-b.pr{opacity:.72}
+.nav-car{margin-left:auto;font-size:12px;opacity:.8}
+.te-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 14px}
+.te-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.te-card .te-l{font:600 13px var(--body);color:var(--ink2)}
+.te-card .te-v{font:700 clamp(26px,2.6vw,34px)/1.1 var(--head);letter-spacing:-.02em;color:var(--ink)}
+.te-card.sd .te-v{color:var(--muted);font-size:22px}
+.te-card .te-n{font-size:12.5px;color:var(--ink2);line-height:1.4;min-height:36px}
+.te-card .te-m{margin-top:auto;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:6px}
+.te-card .te-ir{align-self:flex-start;border:0;background:transparent;color:var(--teal);font:600 12.5px var(--body);padding:0;cursor:pointer}
+.te-card .te-ir:hover{text-decoration:underline}
+.te-dep{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;color:var(--ink);display:flex;flex-direction:column;gap:6px;min-width:0}
+.te-dep:hover{border-color:var(--teal)}
+.te-dep h4{margin:0 0 4px;font:700 15px/1.25 var(--head)}
+.te-dep h4 span{color:var(--muted);margin-right:6px;font-size:12px}
+.te-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1.35}
+.te-row i{font-style:normal;font-weight:700;white-space:nowrap}
+.te-row i.sd{font-weight:500;color:var(--muted)}
+.te-dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+@media(max-width:1100px){.te-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.te-grid{grid-template-columns:1fr}}
 .dp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .dp-card{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;color:var(--ink);min-width:0}
 .dp-card:hover{border-color:var(--teal)}
@@ -914,8 +934,9 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
   <nav class="rail" aria-label="Secciones">
     <div class="brand"><img data-logo alt=""><div>Poseidón<small>Panel gerencial</small></div></div>
     <button class="nav-b" data-v="inicio" aria-current="page">Inicio</button>
+    <button class="nav-b" data-v="tablero">Tablero ejecutivo</button>
     <button class="nav-b" data-v="requerimientos">Pedidos entre áreas <span class="dot" id="navRq" hidden></span></button>
-    <button class="nav-b" data-v="departamentos">Departamentos</button>
+    <button class="nav-b" data-v="departamentos" id="navDepBtn" aria-expanded="false">Departamentos <span class="nav-car" aria-hidden="true">▸</span></button>
     <div id="navDeps"></div>
     <span hidden><span id="navAl" hidden></span><span id="navPv" hidden></span></span>
     <a class="nav-ext" href="https://chat.mkposeidon.com/app/login" target="_blank" rel="noopener noreferrer" title="Abrir Chatwoot (CRM) en una pestaña nueva">Chatwoot (CRM) <span aria-hidden="true">↗</span></a>
@@ -2380,7 +2401,7 @@ function ecoSelectP(sel){
     h += '<optgroup label="' + grupos[g] + '">' + it.map(function(x){ return '<option value="' + esc(x.codigo) + '"' + (x.codigo === sel ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</optgroup>'; });
   return h + '</select>';
 }
-var DEP = null, DEP_PRON = false;
+var DEP = null, DEP_PRON = false, DEP_ABIERTO = false;
 var DEP_EST = { marcha:['En marcha','ok'], parte:['En parte','warn'], pronto:['Próximamente','mute'], definir:['Por definir','mute'] };
 // Pantallas del panel que ya existen y pertenecen a cada departamento (atajos)
 var DEP_ATAJOS_VIEJO = { '03':[['clientes','Clientes'],['contratos','Contratos']], '04':[['finanzas','Finanzas'],['proveedores','Proveedores']], '05':[['contratos','Contratos']], '12':[['gerencial','Gerencial']] };
@@ -2423,9 +2444,11 @@ function navDep(d){
 }
 function pintarNavDeps(){
   var c = $('#navDeps'); if (!c) return;
-  if (!DEP) { c.innerHTML = ''; return; }
+  if (/^dep:/.test(VISTA)) DEP_ABIERTO = true;
+  var bt = $('#navDepBtn'); if (bt) { bt.setAttribute('aria-expanded', DEP_ABIERTO ? 'true' : 'false'); var cr = bt.querySelector('.nav-car'); if (cr) cr.textContent = DEP_ABIERTO ? '▾' : '▸'; }
+  if (!DEP || !DEP_ABIERTO) { c.innerHTML = ''; return; }
   var raiz = depRaiz(), vivos = raiz.filter(function(d){ return d.estado === 'marcha' || d.estado === 'parte'; }), pron = raiz.filter(function(d){ return d.estado === 'pronto' || d.estado === 'definir'; });
-  var h = '<div class="nav-gr">Departamentos</div>' + vivos.map(navDep).join('');
+  var h = vivos.map(navDep).join('');
   h += '<button type="button" class="nav-gr nav-tg" id="navPron" aria-expanded="' + DEP_PRON + '">Próximamente (' + pron.length + ') <span aria-hidden="true">' + (DEP_PRON ? '▾' : '▸') + '</span></button>';
   if (DEP_PRON) h += pron.map(navDep).join('');
   c.innerHTML = h;
@@ -2514,6 +2537,34 @@ function kpisHtml(n){
     return kpi(k.nombre, tiene ? String(k.valor) : 'Sin dato', (tiene ? (k.detalle || '') : (k.falta || 'Todavía no se mide')) + (k.meta ? ' · Meta: ' + k.meta : ''));
   }).join('') + '</div></div>';
 }
+
+/* ── Tablero ejecutivo (8 indicadores maestros + métricas por departamento) ── */
+function teTarjeta(k){
+  var tiene = k.valor != null, du = k.duenio && depPorNum(k.duenio);
+  return '<div class="te-card' + (tiene ? '' : ' sd') + '"><div class="te-l">' + esc(k.nombre) + '</div><div class="te-v">' + (tiene ? esc(String(k.valor)) : 'Sin dato todavía') + '</div><div class="te-n">' + esc(tiene ? (k.detalle || '') : (k.falta || 'Todavía no se mide')) + '</div><div class="te-m">Meta: ' + esc(k.meta || 'por definir') + '</div>' +
+    (du ? '<button type="button" class="te-ir" data-ir="dep:' + esc(du.numero) + '">Dueño: ' + esc(du.numero + ' ' + du.nombre) + ' →</button>' : '') + '</div>';
+}
+function tabInicio(){
+  var all = KPIS.TE || []; if (!all.length) return '';
+  var te = all.filter(function(k){ return k.valor != null; });
+  return '<div class="block" style="margin-bottom:18px"><h3>Tablero ejecutivo <button type="button" class="btn ghost sm" data-ir="tablero" style="margin-left:10px">Ver tablero completo</button></h3><p class="sub" style="margin:0 0 10px">' + te.length + ' de ' + all.length + ' indicadores maestros ya se miden.</p>' + (te.length ? '<div class="fchips">' + te.map(function(k){ return '<button type="button" class="chip" data-ir="tablero">' + esc(k.nombre) + '<b>' + esc(String(k.valor)) + '</b></button>'; }).join('') + '</div>' : '') + '</div>';
+}
+function vTablero(){
+  var te = KPIS.TE || [];
+  var h = '<h2 class="sec">Tablero ejecutivo</h2><p class="sub">Los 8 indicadores maestros del negocio y, abajo, las métricas de cada departamento. Solo se muestran cifras reales; lo que aún no se mide dice qué falta registrar.</p>';
+  if (!te.length) return h + '<p class="empty">Todavía no se pudieron leer los indicadores. Toca Actualizar.</p>';
+  var ya = te.filter(function(k){ return k.valor != null; }).length;
+  h += '<div class="te-grid">' + te.map(teTarjeta).join('') + '</div>';
+  h += '<p class="sub" style="margin:0 0 18px"><b>' + ya + ' de ' + te.length + '</b> indicadores maestros ya se miden. Con pocos clientes las cifras son de muestra pequeña: cada una dice sobre cuántos casos se calculó.</p>';
+  var deps = depRaiz().filter(function(d){ return (KPIS[d.numero] || []).length; });
+  var tot = 0, med = 0; deps.forEach(function(d){ KPIS[d.numero].forEach(function(k){ tot++; if (k.valor != null) med++; }); });
+  h += '<div class="block"><h3>Métricas por departamento <span class="sub" style="font-weight:500;font-size:13px">· ' + med + ' de ' + tot + ' ya se miden · toca un departamento para ver su detalle</span></h3><div class="te-dgrid">' + deps.map(function(d){
+    return '<button type="button" class="te-dep" data-ir="dep:' + esc(d.numero) + '"><h4><span>' + esc(d.numero) + '</span>' + esc(d.nombre) + '</h4>' + KPIS[d.numero].map(function(k){
+      return '<div class="te-row"><span>' + esc(k.nombre) + '</span><i class="' + (k.valor != null ? '' : 'sd') + '">' + (k.valor != null ? esc(String(k.valor)) : 'Sin dato') + '</i></div>';
+    }).join('') + '</button>';
+  }).join('') + '</div></div>';
+  return h;
+}
 function planesHtml(n){
   var l = PLANES_DEP[n] || []; if (!l.length) return '';
   var est = { completado:['Completado','ok'], por_planificar:['Por planificar','mute'], en_curso:['En curso','warn'] };
@@ -2544,6 +2595,7 @@ function modulosHtml(d){
   return h + '</div></div>';
 }
 function vDepVista(){
+  if (VISTA === 'tablero') return vTablero();
   if (VISTA === 'departamentos') return vDepartamentos();
   if (/^dep:/.test(VISTA)) {
     if (!DEP) return '<p class="empty">No se pudo leer la lista de departamentos.</p>';
@@ -2570,7 +2622,7 @@ enlazar = function(){
   var n = $('#dpNuevo'); if (n) n.addEventListener('click', function(){ abrirReqNuevo(n.dataset.dep); });
 };
 var _irDep0 = ir;
-ir = function(v){ if (LEGACY[v]) { DEP_TAB[LEGACY[v][0]] = v; v = 'dep:' + LEGACY[v][0]; } _irDep0(v); };
+ir = function(v){ if (v === 'departamentos') DEP_ABIERTO = (VISTA === 'departamentos') ? !DEP_ABIERTO : true; if (LEGACY[v]) { DEP_TAB[LEGACY[v][0]] = v; v = 'dep:' + LEGACY[v][0]; } _irDep0(v); };
 var _pintarDep0 = pintar;
 pintar = function(){
   _pintarDep0.apply(this, arguments);
@@ -3849,6 +3901,7 @@ vInicio = function(){
     var cs = D.casos.filter(function(c){ return c.estado === e[0]; }), v = cs.reduce(function(a, c){ return a + (Number(c.proforma_total) || 0); }, 0);
     return '<button type="button" class="frow" data-ir="clientes" data-f="' + e[0] + '"><span class="fr-t"><b>' + esc(e[1]) + '</b><span class="tag">' + cs.length + (cs.length === 1 ? ' cliente' : ' clientes') + (v ? ' · ' + usd(v) : '') + '</span></span><span class="fr-b"><i style="width:' + Math.round(cs.length / max * 100) + '%"></i></span></button>';
   }).join('') + '<p class="tag" style="margin-top:10px">' + tot + (tot === 1 ? ' cliente abierto' : ' clientes abiertos') + ' en total.</p></div>';
+  h += tabInicio();
   h += '<div class="tc-grid">' + dec + fun + '</div>';
   var bc = bloqueCobros();
   h += '<div class="hx-duo' + (bc ? '' : ' one') + '">' + bc + bloqueUltimo() + '</div>';
@@ -4746,7 +4799,7 @@ demoRespuesta = function(accion, extra){
     pl.push({ departamento:'08', numero:0, nombre:'Plan de ejemplo', responsable:'CEO', estado:'completado' }, { departamento:'03', numero:1, nombre:'Plan de ejemplo', responsable:'CEO', estado:'por_planificar' });
     return { ok:true, modulos:ms, planes:pl };
   }
-  if (accion === 'mod_kpis') return { ok:true, kpis:[{ departamento:'03', codigo:'k1', nombre:'Indicador de ejemplo A', meta:'Meta de ejemplo', falta:null, valor:'50 %', detalle:'Dato de ejemplo' }, { departamento:'03', codigo:'k2', nombre:'Indicador de ejemplo B', meta:'Meta de ejemplo', falta:'Falta registrar un dato.', valor:null, detalle:null }] };
+  if (accion === 'mod_kpis') return { ok:true, kpis:[{ departamento:'TE', codigo:'k1', nombre:'Indicador maestro de ejemplo A', meta:'Meta de ejemplo', falta:null, valor:'$1,000', detalle:'Dato de ejemplo', duenio:'04' }, { departamento:'TE', codigo:'k2', nombre:'Indicador maestro de ejemplo B', meta:'Meta de ejemplo', falta:'Falta registrar un dato.', valor:null, detalle:null, duenio:'03' }, { departamento:'TE', codigo:'k3', nombre:'Indicador maestro de ejemplo C', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'03' }, { departamento:'TE', codigo:'k4', nombre:'Indicador maestro de ejemplo D', meta:'Meta de ejemplo', falta:null, valor:'50 %', detalle:'Dato de ejemplo', duenio:'03' }, { departamento:'TE', codigo:'k5', nombre:'Indicador maestro de ejemplo E', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'10' }, { departamento:'TE', codigo:'k6', nombre:'Indicador maestro de ejemplo F', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'01' }, { departamento:'TE', codigo:'k7', nombre:'Indicador maestro de ejemplo G', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'04' }, { departamento:'TE', codigo:'k8', nombre:'Indicador maestro de ejemplo H', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'03' }, { departamento:'03', codigo:'k1', nombre:'Indicador de ejemplo A', meta:'Meta de ejemplo', falta:null, valor:'50 %', detalle:'Dato de ejemplo' }, { departamento:'03', codigo:'k2', nombre:'Indicador de ejemplo B', meta:'Meta de ejemplo', falta:'Falta registrar un dato.', valor:null, detalle:null }] };
   return _demoMod0(accion, extra);
 };
 })();
