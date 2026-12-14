@@ -878,6 +878,7 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
 .rq-fil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 4px}
 .rq-fil input[type=search],.rq-fil select{padding:8px 10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font:inherit;font-size:14px}
 .rq-fil input[type=search]{flex:1 1 240px;min-width:200px}
+.rq-tipos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rq-tipo{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--surface)}.rq-tipo input{margin-top:4px}.rq-tipo b{display:block;font-size:13.5px}.rq-tipo small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.35}.rq-tipo:has(input:checked){border-color:#22d3ee;box-shadow:0 0 0 2px rgba(34,211,238,.25)}
 </style>
 </head>
 <body>
@@ -2090,7 +2091,7 @@ function reqOrden(a, b){
 function filaReq(r){
   var pr = REQ_PRIO[r.prioridad] || REQ_PRIO.normal, es = REQ_EST[r.estado] || ['',''];
   var venc = reqVencido(r);
-  var sub = (reqTipo(r) === 'autorizar' ? '🔐 Pide autorización · ' : '') + (reqPersonal(r) ? 'Tarea mía' : 'De ' + esc(r.creado_por) + ' → ' + esc(r.asignado_a)) +
+  var sub = (reqTipo(r) === 'autorizar' ? '🤝 Pide visto bueno · ' : '') + (reqPersonal(r) ? 'Tarea mía' : 'De ' + esc(r.creado_por) + ' → ' + esc(r.asignado_a)) +
     (r.fecha_limite ? ' · límite ' + (venc ? '<span class="venc">' + esc(reqFecha(r.fecha_limite)) + ' (vencido)</span>' : esc(reqFecha(r.fecha_limite))) : '') +
     ((r.ecosistema || r.caso_codigo) ? ' · ' + esc(ecoNombreP(r.ecosistema || r.caso_codigo)) : '') +
     (r.departamento ? ' · ' + esc(depNombre(r.departamento)) : '') +
@@ -2117,7 +2118,7 @@ function vRequerimientos(){
   var lista = REQ_TAB === 'mios' ? mios : REQ_TAB === 'pedi' ? pedi : REQ_TAB === 'tareas' ? tareas : REQ.filter(function(r){ return !reqPersonal(r); });
   var tab = function(k, t, n){ return '<button type="button" class="chip" data-rqtab="' + k + '" aria-pressed="' + (REQ_TAB === k) + '">' + t + '<b>' + n + '</b></button>'; };
   h += '<div class="rq-top"><div class="rq-tabs">' + tab('mios', 'Para mí', mios.filter(reqAbierto).length) + tab('pedi', 'Que pedí', pedi.filter(function(r){ return r.estado !== 'confirmado'; }).length) + tab('tareas', 'Mis tareas', tareas.filter(reqAbierto).length) + tab('todos', 'Todos', REQ.filter(function(r){ return r.estado !== 'confirmado' && !reqPersonal(r); }).length) + '</div>' +
-    '<span class="rq-new"><button type="button" class="btn ghost" id="rqTarea">+ Nueva tarea mía</button> <button type="button" class="btn" id="rqNuevo">+ Nuevo pedido</button></span></div>';
+    '<span class="rq-new"><button type="button" class="btn ghost" id="rqTarea">+ Nueva tarea mía</button> <button type="button" class="btn" id="rqNuevo">+ Nuevo</button></span></div>';
   var totalLista = lista.length; lista = reqFiltrar(lista);
   var fil = '<div class="rq-fil"><input type="search" id="rqQ" placeholder="Buscar por código, título, persona o área…" aria-label="Buscar pedidos y tareas" value="' + esc(REQ_Q) + '">' +
     '<select id="rqPF" aria-label="Filtrar por prioridad"><option value="">Toda prioridad</option><option value="urgente"' + (REQ_PF === 'urgente' ? ' selected' : '') + '>Urgente</option><option value="normal"' + (REQ_PF === 'normal' ? ' selected' : '') + '>Normal</option><option value="baja"' + (REQ_PF === 'baja' ? ' selected' : '') + '>Puede esperar</option></select>' +
@@ -2172,7 +2173,7 @@ function pintarReqDet(d, aviso){
   }).join('') : '<p class="empty" style="padding:6px 0">Aún no hay comentarios.</p>') + '</div>';
   var acc = [];
   if (soyDestino && r.estado === 'creado') acc.push(['rqTomar', 'Tomarlo (en proceso)', 'ghost']);
-  if (soyDestino && reqAbierto(r) && reqTipo(r) === 'autorizar' && !reqPersonal(r)) { acc.push(['rqAutorizar', '✅ Autorizar', '']); acc.push(['rqNoAutorizar', '⛔ No autorizar', 'ghost']); }
+  if (soyDestino && reqAbierto(r) && reqTipo(r) === 'autorizar' && !reqPersonal(r)) { acc.push(['rqAutorizar', '✅ Dar visto bueno', '']); acc.push(['rqNoAutorizar', '⛔ No autorizar', 'ghost']); }
   else if (soyDestino && reqAbierto(r)) acc.push(['rqRealizar', 'Marcar como realizado', '']);
   if (soyOrigen && r.estado === 'realizado') acc.push(['rqConfirmar', 'Confirmar que está bien', '']);
   if (soyOrigen && (r.estado === 'realizado' || r.estado === 'confirmado')) acc.push(['rqReabrir', 'Reabrir', 'ghost']);
@@ -2203,8 +2204,8 @@ function enlazarReqDet(r){
   var A = {
     rqTomar: function(){ reqEjecutar('req_tomar', function(){ return {}; }, 'Listo: quedó en proceso.'); },
     rqRealizar: function(){ reqEjecutar('req_realizar', function(t){ return t.trim().length < 3 ? { __error: 'Deja un comentario de cierre para que sepan qué se hizo.' } : { comentario: t }; }, 'Marcado como realizado. Ya le aparece a quien lo pidió.'); },
-    rqAutorizar: function(){ reqEjecutar('req_realizar', function(t){ return { comentario: 'AUTORIZADO' + (t.trim() ? ': ' + t.trim() : '') }; }, 'Autorizado. Ya le aparece a quien lo pidió.'); },
-    rqNoAutorizar: function(){ reqEjecutar('req_realizar', function(t){ return t.trim().length < 3 ? { __error: 'Cuéntale por qué no se autoriza.' } : { comentario: 'NO AUTORIZADO: ' + t.trim() }; }, 'Quedó como no autorizado. Se lo avisamos a quien lo pidió.'); },
+    rqAutorizar: function(){ reqEjecutar('req_realizar', function(t){ return { comentario: 'VISTO BUENO DADO' + (t.trim() ? ': ' + t.trim() : '') }; }, 'Visto bueno dado. Quien lo pidió lo confirma.'); },
+    rqNoAutorizar: function(){ reqEjecutar('req_realizar', function(t){ return t.trim().length < 3 ? { __error: 'Cuéntale por qué no se autoriza.' } : { comentario: 'NO ESTÁ DE ACUERDO: ' + t.trim() }; }, 'Quedó como no autorizado. Se lo avisamos a quien lo pidió.'); },
     rqConfirmar: function(){ reqEjecutar('req_confirmar', function(t){ return { comentario: t }; }, 'Confirmado. Pedido cerrado.'); },
     rqReabrir: function(){ reqEjecutar('req_reabrir', function(t){ return t.trim().length < 3 ? { __error: 'Cuéntame qué falta para poder reabrirlo.' } : { comentario: t }; }, 'Reabierto: vuelve a estar en proceso.'); },
     rqComentar: function(){ reqEjecutar('req_comentar', function(t){ return t.trim() ? { texto: t } : { __error: 'Escribe el comentario.' }; }, 'Comentario enviado.'); }
@@ -2217,9 +2218,14 @@ function abrirReqNuevo(dep){
   dep = typeof dep === 'string' ? dep : '';
   var yo = rolActual(), otros = REQ_EQUIPO.filter(function(x){ return x !== yo; });
   var casos = (D && D.casos ? D.casos : []).slice().sort(function(a, b){ return String(a._nombre).localeCompare(String(b._nombre)); });
-  var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">NUEVO PEDIDO</div><h3>¿Qué necesitas?</h3>' +
+  var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">NUEVO</div><h3>¿Qué necesitas hacer?</h3>' +
     '<form class="fm" id="rqForm" autocomplete="off" style="margin-top:14px">' +
-    '<label class="fld" style="grid-column:1/-1">¿Qué tipo de pedido es?<select name="tipo_ped"><option value="hacer">Que hagan algo (tarea o trabajo)</option><option value="autorizar">Pedir autorización (una decisión, un visto bueno)</option><option value="dinero">Pedir dinero (compra o pago: firman los dos)</option></select></label>' +
+    '<div class="rq-tipos" style="grid-column:1/-1">' +
+      [['tarea','📝','Mi tarea','Algo que me toca hacer y no quiero olvidar. Solo la veo yo.'],
+       ['hacer','📨','Pedirle algo a ' + (otros[0] || 'la otra persona'),'Quiero que haga un trabajo en un área. Le llega a su bandeja.'],
+       ['autorizar','🤝','Visto bueno (decisión de los dos)','Una decisión que no tomo solo: elegir, aprobar, cambiar algo. ' + (otros[0] || 'La otra persona') + ' responde Sí o No.'],
+       ['dinero','💵','Compra o pago','Se necesita gastar dinero. Firman los dos antes de pagar.']].map(function(t, i){
+        return '<label class="rq-tipo"><input type="radio" name="tipo_ped" value="' + t[0] + '"' + (i === 1 ? ' checked' : '') + '><span><b>' + t[1] + ' ' + t[2] + '</b><small>' + t[3] + '</small></span></label>'; }).join('') + '</div>' +
     '<p class="tag" id="rqTipoAy" style="grid-column:1/-1;margin:-6px 0 0"></p>' +
     '<label class="fld" style="grid-column:1/-1">Título<input name="titulo" required minlength="3" maxlength="140" placeholder="Ej. Ajustar el reporte de ingresos"></label>' +
     '<label class="fld" style="grid-column:1/-1">Qué se necesita<textarea name="descripcion" required maxlength="4000" placeholder="Explica con detalle lo que necesitas, para qué y cómo debería quedar."></textarea></label>' +
@@ -2230,12 +2236,20 @@ function abrirReqNuevo(dep){
     '<label class="fld">Departamento (opcional)<select name="departamento"><option value="">— General —</option>' + (DEP || []).map(function(x){ return '<option value="' + esc(x.numero) + '"' + (x.numero === dep ? ' selected' : '') + '>' + esc(x.numero + ' · ' + x.nombre) + '</option>'; }).join('') + '</select></label>' +
     '<div id="rqDin" style="display:none;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:12px"><label class="fld">Monto (USD)<input name="din_monto" type="number" min="0.01" step="0.01"></label><label class="fld">A quién se le paga<input name="din_benef" maxlength="80" placeholder="Proveedor o tienda"></label>' +
     '<label class="fld" style="grid-column:1/-1">Tipo de gasto<select name="din_origen"><option value="compra">Compra interna (equipos, muebles, oficina)</option><option value="proveedor">Proveedor o servicio</option><option value="freelancer">Honorarios o freelancer</option><option value="otro">Otro</option></select></label></div>' +
-    '<div class="fgo"><button class="btn" type="submit">Crear pedido</button><span class="msg" id="rqMsg" role="status"></span></div></form></div>';
+    '<div class="fgo"><button class="btn" type="submit">Enviar</button><span class="msg" id="rqMsg" role="status"></span></div></form></div>';
   REQ_ABIERTO = null; reqMostrar(h); reqPanel().dataset.id = '';
   $('#rqCerrar').addEventListener('click', cerrarReq);
   var f = $('#rqForm'); f.elements.titulo.focus();
-  var rqAy = { hacer:'', autorizar:'La otra persona verá «Autorizar» y «No autorizar»; tú confirmas al final.', dinero:'Se crea una solicitud de desembolso: quien la pide ya firma, la otra persona firma después. Al autorizarse queda pendiente registrar el gasto.' };
-  f.elements.tipo_ped.addEventListener('change', function(){ var t = f.elements.tipo_ped.value; $('#rqTipoAy').textContent = rqAy[t]; $('#rqDin').style.display = t === 'dinero' ? 'grid' : 'none'; f.elements.descripcion.placeholder = t === 'dinero' ? 'Para qué es y por qué se necesita (obligatorio en compras).' : 'Explica con detalle lo que necesitas, para qué y cómo debería quedar.'; });
+  var rqAy = { hacer:'', autorizar:'Tú ya das tu visto bueno al pedirlo. ' + (otros[0] || 'La otra persona') + ' verá «Dar visto bueno» y «No autorizar». Queda decidido cuando tú confirmas.', dinero:'Se crea una solicitud: quien la pide ya firma, la otra persona firma después. Al firmar los dos queda pendiente registrar el gasto.', tarea:'' };
+  var rqTit = function(){ return f.elements.tipo_ped.value; };
+  f.addEventListener('change', function(ev){
+    if (!ev.target || ev.target.name !== 'tipo_ped') return;
+    var t = rqTit();
+    if (t === 'tarea') { abrirTareaNueva(); return; }
+    $('#rqTipoAy').textContent = rqAy[t]; $('#rqDin').style.display = t === 'dinero' ? 'grid' : 'none';
+    f.elements.descripcion.placeholder = t === 'dinero' ? 'Para qué es y por qué se necesita (obligatorio).' : t === 'autorizar' ? 'Qué decisión hay que tomar, qué opciones hay y cuál recomiendas.' : 'Explica con detalle lo que necesitas, para qué y cómo debería quedar.';
+    f.elements.titulo.placeholder = t === 'autorizar' ? 'Ej. Cambiar el color de la marca' : t === 'dinero' ? 'Ej. Televisor para la oficina' : 'Ej. Ajustar el reporte de ingresos';
+  });
   f.addEventListener('submit', function(e){
     e.preventDefault();
     var tp = f.elements.tipo_ped.value;
@@ -2249,7 +2263,7 @@ function abrirReqNuevo(dep){
       return;
     }
     var d = { quien: rolActual() }; ['titulo','descripcion','asignado_a','prioridad','fecha_limite','ecosistema','departamento'].forEach(function(k){ d[k] = f.elements[k].value; });
-    if (tp === 'autorizar') d.titulo = '🔐 Autorizar: ' + d.titulo;
+    if (tp === 'autorizar') d.titulo = '🤝 Visto bueno: ' + d.titulo;
     var btn = f.querySelector('button[type=submit]'); btn.disabled = true; reqMsg('Creando…', true);
     api('req_crear', d).then(function(r){
       if (r && r.ok === true && tp === 'autorizar') { api('pedido_tipo', { id: r.requerimiento.id, tipo: 'autorizar', quien: rolActual() }).then(function(){ REQ_TIPOS[r.requerimiento.id] = 'autorizar'; }); }
