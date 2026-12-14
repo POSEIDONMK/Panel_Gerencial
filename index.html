@@ -2066,7 +2066,10 @@ function reqHayFiltro(){ return !!(REQ_Q.trim() || REQ_PF || REQ_VENC || REQ_ORD
 var REQ_EQUIPO = ['CEO','CIO'];   // para sumar gente: agrégala aquí y en el nodo "Requerimientos Panel" del flujo
 var REQ_PRIO = { urgente:['Urgente','bad'], normal:['Normal',''], baja:['Puede esperar','mute'] };
 var REQ_EST = { creado:['Nuevo','warn'], en_proceso:['En proceso',''], realizado:['Por confirmar','gold'], confirmado:['Confirmado','ok'] };
+var REQ_TIPOS = {};
+function reqTipo(r){ return (r && REQ_TIPOS[r.id]) || 'hacer'; }
 function cargarReq(){
+  api('pedido_tipos', { quien: rolActual() }).then(function(t){ REQ_TIPOS = (t && t.ok === true && t.tipos) ? t.tipos : {}; }).catch(function(){});
   return api('req_listar', { quien: rolActual() }).then(function(r){
     if (r && r.ok === true) { var yo = rolActual(); REQ = (r.requerimientos || []).filter(function(q){ return !reqPersonal(q) || q.asignado_a === yo; }); REQ_HOY = r.hoy; } else { REQ = null; }
   });
@@ -2087,7 +2090,7 @@ function reqOrden(a, b){
 function filaReq(r){
   var pr = REQ_PRIO[r.prioridad] || REQ_PRIO.normal, es = REQ_EST[r.estado] || ['',''];
   var venc = reqVencido(r);
-  var sub = (reqPersonal(r) ? 'Tarea mía' : 'De ' + esc(r.creado_por) + ' → ' + esc(r.asignado_a)) +
+  var sub = (reqTipo(r) === 'autorizar' ? '🔐 Pide autorización · ' : '') + (reqPersonal(r) ? 'Tarea mía' : 'De ' + esc(r.creado_por) + ' → ' + esc(r.asignado_a)) +
     (r.fecha_limite ? ' · límite ' + (venc ? '<span class="venc">' + esc(reqFecha(r.fecha_limite)) + ' (vencido)</span>' : esc(reqFecha(r.fecha_limite))) : '') +
     ((r.ecosistema || r.caso_codigo) ? ' · ' + esc(ecoNombreP(r.ecosistema || r.caso_codigo)) : '') +
     (r.departamento ? ' · ' + esc(depNombre(r.departamento)) : '') +
@@ -2169,7 +2172,8 @@ function pintarReqDet(d, aviso){
   }).join('') : '<p class="empty" style="padding:6px 0">Aún no hay comentarios.</p>') + '</div>';
   var acc = [];
   if (soyDestino && r.estado === 'creado') acc.push(['rqTomar', 'Tomarlo (en proceso)', 'ghost']);
-  if (soyDestino && reqAbierto(r)) acc.push(['rqRealizar', 'Marcar como realizado', '']);
+  if (soyDestino && reqAbierto(r) && reqTipo(r) === 'autorizar' && !reqPersonal(r)) { acc.push(['rqAutorizar', '✅ Autorizar', '']); acc.push(['rqNoAutorizar', '⛔ No autorizar', 'ghost']); }
+  else if (soyDestino && reqAbierto(r)) acc.push(['rqRealizar', 'Marcar como realizado', '']);
   if (soyOrigen && r.estado === 'realizado') acc.push(['rqConfirmar', 'Confirmar que está bien', '']);
   if (soyOrigen && (r.estado === 'realizado' || r.estado === 'confirmado')) acc.push(['rqReabrir', 'Reabrir', 'ghost']);
   if (soyOrigen || soyDestino) {
@@ -2199,6 +2203,8 @@ function enlazarReqDet(r){
   var A = {
     rqTomar: function(){ reqEjecutar('req_tomar', function(){ return {}; }, 'Listo: quedó en proceso.'); },
     rqRealizar: function(){ reqEjecutar('req_realizar', function(t){ return t.trim().length < 3 ? { __error: 'Deja un comentario de cierre para que sepan qué se hizo.' } : { comentario: t }; }, 'Marcado como realizado. Ya le aparece a quien lo pidió.'); },
+    rqAutorizar: function(){ reqEjecutar('req_realizar', function(t){ return { comentario: 'AUTORIZADO' + (t.trim() ? ': ' + t.trim() : '') }; }, 'Autorizado. Ya le aparece a quien lo pidió.'); },
+    rqNoAutorizar: function(){ reqEjecutar('req_realizar', function(t){ return t.trim().length < 3 ? { __error: 'Cuéntale por qué no se autoriza.' } : { comentario: 'NO AUTORIZADO: ' + t.trim() }; }, 'Quedó como no autorizado. Se lo avisamos a quien lo pidió.'); },
     rqConfirmar: function(){ reqEjecutar('req_confirmar', function(t){ return { comentario: t }; }, 'Confirmado. Pedido cerrado.'); },
     rqReabrir: function(){ reqEjecutar('req_reabrir', function(t){ return t.trim().length < 3 ? { __error: 'Cuéntame qué falta para poder reabrirlo.' } : { comentario: t }; }, 'Reabierto: vuelve a estar en proceso.'); },
     rqComentar: function(){ reqEjecutar('req_comentar', function(t){ return t.trim() ? { texto: t } : { __error: 'Escribe el comentario.' }; }, 'Comentario enviado.'); }
@@ -2213,6 +2219,8 @@ function abrirReqNuevo(dep){
   var casos = (D && D.casos ? D.casos : []).slice().sort(function(a, b){ return String(a._nombre).localeCompare(String(b._nombre)); });
   var h = '<div class="rq-det"><button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-cod">NUEVO PEDIDO</div><h3>¿Qué necesitas?</h3>' +
     '<form class="fm" id="rqForm" autocomplete="off" style="margin-top:14px">' +
+    '<label class="fld" style="grid-column:1/-1">¿Qué tipo de pedido es?<select name="tipo_ped"><option value="hacer">Que hagan algo (tarea o trabajo)</option><option value="autorizar">Pedir autorización (una decisión, un visto bueno)</option><option value="dinero">Pedir dinero (compra o pago: firman los dos)</option></select></label>' +
+    '<p class="tag" id="rqTipoAy" style="grid-column:1/-1;margin:-6px 0 0"></p>' +
     '<label class="fld" style="grid-column:1/-1">Título<input name="titulo" required minlength="3" maxlength="140" placeholder="Ej. Ajustar el reporte de ingresos"></label>' +
     '<label class="fld" style="grid-column:1/-1">Qué se necesita<textarea name="descripcion" required maxlength="4000" placeholder="Explica con detalle lo que necesitas, para qué y cómo debería quedar."></textarea></label>' +
     '<label class="fld">Para<select name="asignado_a">' + otros.map(function(x){ return '<option value="' + x + '">' + x + '</option>'; }).join('') + '</select></label>' +
@@ -2220,15 +2228,31 @@ function abrirReqNuevo(dep){
     '<label class="fld">Fecha límite (opcional)<input name="fecha_limite" type="date" min="' + esc(REQ_HOY || '') + '"></label>' +
     '<label class="fld">Ecosistema (opcional)' + ecoSelectP() + '</label>' +
     '<label class="fld">Departamento (opcional)<select name="departamento"><option value="">— General —</option>' + (DEP || []).map(function(x){ return '<option value="' + esc(x.numero) + '"' + (x.numero === dep ? ' selected' : '') + '>' + esc(x.numero + ' · ' + x.nombre) + '</option>'; }).join('') + '</select></label>' +
+    '<div id="rqDin" style="display:none;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:12px"><label class="fld">Monto (USD)<input name="din_monto" type="number" min="0.01" step="0.01"></label><label class="fld">A quién se le paga<input name="din_benef" maxlength="80" placeholder="Proveedor o tienda"></label>' +
+    '<label class="fld" style="grid-column:1/-1">Tipo de gasto<select name="din_origen"><option value="compra">Compra interna (equipos, muebles, oficina)</option><option value="proveedor">Proveedor o servicio</option><option value="freelancer">Honorarios o freelancer</option><option value="otro">Otro</option></select></label></div>' +
     '<div class="fgo"><button class="btn" type="submit">Crear pedido</button><span class="msg" id="rqMsg" role="status"></span></div></form></div>';
   REQ_ABIERTO = null; reqMostrar(h); reqPanel().dataset.id = '';
   $('#rqCerrar').addEventListener('click', cerrarReq);
   var f = $('#rqForm'); f.elements.titulo.focus();
+  var rqAy = { hacer:'', autorizar:'La otra persona verá «Autorizar» y «No autorizar»; tú confirmas al final.', dinero:'Se crea una solicitud de desembolso: quien la pide ya firma, la otra persona firma después. Al autorizarse queda pendiente registrar el gasto.' };
+  f.elements.tipo_ped.addEventListener('change', function(){ var t = f.elements.tipo_ped.value; $('#rqTipoAy').textContent = rqAy[t]; $('#rqDin').style.display = t === 'dinero' ? 'grid' : 'none'; f.elements.descripcion.placeholder = t === 'dinero' ? 'Para qué es y por qué se necesita (obligatorio en compras).' : 'Explica con detalle lo que necesitas, para qué y cómo debería quedar.'; });
   f.addEventListener('submit', function(e){
     e.preventDefault();
+    var tp = f.elements.tipo_ped.value;
+    if (tp === 'dinero') {
+      var dm = Number(f.elements.din_monto.value); if (!(dm > 0)) { reqMsg('Escribe el monto que se necesita.'); return; }
+      var bt0 = f.querySelector('button[type=submit]'); bt0.disabled = true; reqMsg('Enviando…', true);
+      api('desemb_crear', { quien: rolActual(), concepto: f.elements.titulo.value, monto: dm, beneficiario: f.elements.din_benef.value, origen_tipo: f.elements.din_origen.value, justificacion: f.elements.descripcion.value, ecosistema: f.elements.ecosistema.value, vence: f.elements.fecha_limite.value }).then(function(r){
+        if (r && r.ok === true) { reqMsg('Listo: ' + (r.desembolso && r.desembolso.codigo || 'la solicitud') + ' quedó firmada de tu lado. La otra persona recibió el aviso; la ve en Finanzas y auditoría → Desembolsos.', true); }
+        else { bt0.disabled = false; reqMsg(limpio((r && r.mensaje) || 'No se pudo enviar.')); }
+      });
+      return;
+    }
     var d = { quien: rolActual() }; ['titulo','descripcion','asignado_a','prioridad','fecha_limite','ecosistema','departamento'].forEach(function(k){ d[k] = f.elements[k].value; });
+    if (tp === 'autorizar') d.titulo = '🔐 Autorizar: ' + d.titulo;
     var btn = f.querySelector('button[type=submit]'); btn.disabled = true; reqMsg('Creando…', true);
     api('req_crear', d).then(function(r){
+      if (r && r.ok === true && tp === 'autorizar') { api('pedido_tipo', { id: r.requerimiento.id, tipo: 'autorizar', quien: rolActual() }).then(function(){ REQ_TIPOS[r.requerimiento.id] = 'autorizar'; }); }
       if (r && r.ok === true) { REQ_TAB = 'pedi'; cargarReq().then(function(){ pintar(); abrirReq(r.requerimiento.id, 'Creado: ' + r.requerimiento.codigo + '. Ya le aparece en su bandeja.'); }); }
       else { btn.disabled = false; reqMsg(limpio((r && r.mensaje) || 'No se pudo crear.')); }
     });
@@ -2938,7 +2962,13 @@ var CON_AUDT = [
 ];
 function conFecha(f){ f = String(f||''); return f.length >= 10 ? f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4) : '—'; }
 function conMsg(t, ok){ var m = $('#conMsg'); if (m) { m.className = 'msg' + (ok ? ' ok' : ''); m.textContent = t || ''; } }
-var CON_RET = {}, DEMO_RET = {};
+var CON_RET = {}, DEMO_RET = {}, DES_LIGAR = null;
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-desgasto]'); if (!b) return;
+  var j = {}; try { j = JSON.parse(b.dataset.dj || '{}'); } catch (x) {}
+  DES_LIGAR = b.dataset.desgasto;
+  conRefrescar(function(){ conNuevo({ tipo:'gasto', monto:j.monto, descripcion:(j.concepto || '') + ' (' + (j.codigo || '') + ')', proveedor:j.beneficiario || '', categoria:j.categoria || '', pagado_por:'empresa', __des:true }); });
+});
 function conRetCargar(){ return api('ret_listar', { quien: rolActual() }).then(function(r){ CON_RET = {}; if (r && r.ok === true) (r.retenciones || []).forEach(function(x){ CON_RET[x.transaccion_id] = x; }); }).catch(function(){}); }
 function conCargar(){
   if (CON_CARGANDO) return Promise.resolve();
@@ -3181,6 +3211,7 @@ function conLeerForm(f, tipo, soloCambios, orig){
 }
 function conNuevo(pre){
   pre = pre || {};
+  if (!pre.__des) DES_LIGAR = null;
   CON_ABIERTO = null; REQ_ABIERTO = null; SOL_ABIERTO = null;
   var h = '<button type="button" class="btn ghost sm rq-x" id="rqCerrar">Cerrar</button><div class="rq-det"><div class="rq-cod">NUEVO MOVIMIENTO</div><h3>Registrar un cobro o un pago</h3>' +
     '<div class="fchips" style="margin:10px 0"><button type="button" class="chip" data-nt="gasto" aria-pressed="true">Egreso (pagué)</button><button type="button" class="chip" data-nt="ingreso" aria-pressed="false">Ingreso (cobré)</button></div><div id="conForm"></div></div>';
@@ -3199,6 +3230,7 @@ function conNuevo(pre){
       api('con_crear', d).then(function(r){
         if (!r || r.ok !== true) { btn.disabled = false; conMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); return; }
         var arch = f.elements.archivo.files[0], id = r.movimiento.id;
+        if (DES_LIGAR && tipo === 'gasto') { var dl = DES_LIGAR; DES_LIGAR = null; api('desemb_pagado', { id: dl, transaccion_id: id, nota: 'Gasto registrado en Movimientos', quien: rolActual() }); }
         var fin0 = function(av){ conRefrescar(function(){ conAbrir(id, av); }); };
         var fin = fin0;
         if (tipo === 'ingreso' && f.elements.hay_ret && f.elements.hay_ret.checked) {
@@ -4155,12 +4187,14 @@ function vDesemb04(){
   h += '<div class="block"><h3>Desembolsos y solicitudes de compra</h3>' + (L.length ? '<div class="rows">' + L.map(function(d){
     var e = DES_EST[d.estado] || ['', d.estado], miFirma = yo === 'CEO' ? d.autorizo_ceo : d.autorizo_cio, acts = '';
     if (d.estado === 'pendiente' && !miFirma) acts += opsBtn('Autorizar como ' + yo, 'desemb_autorizar', { id: d.id }) + ' ';
+    var faltaGasto = (d.estado === 'autorizado' || d.estado === 'pagado') && !d.transaccion_id;
+    if (faltaGasto) acts += '<button type="button" class="btn sm" data-desgasto="' + esc(d.id) + '" data-dj="' + esc(JSON.stringify({ concepto:d.concepto, monto:d.monto, beneficiario:d.beneficiario, categoria:d.categoria, justificacion:d.justificacion, codigo:d.codigo })) + '">Registrar el gasto</button> ';
     if (d.estado === 'autorizado') acts += opsBtn('Marcar pagado', 'desemb_pagado', { id: d.id }, { ask:'nota|Nota del pago (opcional: referencia de la transferencia)' }) + ' ';
     if (d.estado === 'pendiente' || d.estado === 'autorizado') acts += opsBtn('Rechazar', 'desemb_rechazar', { id: d.id }, { ghost:true, ask:'motivo|¿Por qué se rechaza?' });
     return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(d.codigo) + '</span> — ' + esc(d.concepto) + '<br><span class="tag">' + (d.beneficiario ? esc(d.beneficiario) + ' · ' : '') + (d.origen_codigo ? esc(d.origen_codigo) + ' · ' : esc(ORIGEN_N[d.origen_tipo] || '') + ' · ') + (d.vence ? 'vence ' + esc(opsF(d.vence)) + ' · ' : '') + 'creado por ' + esc(d.creado_por) + '</span>' +
       (d.justificacion ? '<br><span class="tag">Para qué: ' + esc(d.justificacion) + (d.categoria ? ' · ' + esc(d.categoria) : '') + (d.ecosistema ? ' · ' + esc(ecoNombreP(d.ecosistema)) : '') + '</span>' : '') +
       (d.motivo ? '<br><span class="tag">Motivo: ' + esc(d.motivo) + '</span>' : '') + (d.pagado_nota ? '<br><span class="tag">' + esc(d.pagado_nota) + '</span>' : '') + '</span>' +
-      '<span class="when" style="text-align:right"><b>' + usd2(d.monto) + '</b><br><span class="pill ' + e[0] + '">' + e[1] + '</span></span>' +
+      '<span class="when" style="text-align:right"><b>' + usd2(d.monto) + '</b><br><span class="pill ' + e[0] + '">' + e[1] + '</span>' + ((d.estado === 'autorizado' || d.estado === 'pagado') && !d.transaccion_id ? '<br><span class="pill warn">Falta registrar el gasto</span>' : '') + '</span>' +
       '<span class="ops-sig">' + opsFirma('CEO', d.autorizo_ceo) + opsFirma('CIO', d.autorizo_cio) + ' ' + acts + '</span></div>';
   }).join('') + '</div>' : opsNoHay('Aún no hay desembolsos. Cuando alguien pida pagar algo —un proveedor, una importación, un evento— aparece aquí para que firmen los dos.')) +
     opsForm('desemb_crear', '+ Pedir un desembolso o una compra', opsInput('concepto', 'Concepto', { max:140, ph:'Ej. Televisor para la oficina' }) + opsInput('beneficiario', 'Beneficiario', { max:80 }) + opsInput('monto', 'Monto (USD)', { t:'number', step:'0.01' }) +
@@ -4598,6 +4632,14 @@ enlazar = function(){
     el.classList.toggle('hot', dentro);
     el.style.setProperty('--mx', dentro ? ((e.clientX - r.left) / r.width - .5).toFixed(2) : 0); el.style.setProperty('--my', dentro ? ((e.clientY - r.top) / r.height - .5).toFixed(2) : 0);
   });
+};
+
+/* demo: tipos de pedido */
+var _demoTipos0 = demoRespuesta, DEMO_TIPOS = {};
+demoRespuesta = function(accion, extra){
+  if (accion === 'pedido_tipos') return { ok:true, tipos:DEMO_TIPOS };
+  if (accion === 'pedido_tipo') { DEMO_TIPOS[extra.id] = extra.tipo; return { ok:true }; }
+  return _demoTipos0(accion, extra);
 };
 })();
 </script>
