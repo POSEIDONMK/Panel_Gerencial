@@ -2038,6 +2038,7 @@ function filaReq(r){
   var venc = reqVencido(r);
   var sub = (reqPersonal(r) ? 'Tarea mía' : 'De ' + esc(r.creado_por) + ' → ' + esc(r.asignado_a)) +
     (r.fecha_limite ? ' · límite ' + (venc ? '<span class="venc">' + esc(reqFecha(r.fecha_limite)) + ' (vencido)</span>' : esc(reqFecha(r.fecha_limite))) : '') +
+    ((r.ecosistema || r.caso_codigo) ? ' · ' + esc(ecoNombreP(r.ecosistema || r.caso_codigo)) : '') +
     (r.departamento ? ' · ' + esc(depNombre(r.departamento)) : '') +
     (r.comentarios ? ' · ' + r.comentarios + ' comentario' + (r.comentarios === 1 ? '' : 's') : '') +
     (r.veces_reabierto ? ' · reabierto ' + r.veces_reabierto + (r.veces_reabierto === 1 ? ' vez' : ' veces') : '');
@@ -2107,7 +2108,7 @@ function pintarReqDet(d, aviso){
     '<div><span>Creado</span><b>' + esc(cuando(r.created_at)) + '</b></div>' +
     (r.fecha_limite ? '<div><span>Fecha límite</span><b>' + esc(reqFecha(r.fecha_limite)) + '</b></div>' : '') +
     (r.departamento ? '<div><span>Departamento</span><b>' + esc(depNombre(r.departamento)) + '</b></div>' : '') +
-    (r.caso_codigo ? '<div><span>Cliente</span><b>' + esc(r.caso_codigo) + '</b></div>' : '') +
+    (r.ecosistema || r.caso_codigo ? '<div><span>Ecosistema</span><b>' + esc(ecoNombreP(r.ecosistema || r.caso_codigo)) + '</b></div>' : '') +
     (r.realizado_en ? '<div><span>Realizado</span><b>' + esc(cuando(r.realizado_en)) + '</b></div>' : '') +
     (r.confirmado_en ? '<div><span>Confirmado</span><b>' + esc(cuando(r.confirmado_en)) + '</b></div>' : '') + '</div>';
   h += '<div class="rq-desc">' + esc(r.descripcion) + '</div>';
@@ -2166,7 +2167,7 @@ function abrirReqNuevo(dep){
     '<label class="fld">Para<select name="asignado_a">' + otros.map(function(x){ return '<option value="' + x + '">' + x + '</option>'; }).join('') + '</select></label>' +
     '<label class="fld">Prioridad<select name="prioridad"><option value="normal">Normal</option><option value="urgente">Urgente</option><option value="baja">Puede esperar</option></select></label>' +
     '<label class="fld">Fecha límite (opcional)<input name="fecha_limite" type="date" min="' + esc(REQ_HOY || '') + '"></label>' +
-    '<label class="fld">Cliente relacionado (opcional)<select name="caso_codigo"><option value="">— Ninguno —</option>' + casos.map(function(c){ return '<option value="' + esc(c.codigo) + '">' + esc(c._nombre) + ' (' + esc(c.codigo) + ')</option>'; }).join('') + '</select></label>' +
+    '<label class="fld">Ecosistema (opcional)' + ecoSelectP() + '</label>' +
     '<label class="fld">Departamento (opcional)<select name="departamento"><option value="">— General —</option>' + (DEP || []).map(function(x){ return '<option value="' + esc(x.numero) + '"' + (x.numero === dep ? ' selected' : '') + '>' + esc(x.numero + ' · ' + x.nombre) + '</option>'; }).join('') + '</select></label>' +
     '<div class="fgo"><button class="btn" type="submit">Crear pedido</button><span class="msg" id="rqMsg" role="status"></span></div></form></div>';
   REQ_ABIERTO = null; reqMostrar(h); reqPanel().dataset.id = '';
@@ -2174,7 +2175,7 @@ function abrirReqNuevo(dep){
   var f = $('#rqForm'); f.elements.titulo.focus();
   f.addEventListener('submit', function(e){
     e.preventDefault();
-    var d = { quien: rolActual() }; ['titulo','descripcion','asignado_a','prioridad','fecha_limite','caso_codigo','departamento'].forEach(function(k){ d[k] = f.elements[k].value; });
+    var d = { quien: rolActual() }; ['titulo','descripcion','asignado_a','prioridad','fecha_limite','ecosistema','departamento'].forEach(function(k){ d[k] = f.elements[k].value; });
     var btn = f.querySelector('button[type=submit]'); btn.disabled = true; reqMsg('Creando…', true);
     api('req_crear', d).then(function(r){
       if (r && r.ok === true) { REQ_TAB = 'pedi'; cargarReq().then(function(){ pintar(); abrirReq(r.requerimiento.id, 'Creado: ' + r.requerimiento.codigo + '. Ya le aparece en su bandeja.'); }); }
@@ -2241,7 +2242,7 @@ demoRespuesta = function(accion, extra){
   if (accion === 'req_listar') return { ok:true, hoy:hoyI, equipo:['CEO','CIO'], requerimientos:DEMO_REQ.lista.slice().sort(function(a, b){ return b.numero - a.numero; }).map(pub) };
   if (accion === 'req_crear') {
     if (!x.titulo || x.titulo.trim().length < 3) return { ok:false, mensaje:'Escribe un título para el pedido (mínimo 3 letras).' };
-    var q = { id:'r' + (++DEMO_REQ.n), numero:DEMO_REQ.n, codigo:pad(DEMO_REQ.n), titulo:x.titulo, descripcion:x.descripcion || '', prioridad:x.prioridad || 'normal', estado:'creado', creado_por:yo, asignado_a:x.asignado_a, caso_codigo:x.caso_codigo || null, departamento:x.departamento || null, fecha_limite:x.fecha_limite || null, nota_cierre:null, veces_reabierto:0, created_at:ahora, comentarios:[], historial:[] };
+    var q = { id:'r' + (++DEMO_REQ.n), numero:DEMO_REQ.n, codigo:pad(DEMO_REQ.n), titulo:x.titulo, descripcion:x.descripcion || '', prioridad:x.prioridad || 'normal', estado:'creado', creado_por:yo, asignado_a:x.asignado_a, caso_codigo:/^CLI-/.test(x.ecosistema || '') ? x.ecosistema : null, ecosistema:x.ecosistema || null, departamento:x.departamento || null, fecha_limite:x.fecha_limite || null, nota_cierre:null, veces_reabierto:0, created_at:ahora, comentarios:[], historial:[] };
     evento(q, 'creado', 'Para ' + q.asignado_a); DEMO_REQ.lista.push(q); return { ok:true, requerimiento:pub(q) };
   }
   var q2 = g(x.id); if (!q2) return { ok:false, mensaje:'No encuentro ese pedido.' };
@@ -2257,6 +2258,22 @@ demoRespuesta = function(accion, extra){
 
 
 /* ═════════ DEPARTAMENTOS (14 áreas de Poseidón) ═════════ */
+var ECOP = null;
+var ECOP_DEMO = [
+  { codigo:'CLI-002', nombre:'MC DIAGNÓSTICO AUTOMOTRIZ', grupo:'1 Clientes' }, { codigo:'CLI-003', nombre:'Vital 360', grupo:'1 Clientes' },
+  { codigo:'POSEIDON', nombre:'Poseidón (empresa)', grupo:'2 Poseidón' },
+  { codigo:'AFRODITA', nombre:'Afrodita', grupo:'3 Productos' }, { codigo:'ARGOS', nombre:'Argos', grupo:'3 Productos' }, { codigo:'MOTOYA', nombre:'Motoya', grupo:'3 Productos' }, { codigo:'INSECRET', nombre:'InSecret', grupo:'3 Productos' }
+];
+function cargarEcoP(){
+  return api('req_eco_opciones', { quien: rolActual() }).then(function(r){ ECOP = (r && r.ok === true && Array.isArray(r.ecosistemas)) ? r.ecosistemas : null; }).catch(function(){ ECOP = null; });
+}
+function ecoNombreP(c){ var l = ECOP || []; for (var i = 0; i < l.length; i++) if (l[i].codigo === c) return l[i].nombre; return c; }
+function ecoSelectP(sel){
+  var l = ECOP || [], grupos = { '1 Clientes':'Clientes', '2 Poseidón':'Poseidón', '3 Productos':'Productos propios' }, h = '<select name="ecosistema"><option value="">— Ninguno / general —</option>';
+  Object.keys(grupos).forEach(function(g){ var it = l.filter(function(x){ return x.grupo === g; }); if (!it.length) return;
+    h += '<optgroup label="' + grupos[g] + '">' + it.map(function(x){ return '<option value="' + esc(x.codigo) + '"' + (x.codigo === sel ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</optgroup>'; });
+  return h + '</select>';
+}
 var DEP = null, DEP_PRON = false;
 var DEP_EST = { marcha:['En marcha','ok'], parte:['En parte','warn'], pronto:['Próximamente','mute'], definir:['Por definir','mute'] };
 // Pantallas del panel que ya existen y pertenecen a cada departamento (atajos)
@@ -2264,6 +2281,7 @@ var DEP_ATAJOS_VIEJO = { '03':[['clientes','Clientes'],['contratos','Contratos']
 function cargarDep(){
   return api('req_departamentos', { quien: rolActual() }).then(function(r){
     DEP = (r && r.ok === true && Array.isArray(r.departamentos)) ? r.departamentos : null;
+    return cargarEcoP();
   });
 }
 function depPorNum(n){ return (DEP || []).filter(function(d){ return d.numero === n; })[0] || null; }
@@ -2451,6 +2469,7 @@ var DEMO_DEP = [
 var _demoDep0 = demoRespuesta;
 demoRespuesta = function(accion, extra){
   if (accion === 'req_departamentos') return { ok:true, departamentos:DEMO_DEP };
+  if (accion === 'req_eco_opciones') return { ok:true, ecosistemas:ECOP_DEMO };
   return _demoDep0(accion, extra);
 };
 
@@ -2868,10 +2887,12 @@ var CON_AUDT = [
 ];
 function conFecha(f){ f = String(f||''); return f.length >= 10 ? f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4) : '—'; }
 function conMsg(t, ok){ var m = $('#conMsg'); if (m) { m.className = 'msg' + (ok ? ' ok' : ''); m.textContent = t || ''; } }
+var CON_RET = {}, DEMO_RET = {};
+function conRetCargar(){ return api('ret_listar', { quien: rolActual() }).then(function(r){ CON_RET = {}; if (r && r.ok === true) (r.retenciones || []).forEach(function(x){ CON_RET[x.transaccion_id] = x; }); }).catch(function(){}); }
 function conCargar(){
   if (CON_CARGANDO) return Promise.resolve();
   CON_CARGANDO = true;
-  return api('con_listar', { quien: rolActual() }).then(function(r){
+  return Promise.all([conRetCargar(), api('con_listar', { quien: rolActual() })]).then(function(rr){ return rr[1]; }).then(function(r){
     CON_CARGANDO = false;
     CON = (r && r.ok === true) ? r : { error: limpio((r && r.mensaje) || 'No se pudo leer Contabilidad.'), movimientos: [], cierres: [], catalogos: { gasto:[], ingreso:[], metodos:[], pagado_por:[], tipos_soporte:[] } };
   });
@@ -2928,7 +2949,7 @@ function vMovimientos(){
   });
   h += lista.length ? '<table><thead><tr><th>Fecha</th><th>Detalle</th><th class="hide-s">Categoría</th><th>Respaldo</th><th class="r">Monto</th></tr></thead><tbody>' + lista.slice(0, CON_F.lim).map(function(t){
     var esI = t.tipo === 'ingreso';
-    return '<tr class="clic" data-contx="' + t.id + '" tabindex="0"><td class="num">' + conFecha(t.fecha) + '</td><td>' + esc(t.descripcion || '—') + ' ' + conEstadoPill(t) + '<br><span class="tag">' + esc(t.proveedor || t.cliente || 'Sin contraparte') + (t.caso_codigo ? ' · ' + esc(t.caso_codigo) : '') + (t.pagado_por && t.pagado_por !== 'empresa' ? ' · pagó ' + esc(t.pagado_por === 'CEO' ? 'Mario' : 'Alejandro') : '') + '</span></td><td class="hide-s">' + esc(t.categoria || '—') + '</td><td>' + conSoportePill(t) + '</td><td class="r num ' + (esI ? 'pos' : 'neg') + '">' + (esI ? '+' : '−') + usd(t.monto, true) + '</td></tr>';
+    return '<tr class="clic" data-contx="' + t.id + '" tabindex="0"><td class="num">' + conFecha(t.fecha) + '</td><td>' + esc(t.descripcion || '—') + ' ' + conEstadoPill(t) + (CON_RET[t.id] ? ' <span class="pill">retención ' + usd(Number(CON_RET[t.id].renta) + Number(CON_RET[t.id].iva), true) + '</span>' : '') + '<br><span class="tag">' + esc(t.proveedor || t.cliente || 'Sin contraparte') + (t.caso_codigo ? ' · ' + esc(t.caso_codigo) : '') + (t.pagado_por && t.pagado_por !== 'empresa' ? ' · pagó ' + esc(t.pagado_por === 'CEO' ? 'Mario' : 'Alejandro') : '') + '</span></td><td class="hide-s">' + esc(t.categoria || '—') + '</td><td>' + conSoportePill(t) + '</td><td class="r num ' + (esI ? 'pos' : 'neg') + '">' + (esI ? '+' : '−') + usd(t.monto, true) + '</td></tr>';
   }).join('') + '</tbody></table>' + (lista.length > CON_F.lim ? '<p style="margin-top:10px"><button type="button" class="btn ghost" id="conMas">Ver más (' + (lista.length - CON_F.lim) + ' restantes)</button></p>' : '') : '<p class="empty">No hay movimientos con ese filtro. Prueba quitar alguno o registra el primero con el botón de arriba.</p>';
   h += '<p class="sub" style="margin-top:12px">Aquí solo entra dinero ya cobrado o ya pagado. Las proformas y links de pago sin pagar son "pendientes": no cuentan como ingreso.</p></div>';
   return h;
@@ -2953,6 +2974,21 @@ function conDibujar(r, aviso){
     (anul ? '<p class="sub"><b>Anulado</b> por ' + esc(t.anulado_por || '') + ': ' + esc(t.motivo_anulacion || '') + '</p>' : '') +
     '<table><tbody>' + fila('Fecha', conFecha(t.fecha)) + fila(esI ? 'Línea de servicio' : 'Categoría', t.categoria) + fila(esI ? 'Cliente' : 'Proveedor', esI ? t.cliente : t.proveedor) + fila('Código de cliente', t.caso_codigo) + fila('Método de pago', t.metodo_pago) + (esI ? fila('Recibió el dinero', CON_REC[t.recibido_por] || t.recibido_por) : fila('Pagó', CON_PAG[t.pagado_por] || t.pagado_por)) + fila('N.º de factura', t.numero_factura || t.factura_numero) +
     (t.subtotal != null ? fila('Subtotal', usd(t.subtotal, true)) + fila('IVA', usd(t.iva, true)) : '<tr><th style="text-align:left">IVA</th><td><span class="pill warn">sin desglose</span></td></tr>') + fila('Proforma', t.proforma_numero) + fila('Registrado por', t.registrado_por) + '</tbody></table>';
+  if (esI) {
+    var rt = CON_RET[t.id], tieneRetDoc = r.soportes.some(function(x){ return x.tipo === 'retencion'; });
+    h += '<h4 style="margin:18px 0 6px">Retención del cliente</h4>';
+    if (rt) {
+      var tr = Number(rt.renta) + Number(rt.iva);
+      h += '<div class="fm-resumen" style="display:block"><b>Facturado ' + usd(t.monto, true) + '</b> − retenido <b>' + usd(tr, true) + '</b> (renta ' + usd(rt.renta, true) + ' · IVA ' + usd(rt.iva, true) + ') = <b>entró a caja ' + usd(Number(t.monto) - tr, true) + '</b>' +
+        (rt.numero_comprobante ? '<br><span class="tag">Comprobante n.º ' + esc(rt.numero_comprobante) + (rt.fecha_emision ? ' · ' + esc(conFecha(rt.fecha_emision)) : '') + '</span>' : '') +
+        (tieneRetDoc ? '' : '<br><span class="pill warn">Falta subir el comprobante de retención</span> <span class="tag">súbelo abajo en «Tipo de documento»</span>') + '</div>';
+      if (!anul && !cerr) h += '<p style="margin-top:8px"><button type="button" class="btn ghost sm" id="conRetEd">Corregir retención</button> <button type="button" class="btn ghost sm" id="conRetQuitar">Quitar</button></p>';
+    } else {
+      h += '<p class="sub" style="margin:0 0 6px">Sin retención: se asume que la factura entró completa.</p>';
+      if (!anul && !cerr) h += '<button type="button" class="btn ghost sm" id="conRetEd">Registrar retención</button>';
+    }
+    h += '<div id="conRetForm"></div>';
+  }
   h += '<h4 style="margin:18px 0 6px">Soportes (' + r.soportes.length + ')</h4>';
   h += r.soportes.length ? '<div class="rows">' + r.soportes.map(function(s){ return '<div class="row"><span class="what"><span class="who">' + esc(CON_SOP[s.tipo] || s.tipo) + '</span> — ' + esc(s.nombre) + (s.tamano ? ' · ' + Math.max(1, Math.round(s.tamano / 1024)) + ' KB' : '') + '<br><span class="tag">Subido por ' + esc(s.subido_por || s.origen || '') + ' · ' + esc(cuando(s.created_at)) + '</span></span><button type="button" class="btn ghost sm" data-consop="' + esc(s.id) + '"' + (s.externo ? ' data-ext="' + esc(s.url_externa || '') + '"' : '') + '>Ver</button></div>'; }).join('') + '</div>' : '<p class="empty" style="padding:6px 0">' + (esI ? 'Aún no hay factura ni comprobante de este cobro.' : 'Aún no hay factura ni comprobante de este gasto.') + '</p>';
   if (!anul) h += '<form class="fm" id="conSopForm" style="margin-top:10px"><label class="fld">Tipo de documento<select name="tipo_soporte" required>' + CON.catalogos.tipos_soporte.map(function(k){ return '<option value="' + k + '"' + ((esI ? 'factura_emitida' : 'factura_proveedor') === k ? ' selected' : '') + '>' + esc(CON_SOP[k] || k) + '</option>'; }).join('') + '</select></label><label class="fld">Archivo (PDF, JPG, PNG o XML, máx. 6 MB)<input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png,.xml" required></label><div class="fgo"><button class="btn" type="submit">Subir documento</button><span class="msg" id="conSopMsg" role="status"></span></div></form>';
@@ -2960,6 +2996,17 @@ function conDibujar(r, aviso){
   h += '<h4 style="margin:18px 0 6px">Historial</h4>' + (r.historial.length ? '<ul class="dp-ul">' + r.historial.map(function(x){ var d = x.despues && x.antes ? Object.keys(x.despues).map(function(k){ return esc(k) + ': ' + esc(x.antes[k]) + ' → ' + esc(x.despues[k]); }).join('; ') : ''; return '<li><b>' + esc({creado:'Creado',editado:'Editado',anulado:'Anulado',soporte_agregado:'Soporte agregado',unificado:'Nombres unificados'}[x.accion] || x.accion) + '</b> · ' + esc(cuando(x.created_at)) + ' · ' + esc(x.quien === 'CEO' ? 'Mario' : x.quien === 'CIO' ? 'Alejandro' : x.quien) + (d ? '<br><span class="tag">' + d + '</span>' : '') + (x.detalle ? '<br><span class="tag">Motivo: ' + esc(x.detalle) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="empty" style="padding:6px 0">Sin cambios registrados.</p>') + '</div>';
   reqMostrar(h); reqPanel().dataset.id = 'con' + t.id;
   $('#rqCerrar').addEventListener('click', function(){ CON_ABIERTO = null; cerrarReq(); });
+  var bre = $('#conRetEd');
+  if (bre) bre.addEventListener('click', function(){
+    var rt2 = CON_RET[t.id] || {};
+    $('#conRetForm').innerHTML = '<form class="fm" id="conRetF" style="margin-top:10px"><label class="fld">Retención de renta (USD)<input type="number" name="renta" min="0" step="0.01" value="' + esc(rt2.renta || '') + '"></label><label class="fld">Retención de IVA (USD)<input type="number" name="iva" min="0" step="0.01" value="' + esc(rt2.iva || '') + '"></label>' +
+      '<label class="fld">N.º del comprobante<input name="numero_comprobante" maxlength="60" value="' + esc(rt2.numero_comprobante || '') + '"></label><label class="fld">Fecha del comprobante<input type="date" name="fecha_emision" value="' + esc(rt2.fecha_emision || '') + '"></label>' +
+      '<div class="fgo"><button class="btn" type="submit">Guardar retención</button><span class="msg" id="conMsg" role="status"></span></div></form>';
+    $('#conRetF').addEventListener('submit', function(e){ e.preventDefault(); var ff = e.target, d = { transaccion_id: t.id, quien: rolActual() }; ['renta','iva','numero_comprobante','fecha_emision'].forEach(function(k){ d[k] = ff.elements[k].value; });
+      api('ret_guardar', d).then(function(x){ if (x && x.ok === true) conRefrescar(function(){ conAbrir(t.id, 'Retención guardada: a caja entró ' + usd(x.en_caja, true) + '.'); }); else conMsg(limpio((x && x.mensaje) || 'No se pudo guardar.')); }); });
+  });
+  var brq = $('#conRetQuitar');
+  if (brq) brq.addEventListener('click', function(){ if (!confirm('¿Quitar la retención de este ingreso?')) return; api('ret_quitar', { transaccion_id: t.id, quien: rolActual() }).then(function(x){ if (x && x.ok === true) conRefrescar(function(){ conAbrir(t.id, 'Retención quitada.'); }); }); });
   $$('[data-consop]').forEach(function(b){ b.addEventListener('click', function(){
     if (b.dataset.ext) { var u = safeUrl(b.dataset.ext); if (u) window.open(u, '_blank', 'noopener'); return; }
     b.disabled = true; api('con_soporte_ver', { id: b.dataset.consop, quien: rolActual() }).then(function(x){
@@ -3021,6 +3068,13 @@ function conCampos(t, nuevo){
       '<label class="fld">Proveedor<input name="proveedor" required maxlength="120" list="conProvs" value="' + esc(t.proveedor || '') + '"><datalist id="conProvs">' + conProvs().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label>' +
       '<label class="fld">¿Quién lo pagó?' + sel('pagado_por', cat.pagado_por.map(function(k){ return [k, CON_PAG[k] || k]; }), t.pagado_por || 'empresa') + '</label>';
   }
+  if (esI && nuevo) h += sec('🏛️', 'Retenciones', 'Si el cliente te retuvo impuestos, la factura no entra completa a caja') +
+      '<label class="fld" style="grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" name="hay_ret" style="width:auto"> El cliente retuvo impuestos de esta factura</label>' +
+      '<div id="conRetBox" style="display:none;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:12px">' +
+      '<label class="fld">Retención de renta (USD)<input type="number" name="ret_renta" min="0" step="0.01" inputmode="decimal"></label>' +
+      '<label class="fld">Retención de IVA (USD)<input type="number" name="ret_iva" min="0" step="0.01" inputmode="decimal"></label>' +
+      '<label class="fld">N.º del comprobante de retención<input name="ret_numero" maxlength="60" placeholder="001-001-000000045"></label>' +
+      '<label class="fld">Fecha del comprobante<input type="date" name="ret_fecha"></label></div>';
   h += sec('🧾', 'Factura e IVA', 'Opcional, pero ayuda a cerrar el mes') +
     '<label class="fld">N.º de factura (001-001-000000123)<input name="numero_factura" pattern="[0-9]{3}-[0-9]{3}-[0-9]{9}" maxlength="17" value="' + esc(t.numero_factura || '') + '" placeholder="001-001-000000123"></label>' +
     '<label class="fld">Subtotal sin IVA<input type="number" name="subtotal" min="0" step="0.01" value="' + esc(t.subtotal == null ? '' : t.subtotal) + '"></label>' +
@@ -3051,8 +3105,13 @@ function conLigar(f, tipo){
       var pg = g('pagado_por');
       p.push(pg === 'CEO' || pg === 'CIO' ? 'lo pagó <b>' + (pg === 'CEO' ? 'Mario' : 'Alejandro') + '</b>: la empresa le debe reembolsar' : 'pagado por la empresa');
     }
+    if (tipo === 'ingreso' && f.elements.hay_ret && f.elements.hay_ret.checked) {
+      var rr = Number(g('ret_renta')) || 0, ri = Number(g('ret_iva')) || 0;
+      if (rr + ri > 0) p.push(rr + ri < m ? 'retenido <b>' + usd(rr + ri, true) + '</b> · entra a caja <b>' + usd(m - rr - ri, true) + '</b>' : '<span class="neg">lo retenido debe ser menor al total</span>');
+    }
     res.innerHTML = p.join(' · ');
   };
+  if (f.elements.hay_ret) f.elements.hay_ret.addEventListener('change', function(){ var bx = f.querySelector('#conRetBox'); if (bx) bx.style.display = f.elements.hay_ret.checked ? 'grid' : 'none'; });
   var sc = f.elements.caso_codigo;
   if (sc && f.elements.cliente) {
     var cl = f.elements.cliente;
@@ -3089,7 +3148,12 @@ function conNuevo(pre){
       api('con_crear', d).then(function(r){
         if (!r || r.ok !== true) { btn.disabled = false; conMsg(limpio((r && r.mensaje) || 'No se pudo guardar.')); return; }
         var arch = f.elements.archivo.files[0], id = r.movimiento.id;
-        var fin = function(av){ conRefrescar(function(){ conAbrir(id, av); }); };
+        var fin0 = function(av){ conRefrescar(function(){ conAbrir(id, av); }); };
+        var fin = fin0;
+        if (tipo === 'ingreso' && f.elements.hay_ret && f.elements.hay_ret.checked) {
+          var rd = { transaccion_id: id, renta: f.elements.ret_renta.value, iva: f.elements.ret_iva.value, numero_comprobante: f.elements.ret_numero.value, fecha_emision: f.elements.ret_fecha.value, quien: rolActual() };
+          fin = function(av){ api('ret_guardar', rd).then(function(x){ fin0(x && x.ok === true ? av + ' Retención registrada.' : av + ' Ojo: la retención NO se guardó (' + ((x && x.mensaje) || 'error') + '). Regístrala desde aquí.'); }); };
+        }
         if (!arch) return fin('Guardado. Falta subir el soporte: ' + (tipo === 'gasto' ? 'la factura o comprobante del gasto.' : 'la factura emitida.'));
         conLeer(arch).then(function(b64){ return api('con_soporte_subir', { id: id, tipo_soporte: tipo === 'gasto' ? 'factura_proveedor' : 'factura_emitida', nombre: arch.name, contenido_b64: b64, quien: rolActual() }); })
           .then(function(x){ fin(x && x.ok === true ? 'Guardado con su soporte.' : 'Guardado, pero el documento no se pudo subir: ' + ((x && x.mensaje) || 'intenta de nuevo desde aquí.')); }, function(m){ fin('Guardado, pero el documento falló: ' + m); });
@@ -3215,7 +3279,7 @@ enlazar = function(){
 /* demo */
 var _demoCon0 = demoRespuesta;
 demoRespuesta = function(accion, extra){
-  if (!/^con_/.test(accion)) return _demoCon0(accion, extra);
+  if (!/^(con_|ret_)/.test(accion)) return _demoCon0(accion, extra);
   var hoy = ecuNow().toISOString().slice(0,10), mes = hoy.slice(0,7), ant = mesMas(mes, -1) + '-10';
   var mv = [
     { id:3, tipo:'ingreso', estado:'confirmado', monto:230, subtotal:200, iva:30, categoria:'Ecosistemas y agentes IA', recibido_por:'CIO', descripcion:'Suscripción mensual', cliente:'Mc Automotriz', proveedor:null, metodo_pago:'Transferencia', pagado_por:'empresa', fecha:hoy, caso_codigo:'CLI-001', soportes:1, con_factura:true, numero_factura:'001-001-000000045', registrado_por:'Mario' },
@@ -3226,6 +3290,9 @@ demoRespuesta = function(accion, extra){
   if (accion === 'con_ver') { var t = mv.filter(function(x){ return x.id === Number(extra.id); })[0] || mv[0]; return { ok:true, movimiento:t, soportes: t.soportes ? [{ id:'s1', tipo:'factura_proveedor', nombre:'factura.pdf', tamano:48000, subido_por:'CIO', created_at:new Date().toISOString() }] : [], historial:[{ accion:'creado', quien:'CEO', created_at:new Date().toISOString() }] }; }
   if (accion === 'con_auditoria') return { ok:true, resumen:{ gastos_sin_soporte:1, ingresos_sin_factura:0, ingresos_sin_cliente:0, gastos_sin_proveedor:0, categoria_sin_unificar:0, metodo_sin_unificar:0, sin_desglose_iva:1, proformas_como_ingreso:0, posibles_duplicados:0, soportes_repetidos:0 }, listas:{ gastos_sin_soporte:[{ id:2, fecha:ant, monto:57.6, descripcion:'Servidor del mes', contraparte:'DigitalOcean' }], sin_desglose_iva:[{ id:2, fecha:ant, monto:57.6, descripcion:'Servidor del mes', contraparte:'DigitalOcean' }] }, meses_sin_cerrar:[{ mes:ant.slice(0,7), movimientos:2 }], por_reembolsar:{ CEO:57.6, CIO:-120 }, socios_detalle:{ CEO:{ pagados:57.6, recibidos:0 }, CIO:{ pagados:0, recibidos:120 } }, total_movimientos:3 };
   if (accion === 'con_resumen') { var ms = []; for (var i = 0; i < 12; i++) { var k = mesMas(mes, -i); ms.push({ mes:k, ingresos: i === 0 ? 230 : 0, egresos: i === 1 ? 69.1 : 0, iva_ventas: i === 0 ? 30 : 0, iva_compras: i === 1 ? 1.5 : 0, movimientos: i < 2 ? 2 : 0, cerrado:false, resultado: i === 0 ? 230 : i === 1 ? -69.1 : 0 }); } return { ok:true, meses:ms, cierres:[] }; }
+  if (accion === 'ret_listar') return { ok:true, retenciones: Object.keys(DEMO_RET).map(function(k){ return DEMO_RET[k]; }) };
+  if (accion === 'ret_guardar') { var rm = mv.filter(function(x){ return x.id === Number(extra.transaccion_id); })[0], rs = (Number(extra.renta) || 0) + (Number(extra.iva) || 0); if (!(rs > 0)) return { ok:false, mensaje:'Escribe cuánto retuvo el cliente (renta, IVA o ambos).' }; if (rm && rs >= rm.monto) return { ok:false, mensaje:'Lo retenido no puede ser igual o mayor al total de la factura.' }; DEMO_RET[extra.transaccion_id] = { transaccion_id:Number(extra.transaccion_id), renta:Number(extra.renta) || 0, iva:Number(extra.iva) || 0, numero_comprobante:extra.numero_comprobante || null, fecha_emision:extra.fecha_emision || null }; return { ok:true, total:rs, en_caja:rm ? rm.monto - rs : 0 }; }
+  if (accion === 'ret_quitar') { delete DEMO_RET[extra.transaccion_id]; return { ok:true }; }
   if (accion === 'con_crear') return { ok:true, movimiento: Object.assign({ id:99, soportes:0, con_factura:false, estado:'confirmado', registrado_por:'Demo' }, extra) };
   return { ok:true, cambiados:0, id:'demo' };
 };
@@ -3889,13 +3956,14 @@ function abrirTareaNueva(){
     '<label class="fld" style="grid-column:1/-1">Detalle (opcional)<textarea name="descripcion" maxlength="4000" placeholder="Montos, cuentas, con quién hablar…"></textarea></label>' +
     '<label class="fld">Prioridad<select name="prioridad"><option value="normal">Normal</option><option value="urgente">Urgente</option><option value="baja">Puede esperar</option></select></label>' +
     '<label class="fld">Fecha límite (opcional)<input name="fecha_limite" type="date" min="' + esc(REQ_HOY || '') + '"></label>' +
+    '<label class="fld" style="grid-column:1/-1">Ecosistema (opcional)' + ecoSelectP() + '</label>' +
     '<div class="fgo"><button class="btn" type="submit">Guardar tarea</button><span class="msg" id="rqMsg" role="status"></span></div></form></div>';
   REQ_ABIERTO = null; reqMostrar(h); reqPanel().dataset.id = '';
   $('#rqCerrar').addEventListener('click', cerrarReq);
   var f = $('#tarForm'); f.elements.titulo.focus();
   f.addEventListener('submit', function(e){
     e.preventDefault();
-    var d = { quien: rolActual() }; ['titulo','descripcion','prioridad','fecha_limite'].forEach(function(k){ d[k] = f.elements[k].value; });
+    var d = { quien: rolActual() }; ['titulo','descripcion','prioridad','fecha_limite','ecosistema'].forEach(function(k){ d[k] = f.elements[k].value; });
     var b = f.querySelector('button[type=submit]'); b.disabled = true; reqMsg('Guardando…', true);
     api('tarea_crear', d).then(function(r){
       if (r && r.ok === true) { REQ_TAB = 'tareas'; cargarReq().then(function(){ pintar(); abrirReq(r.id, 'Tarea guardada. Cuando termines, entra y pulsa «Finalizar tarea».'); }); }
@@ -3942,7 +4010,7 @@ demoRespuesta = function(accion, extra){
   if (accion === 'chat_enviar') { var t = (x.texto || '').trim(); if (!t) return { ok:false, mensaje:'Escribe un mensaje.' }; DEMO_IX.chat.push({ id:++DEMO_IX.mid, de:yo, para:x.para, texto:t, created_at:ahora, leido_en:null }); return { ok:true }; }
   if (accion === 'tarea_crear') {
     if (!x.titulo || x.titulo.trim().length < 3) return { ok:false, mensaje:'Escribe la tarea (entre 3 y 140 letras).' };
-    var n = ++DEMO_REQ.n, q = { id:'r' + n, numero:n, codigo:'PED-' + String(n).padStart(3,'0'), titulo:x.titulo.trim(), descripcion:x.descripcion || '', prioridad:x.prioridad || 'normal', estado:'en_proceso', creado_por:yo, asignado_a:yo, caso_codigo:null, departamento:null, fecha_limite:x.fecha_limite || null, nota_cierre:null, veces_reabierto:0, created_at:ahora, comentarios:[], historial:[{ accion:'Tarea propia creada', quien:yo, detalle:null, created_at:ahora }] };
+    var n = ++DEMO_REQ.n, q = { id:'r' + n, numero:n, codigo:'PED-' + String(n).padStart(3,'0'), titulo:x.titulo.trim(), descripcion:x.descripcion || '', prioridad:x.prioridad || 'normal', estado:'en_proceso', creado_por:yo, asignado_a:yo, caso_codigo:/^CLI-/.test(x.ecosistema || '') ? x.ecosistema : null, ecosistema:x.ecosistema || null, departamento:null, fecha_limite:x.fecha_limite || null, nota_cierre:null, veces_reabierto:0, created_at:ahora, comentarios:[], historial:[{ accion:'Tarea propia creada', quien:yo, detalle:null, created_at:ahora }] };
     DEMO_REQ.lista.push(q); return { ok:true, id:q.id, numero:n };
   }
   var q2 = g(x.id); if (!q2) return { ok:false, mensaje:'Ese pedido ya no existe.' };
