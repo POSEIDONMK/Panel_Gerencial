@@ -4132,7 +4132,7 @@ function opsPresupLinea(p, ambito, codigo, concepto){
 
 /* ───── 04 · Desembolsos y presupuestos ───── */
 var AMBITO_N = { departamento:'Departamento', plan:'Plan', evento:'Evento', importacion:'Importación' };
-var ORIGEN_N = { evento:'Evento', importacion:'Importación', plan:'Plan', proveedor:'Proveedor', freelancer:'Freelancer', compra:'Compra', otro:'Otro' };
+var ORIGEN_N = { evento:'Evento', importacion:'Importación', plan:'Plan', proveedor:'Proveedor', freelancer:'Freelancer', compra:'Compra interna (ej. TV, equipos, muebles)', otro:'Otro' };
 var DES_EST = { pendiente:['warn','Por autorizar'], autorizado:['ok','Autorizado · por pagar'], pagado:['mute','Pagado'], rechazado:['bad','Rechazado'] };
 function vDesemb04(){
   var D1 = opsGet('des', 'desemb_listar'), P1 = opsGet('pre', 'presup_listar'), G1 = opsGet('gas', 'gasto_sin_etiqueta');
@@ -4149,19 +4149,23 @@ function vDesemb04(){
     kpi('Gastos sin etiquetar', sinEt == null ? '…' : String(sinEt), sinEt ? 'no cuentan en ningún presupuesto' : 'todos tienen destino', sinEt ? 'neg' : 'pos') + '</div>';
   h += '<p class="sub" style="margin-top:12px">Regla de la casa: <b>todo desembolso lo autorizan el CEO y el CIO</b>. Quien lo crea ya firma de su lado; el sistema no mueve dinero, solo registra las firmas y el pago.</p>';
   /* desembolsos */
-  h += '<div class="block"><h3>Desembolsos</h3>' + (L.length ? '<div class="rows">' + L.map(function(d){
+  h += '<div class="block"><h3>Desembolsos y solicitudes de compra</h3>' + (L.length ? '<div class="rows">' + L.map(function(d){
     var e = DES_EST[d.estado] || ['', d.estado], miFirma = yo === 'CEO' ? d.autorizo_ceo : d.autorizo_cio, acts = '';
     if (d.estado === 'pendiente' && !miFirma) acts += opsBtn('Autorizar como ' + yo, 'desemb_autorizar', { id: d.id }) + ' ';
     if (d.estado === 'autorizado') acts += opsBtn('Marcar pagado', 'desemb_pagado', { id: d.id }, { ask:'nota|Nota del pago (opcional: referencia de la transferencia)' }) + ' ';
     if (d.estado === 'pendiente' || d.estado === 'autorizado') acts += opsBtn('Rechazar', 'desemb_rechazar', { id: d.id }, { ghost:true, ask:'motivo|¿Por qué se rechaza?' });
     return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(d.codigo) + '</span> — ' + esc(d.concepto) + '<br><span class="tag">' + (d.beneficiario ? esc(d.beneficiario) + ' · ' : '') + (d.origen_codigo ? esc(d.origen_codigo) + ' · ' : esc(ORIGEN_N[d.origen_tipo] || '') + ' · ') + (d.vence ? 'vence ' + esc(opsF(d.vence)) + ' · ' : '') + 'creado por ' + esc(d.creado_por) + '</span>' +
+      (d.justificacion ? '<br><span class="tag">Para qué: ' + esc(d.justificacion) + (d.categoria ? ' · ' + esc(d.categoria) : '') + (d.ecosistema ? ' · ' + esc(ecoNombreP(d.ecosistema)) : '') + '</span>' : '') +
       (d.motivo ? '<br><span class="tag">Motivo: ' + esc(d.motivo) + '</span>' : '') + (d.pagado_nota ? '<br><span class="tag">' + esc(d.pagado_nota) + '</span>' : '') + '</span>' +
       '<span class="when" style="text-align:right"><b>' + usd2(d.monto) + '</b><br><span class="pill ' + e[0] + '">' + e[1] + '</span></span>' +
       '<span class="ops-sig">' + opsFirma('CEO', d.autorizo_ceo) + opsFirma('CIO', d.autorizo_cio) + ' ' + acts + '</span></div>';
   }).join('') + '</div>' : opsNoHay('Aún no hay desembolsos. Cuando alguien pida pagar algo —un proveedor, una importación, un evento— aparece aquí para que firmen los dos.')) +
-    opsForm('desemb_crear', '+ Nuevo desembolso', opsInput('concepto', 'Concepto', { max:140, ph:'Ej. Pago FOB laptops' }) + opsInput('beneficiario', 'Beneficiario', { max:80 }) + opsInput('monto', 'Monto (USD)', { t:'number', step:'0.01' }) +
-      opsInput('origen_tipo', 'Origen', { sel: Object.keys(ORIGEN_N).map(function(k){ return [k, ORIGEN_N[k]]; }), v:'otro' }) + opsInput('origen_codigo', 'Código de origen (opcional)', { max:24, ph:'EVT-001, IMP-001…' }) + opsInput('vence', 'Fecha límite (opcional)', { t:'date' }), {}, { boton:'Crear y firmar' }) +
-    '<p class="tag" style="margin-top:6px">«Marcar pagado» solo anota que se pagó. El gasto contable lo registra Finanzas con su comprobante.</p></div>';
+    opsForm('desemb_crear', '+ Pedir un desembolso o una compra', opsInput('concepto', 'Concepto', { max:140, ph:'Ej. Televisor para la oficina' }) + opsInput('beneficiario', 'Beneficiario', { max:80 }) + opsInput('monto', 'Monto (USD)', { t:'number', step:'0.01' }) +
+      opsInput('origen_tipo', 'Origen', { sel: Object.keys(ORIGEN_N).map(function(k){ return [k, ORIGEN_N[k]]; }), v:'otro' }) + opsInput('origen_codigo', 'Código de origen (opcional)', { max:24, ph:'EVT-001, IMP-001…' }) + opsInput('vence', 'Fecha límite (opcional)', { t:'date' }) +
+      opsInput('justificacion', 'Para qué es (obligatorio en compras internas)', { area:true, max:600, ph:'Ej. Para las reuniones con clientes en la oficina' }) +
+      opsInput('categoria', 'Categoría del gasto (opcional)', { sel:[['', '— Sin definir —']].concat(['Hosting y Servidores','Software y Licencias','Publicidad','Oficina y Equipos','Internet y Telefonía','Servicios','Sueldos y Honorarios','Impuestos y Tasas','Viáticos y Transporte','Otros Gastos'].map(function(c){ return [c, c]; })) }) +
+      '<label class="fld">Ecosistema (opcional)' + ecoSelectP() + '</label>', {}, { boton:'Crear y firmar' }) +
+    '<p class="tag" style="margin-top:6px">Si lo pides tú, ya queda firmado de tu lado y la otra persona recibe el aviso en su campanita. «Marcar pagado» solo anota que se pagó. El gasto contable lo registra Finanzas con su comprobante.</p></div>';
   /* presupuestos */
   h += '<div class="block"><h3>Presupuestos <span class="sub" style="font-weight:500;font-size:13px">· una sola tabla, con la firma del CEO y la del CIO</span></h3>' + (PR.length ? '<div class="rows">' + PR.map(function(p){
     var miFirma = yo === 'CEO' ? p.aprobado_ceo : p.aprobado_cio;
@@ -4404,7 +4408,7 @@ demoRespuesta = function(accion, extra){
   if (accion === 'gasto_etiquetar') return ok;
   if (accion === 'presup_guardar') { var ex = presDe(String(x.codigo || '').toUpperCase()), n = Number(x.monto); if (!(n > 0)) return mal('El monto debe ser mayor que 0.'); var o = { id:'pr' + Date.now(), ambito:x.ambito, codigo:String(x.codigo || '').toUpperCase(), concepto:x.concepto, monto:n, periodo:x.periodo, aprobado_ceo:yo === 'CEO' ? ahora : null, aprobado_cio:yo === 'CIO' ? ahora : null, aprobado:false, gastado:0, comprometido:0 }; if (ex) D.pre.splice(D.pre.indexOf(ex), 1); D.pre.push(o); D.evt.forEach(function(e){ if (e.codigo === o.codigo) e.presupuesto = o; }); D.planes.forEach(function(p){ if ('PLN-' + p.numero === o.codigo) p.presupuesto = o; }); D.imp.forEach(function(i){ if (i.codigo === o.codigo) i.presupuesto = o; }); return { ok:true, presupuesto:o }; }
   if (accion === 'presup_aprobar') { var pp = porId(D.pre, x.id); if (!pp) return mal('Ese presupuesto no existe.'); if (pp[miCampo.replace('autorizo', 'aprobado')]) return mal('Ya lo aprobaste.'); pp[miCampo.replace('autorizo', 'aprobado')] = ahora; pp.aprobado = !!(pp.aprobado_ceo && pp.aprobado_cio); return ok; }
-  if (accion === 'desemb_crear') { var m = Number(x.monto); if (!x.concepto || x.concepto.length < 3) return mal('Escribe el concepto (3 a 140 letras).'); if (!(m > 0)) return mal('El monto debe ser mayor que 0.'); var d = { id:'de' + Date.now(), codigo:'DES-' + String(++D.seq).padStart(3, '0'), concepto:x.concepto, beneficiario:x.beneficiario, monto:m, origen_tipo:x.origen_tipo || 'otro', origen_codigo:x.origen_codigo || null, vence:x.vence || null, creado_por:yo, autorizo_ceo:yo === 'CEO' ? ahora : null, autorizo_cio:yo === 'CIO' ? ahora : null, estado:'pendiente' }; D.des.unshift(d); return { ok:true, desembolso:d }; }
+  if (accion === 'desemb_crear') { var m = Number(x.monto); if (!x.concepto || x.concepto.length < 3) return mal('Escribe el concepto (3 a 140 letras).'); if (!(m > 0)) return mal('El monto debe ser mayor que 0.'); if (x.origen_tipo === 'compra' && (x.justificacion || '').trim().length < 5) return mal('Cuéntales a los dos para qué es la compra (mínimo 5 letras).'); var d = { id:'de' + Date.now(), codigo:'DES-' + String(++D.seq).padStart(3, '0'), concepto:x.concepto, beneficiario:x.beneficiario, monto:m, origen_tipo:x.origen_tipo || 'otro', origen_codigo:x.origen_codigo || null, vence:x.vence || null, justificacion:x.justificacion || null, categoria:x.categoria || null, ecosistema:x.ecosistema || null, creado_por:yo, autorizo_ceo:yo === 'CEO' ? ahora : null, autorizo_cio:yo === 'CIO' ? ahora : null, estado:'pendiente' }; D.des.unshift(d); return { ok:true, desembolso:d }; }
   if (/^desemb_(autorizar|rechazar|pagado)$/.test(accion)) { var dd = porId(D.des, x.id); if (!dd) return mal('Ese desembolso no existe.');
     if (accion === 'desemb_autorizar') { if (dd[miCampo]) return mal('Ya lo autorizaste.'); dd[miCampo] = ahora; if (dd.autorizo_ceo && dd.autorizo_cio) dd.estado = 'autorizado'; }
     else if (accion === 'desemb_rechazar') { if (!x.motivo || x.motivo.length < 3) return mal('Escribe el motivo.'); dd.estado = 'rechazado'; dd.motivo = x.motivo; }
