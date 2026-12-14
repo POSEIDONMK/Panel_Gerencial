@@ -2384,10 +2384,20 @@ var DEP = null, DEP_PRON = false;
 var DEP_EST = { marcha:['En marcha','ok'], parte:['En parte','warn'], pronto:['Próximamente','mute'], definir:['Por definir','mute'] };
 // Pantallas del panel que ya existen y pertenecen a cada departamento (atajos)
 var DEP_ATAJOS_VIEJO = { '03':[['clientes','Clientes'],['contratos','Contratos']], '04':[['finanzas','Finanzas'],['proveedores','Proveedores']], '05':[['contratos','Contratos']], '12':[['gerencial','Gerencial']] };
+var MODS = {}, PLANES_DEP = {};
+function cargarMods(){
+  return api('mod_listar', { quien: rolActual() }).then(function(r){
+    MODS = {}; PLANES_DEP = {};
+    if (r && r.ok === true) {
+      (r.modulos || []).forEach(function(m){ (MODS[m.departamento] = MODS[m.departamento] || []).push(m); });
+      (r.planes || []).forEach(function(p){ (PLANES_DEP[p.departamento] = PLANES_DEP[p.departamento] || []).push(p); });
+    }
+  }).catch(function(){ MODS = {}; PLANES_DEP = {}; });
+}
 function cargarDep(){
   return api('req_departamentos', { quien: rolActual() }).then(function(r){
-    DEP = (r && r.ok === true && Array.isArray(r.departamentos)) ? r.departamentos : null;
-    return cargarEcoP();
+    DEP = (r && r.ok === true && Array.isArray(r.departamentos)) ? r.departamentos.filter(function(d){ return d.numero !== '02.1'; }) : null;
+    return cargarMods().then(cargarEcoP);
   });
 }
 function depPorNum(n){ return (DEP || []).filter(function(d){ return d.numero === n; })[0] || null; }
@@ -2454,6 +2464,7 @@ function vDep(d){
     var at = DEP_ATAJOS[d.numero] || [];
     if (d.numero === '03') h += pipeline03(); else h += dpHero(d);
     if (d.numero !== '03') h += modulosHtml(d);
+    if (d.numero === '14' && D) h += calendarios02([]);
   }
   var hij = depHijos(d.numero);
   if (hij.length) h += '<div class="block"><h3>Dentro de este departamento</h3><div class="dp-grid">' + hij.map(function(x){ return tarjetaDep(x, true); }).join('') + '</div></div>';
@@ -2476,7 +2487,7 @@ function modAccion(d, t){
   return r;
 }
 function dpHero(d){
-  var ya = (d.ya || []).length, pr = (d.prop || []).length, tot = ya + pr, ped = depPedAbiertos(d.numero), sol = d.numero === '03' ? (SOL || []).filter(solAbierta).length : solDeDep(d.numero).filter(solAbierta).length;
+  var ml = MODS[d.numero], ya = ml && ml.length ? ml.filter(function(m){ return m.estado === 'hecho'; }).length : (d.ya || []).length, pr = ml && ml.length ? ml.length - ya : (d.prop || []).length, tot = ya + pr, ped = depPedAbiertos(d.numero), sol = d.numero === '03' ? (SOL || []).filter(solAbierta).length : solDeDep(d.numero).filter(solAbierta).length;
   var k = [kpi('Módulos en marcha', ya + ' de ' + tot, tot ? Math.round(ya * 100 / tot) + '% construido' : 'sin plan todavía')];
   if (d.numero === '04') {
     if (CON === null) conCargar().then(function(){ if (/^dep:04$/.test(VISTA)) pintar(); });
@@ -2494,7 +2505,26 @@ function dpHero(d){
   }
   return '<div class="kpis">' + k.join('') + '</div>';
 }
+var MOD_EST = { hecho:['Activo','ok','on'], parte:['En construcción','warn','on'], pendiente:['Por construir','mute','soon'] };
+function planesHtml(n){
+  var l = PLANES_DEP[n] || []; if (!l.length) return '';
+  var est = { completado:['Completado','ok'], por_planificar:['Por planificar','mute'], en_curso:['En curso','warn'] };
+  return '<div class="block"><h3>' + (n === '08' ? 'Planes de la empresa' : 'Plan de esta área') + (n === '08' ? ' <span class="sub" style="font-weight:500;font-size:13px">· aquí viven todos los planes; cada área lleva el suyo</span>' : '') + '</h3><div class="rows">' + l.map(function(p){
+    var e = est[p.estado] || ['' + p.estado, 'mute'];
+    return '<div class="row"><span class="what"><span class="who">Plan ' + esc(p.numero) + ' · ' + esc(p.nombre) + '</span><br><span class="sub">Responsable: ' + esc(p.responsable || '—') + '</span></span><span class="pill ' + e[1] + '">' + esc(e[0]) + '</span></div>'; }).join('') + '</div>' +
+    (n !== '08' ? '<p class="sub" style="margin-top:8px">El avance y el presupuesto de todos los planes se ven en 08 Administración.</p>' : '') + '</div>';
+}
 function modulosHtml(d){
+  var ml = MODS[d.numero];
+  if (ml && ml.length) {
+    var pts = ml.reduce(function(a, m){ return a + (m.estado === 'hecho' ? 1 : m.estado === 'parte' ? 0.5 : 0); }, 0), pct0 = Math.round(pts * 100 / ml.length);
+    var h0 = '<div class="block"><h3>Módulos de esta área</h3><div class="mod-bar" role="img" aria-label="' + pct0 + '% construido"><i style="width:' + pct0 + '%"></i></div><div class="mods">';
+    ml.forEach(function(m){
+      var e = MOD_EST[m.estado] || MOD_EST.pendiente;
+      h0 += '<div class="mod ' + e[2] + '"><span class="mi">' + (m.estado === 'pendiente' ? MOD_ICO.pronto : MOD_ICO.ok) + '</span><div class="mt"><b>' + esc(m.codigo + ' · ' + m.nombre) + '</b><span class="pill ' + e[1] + '">' + e[0] + '</span></div>' + (m.accion ? '<button type="button" class="btn ghost sm" data-deptab="' + esc(d.numero) + '|' + esc(m.accion) + '">Abrir</button>' : '') + '</div>';
+    });
+    return h0 + '</div></div>' + planesHtml(d.numero);
+  }
   var ya = d.ya || [], pr = d.prop || [], tot = ya.length + pr.length; if (!tot) return '';
   var pct = Math.round(ya.length * 100 / tot);
   var h = '<div class="block"><h3>Módulos de esta área</h3><div class="mod-bar" role="img" aria-label="' + pct + '% construido"><i style="width:' + pct + '%"></i></div><div class="mods">';
@@ -2570,7 +2600,7 @@ var DEMO_DEP = [
   ['11','Alianzas y convenios','parte',null,'Convenios y alianzas estratégicas.',['Alianzas con obligaciones y vigencia'],['Clientes referidos por cada aliado']],
   ['12','Datos y ciberseguridad','parte',null,'Analítica, reportes y seguridad.',['Reportes ejecutivos'],['Indicadores globales']],
   ['13','Comercio exterior','parte',null,'Importaciones y equipos del exterior.',['Importaciones en 10 etapas con costos y equipos'],['Cobros y pagos internacionales']],
-  ['14','Por definir','definir',null,'Falta que el CEO lo nombre.',[],[]]
+  ['14','Marketing y Publicidad','parte',null,'Marketing digital, cuántico y POP.',[],[]]
 ].map(function(a, i){ return { numero:a[0], nombre:a[1], nombre_en:null, estado:a[2], padre:a[3], responsable:null, descripcion:a[4], ya:a[5], prop:a[6], orden:i + 1 }; });
 var _demoDep0 = demoRespuesta;
 demoRespuesta = function(accion, extra){
@@ -4693,6 +4723,22 @@ var _demoEnl0 = demoRespuesta;
 demoRespuesta = function(accion, extra){
   if (accion === 'ctr_enlaces') { var l = (D && D.contratos || []).filter(function(c){ return c.estado === 'enviado'; }).slice(0, 1).map(function(c){ return { numero:c.numero, estado:c.estado, vencido:true, enlace_expira:'2026-10-13T00:03:00Z' }; }); return { ok:true, contratos:l }; }
   return _demoEnl0(accion, extra);
+};
+
+/* demo: módulos y planes (ejemplo inventado) */
+var _demoMod0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (accion === 'mod_listar') {
+    var ms = [], pl = [];
+    ['01','02','03','04','05','06','07','08','09','10','11','12','13','14'].forEach(function(n){
+      ms.push({ departamento:n, codigo:parseInt(n, 10) + '.1', nombre:'Módulo de ejemplo A', estado:'hecho', accion:null });
+      ms.push({ departamento:n, codigo:parseInt(n, 10) + '.2', nombre:'Módulo de ejemplo B', estado:'parte', accion:null });
+      ms.push({ departamento:n, codigo:parseInt(n, 10) + '.3', nombre:'Módulo de ejemplo C', estado:'pendiente', accion:null });
+    });
+    pl.push({ departamento:'08', numero:0, nombre:'Plan de ejemplo', responsable:'CEO', estado:'completado' }, { departamento:'03', numero:1, nombre:'Plan de ejemplo', responsable:'CEO', estado:'por_planificar' });
+    return { ok:true, modulos:ms, planes:pl };
+  }
+  return _demoMod0(accion, extra);
 };
 })();
 </script>
