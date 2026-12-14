@@ -2046,7 +2046,7 @@ FEST.aplicar();
 
 /* ═════════ REQUERIMIENTOS INTERNOS (CEO ⇄ CIO) ═════════ */
 var REQ = null, REQ_HOY = null, REQ_TAB = 'mios', REQ_CERR = false, REQ_ABIERTO = null;
-var REQ_Q = '', REQ_PF = '', REQ_ORD = 'prio', REQ_VENC = false;
+var REQ_Q = '', REQ_PF = '', REQ_ORD = 'prio', REQ_VENC = false, REQ_ES = '', REQ_DEP = '', REQ_ECO = '', REQ_TP = '';
 function reqOrdF(a, b){
   if (REQ_ORD === 'nuevo') return b.numero - a.numero;
   if (REQ_ORD === 'antiguo') return a.numero - b.numero;
@@ -2059,11 +2059,18 @@ function reqFiltrar(l){
   return l.filter(function(r){
     if (REQ_PF && r.prioridad !== REQ_PF) return false;
     if (REQ_VENC && !reqVencido(r)) return false;
+    if (REQ_ES === 'abierto' && !reqAbierto(r)) return false;
+    if (REQ_ES === 'realizado' && r.estado !== 'realizado') return false;
+    if (REQ_ES === 'confirmado' && r.estado !== 'confirmado') return false;
+    if (REQ_DEP && !(r.departamento === REQ_DEP || (r.departamento || '').indexOf(REQ_DEP + '.') === 0)) return false;
+    if (REQ_DEP === '_ninguno' ) return false;
+    if (REQ_ECO && (r.ecosistema || r.caso_codigo || '') !== REQ_ECO) return false;
+    if (REQ_TP && reqTipo(r) !== REQ_TP) return false;
     if (q && (r.codigo + ' ' + r.titulo + ' ' + (r.descripcion || '') + ' ' + r.creado_por + ' ' + r.asignado_a + ' ' + (r.departamento ? depNombre(r.departamento) : '')).toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
 }
-function reqHayFiltro(){ return !!(REQ_Q.trim() || REQ_PF || REQ_VENC || REQ_ORD !== 'prio'); }
+function reqHayFiltro(){ return !!(REQ_Q.trim() || REQ_PF || REQ_VENC || REQ_ES || REQ_DEP || REQ_ECO || REQ_TP || REQ_ORD !== 'prio'); }
 var REQ_EQUIPO = ['CEO','CIO'];   // para sumar gente: agrégala aquí y en el nodo "Requerimientos Panel" del flujo
 var REQ_PRIO = { urgente:['Urgente','bad'], normal:['Normal',''], baja:['Puede esperar','mute'] };
 var REQ_EST = { creado:['Nuevo','warn'], en_proceso:['En proceso',''], realizado:['Por confirmar','gold'], confirmado:['Confirmado','ok'] };
@@ -2122,6 +2129,10 @@ function vRequerimientos(){
   var totalLista = lista.length; lista = reqFiltrar(lista);
   var fil = '<div class="rq-fil"><input type="search" id="rqQ" placeholder="Buscar por código, título, persona o área…" aria-label="Buscar pedidos y tareas" value="' + esc(REQ_Q) + '">' +
     '<select id="rqPF" aria-label="Filtrar por prioridad"><option value="">Toda prioridad</option><option value="urgente"' + (REQ_PF === 'urgente' ? ' selected' : '') + '>Urgente</option><option value="normal"' + (REQ_PF === 'normal' ? ' selected' : '') + '>Normal</option><option value="baja"' + (REQ_PF === 'baja' ? ' selected' : '') + '>Puede esperar</option></select>' +
+    '<select id="rqES" aria-label="Filtrar por estado"><option value="">Todo estado</option><option value="abierto"' + (REQ_ES === 'abierto' ? ' selected' : '') + '>Por hacer</option><option value="realizado"' + (REQ_ES === 'realizado' ? ' selected' : '') + '>Por confirmar</option><option value="confirmado"' + (REQ_ES === 'confirmado' ? ' selected' : '') + '>Cerrados</option></select>' +
+    '<select id="rqDEP" aria-label="Filtrar por departamento"><option value="">Todo departamento</option>' + (DEP || []).map(function(x){ return '<option value="' + esc(x.numero) + '"' + (REQ_DEP === x.numero ? ' selected' : '') + '>' + esc(x.numero + ' ' + x.nombre) + '</option>'; }).join('') + '</select>' +
+    '<select id="rqECO" aria-label="Filtrar por ecosistema"><option value="">Todo ecosistema</option>' + (ECOP && ECOP.length ? ECOP.map(function(o){ return '<option value="' + esc(o.id || o.codigo) + '"' + (REQ_ECO === (o.id || o.codigo) ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') : '') + '</select>' +
+    '<select id="rqTP" aria-label="Filtrar por tipo"><option value="">Todo tipo</option><option value="hacer"' + (REQ_TP === 'hacer' ? ' selected' : '') + '>Pedidos de trabajo</option><option value="autorizar"' + (REQ_TP === 'autorizar' ? ' selected' : '') + '>Visto bueno</option></select>' +
     '<select id="rqOrd" aria-label="Ordenar"><option value="prio"' + (REQ_ORD === 'prio' ? ' selected' : '') + '>Orden: prioridad</option><option value="fecha"' + (REQ_ORD === 'fecha' ? ' selected' : '') + '>Orden: fecha límite</option><option value="nuevo"' + (REQ_ORD === 'nuevo' ? ' selected' : '') + '>Orden: más nuevos</option><option value="antiguo"' + (REQ_ORD === 'antiguo' ? ' selected' : '') + '>Orden: más antiguos</option><option value="titulo"' + (REQ_ORD === 'titulo' ? ' selected' : '') + '>Orden: A → Z</option></select>' +
     '<button type="button" class="chip" id="rqVenc" aria-pressed="' + REQ_VENC + '">Solo vencidos</button>' +
     (reqHayFiltro() ? '<button type="button" class="btn ghost sm" id="rqLimpiar">Quitar filtros</button><span class="tag">' + lista.length + ' de ' + totalLista + '</span>' : '') + '</div>';
@@ -2281,9 +2292,11 @@ enlazar = function(){
   $$('[data-rqtab]').forEach(function(el){ el.addEventListener('click', function(){ REQ_TAB = el.dataset.rqtab; pintar(); }); });
   var rq = $('#rqQ'); if (rq) rq.addEventListener('input', function(){ REQ_Q = rq.value; var pos = rq.selectionStart; pintar(); var n = $('#rqQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} } });
   var rp = $('#rqPF'); if (rp) rp.addEventListener('change', function(){ REQ_PF = rp.value; pintar(); });
+  [['rqES','ES'],['rqDEP','DEP'],['rqECO','ECO'],['rqTP','TP']].forEach(function(p){ var el = $('#' + p[0]); if (el) el.addEventListener('change', function(){ var v = el.value; if (p[1] === 'ES') REQ_ES = v; else if (p[1] === 'DEP') REQ_DEP = v; else if (p[1] === 'ECO') REQ_ECO = v; else REQ_TP = v; pintar(); }); });
+  $$('[data-rqdep]').forEach(function(el){ el.addEventListener('click', function(){ REQ_DEP = el.dataset.rqdep; REQ_ES = ''; REQ_TAB = 'todos'; ir('requerimientos'); }); });
   var ro = $('#rqOrd'); if (ro) ro.addEventListener('change', function(){ REQ_ORD = ro.value; pintar(); });
   var rv = $('#rqVenc'); if (rv) rv.addEventListener('click', function(){ REQ_VENC = !REQ_VENC; pintar(); });
-  var rl = $('#rqLimpiar'); if (rl) rl.addEventListener('click', function(){ REQ_Q = ''; REQ_PF = ''; REQ_ORD = 'prio'; REQ_VENC = false; pintar(); });
+  var rl = $('#rqLimpiar'); if (rl) rl.addEventListener('click', function(){ REQ_Q = ''; REQ_PF = ''; REQ_ORD = 'prio'; REQ_VENC = false; REQ_ES = ''; REQ_DEP = ''; REQ_ECO = ''; REQ_TP = ''; pintar(); });
   var n = $('#rqNuevo'); if (n) n.addEventListener('click', abrirReqNuevo);
   var tn = $('#rqTarea'); if (tn) tn.addEventListener('click', function(){ abrirTareaNueva(); });
   var c = $('#rqCerr'); if (c) c.addEventListener('click', function(){ REQ_CERR = !REQ_CERR; pintar(); });
@@ -2441,9 +2454,9 @@ function vDep(d){
   var hij = depHijos(d.numero);
   if (hij.length) h += '<div class="block"><h3>Dentro de este departamento</h3><div class="dp-grid">' + hij.map(function(x){ return tarjetaDep(x, true); }).join('') + '</div></div>';
   // pedidos de esta área
-  var ped = depPedidos(d.numero).sort(reqOrden), abiertos = ped.filter(function(r){ return r.estado !== 'confirmado'; }), cerr = ped.length - abiertos.length;
+  var ped = depPedidos(d.numero).sort(reqOrden), abiertos = ped.filter(reqAbierto), espera = ped.filter(function(r){ return r.estado === 'realizado'; }).length, cerr = ped.length - abiertos.length - espera;
   h += '<div class="block"><h3>Pedidos de esta área <button type="button" class="btn sm" id="dpNuevo" data-dep="' + esc(d.numero) + '" style="margin-left:10px">+ Nuevo pedido</button></h3>' +
-    (REQ ? (abiertos.length ? '<div class="rows">' + abiertos.map(filaReq).join('') + '</div>' : '<p class="empty" style="padding:6px 0">No hay pedidos abiertos para esta área.</p>') + (cerr ? '<p class="sub" style="margin-top:8px">' + cerr + ' ya confirmado' + (cerr === 1 ? '' : 's') + ' (los ves en Pedidos entre áreas).</p>' : '') : '<p class="empty">No se pudo leer la lista de pedidos.</p>') + '</div>';
+    (REQ ? (abiertos.length ? '<div class="rows">' + abiertos.map(filaReq).join('') + '</div>' : '<p class="empty" style="padding:6px 0">No hay pedidos abiertos para esta área.</p>') + ((espera || cerr) ? '<p class="sub" style="margin-top:8px">Aquí solo se ven los que faltan por hacer. ' + (espera ? espera + ' ya se hizo y espera la confirmación de quien lo pidió' : '') + (espera && cerr ? ' · ' : '') + (cerr ? cerr + ' cerrado' + (cerr === 1 ? '' : 's') : '') + '. Nunca se borran: siguen en <button type="button" class="btn ghost sm" data-rqdep="' + esc(d.numero) + '">Pedidos entre áreas</button>.</p>' : '') : '<p class="empty">No se pudo leer la lista de pedidos.</p>') + '</div>';
   if (d.numero === '03' && prop.length) h += modulosHtml({ numero:'03', ya:[], prop:prop });
   return h;
 }
