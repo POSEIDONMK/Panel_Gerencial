@@ -2384,15 +2384,15 @@ var DEP = null, DEP_PRON = false;
 var DEP_EST = { marcha:['En marcha','ok'], parte:['En parte','warn'], pronto:['Próximamente','mute'], definir:['Por definir','mute'] };
 // Pantallas del panel que ya existen y pertenecen a cada departamento (atajos)
 var DEP_ATAJOS_VIEJO = { '03':[['clientes','Clientes'],['contratos','Contratos']], '04':[['finanzas','Finanzas'],['proveedores','Proveedores']], '05':[['contratos','Contratos']], '12':[['gerencial','Gerencial']] };
-var MODS = {}, PLANES_DEP = {};
+var MODS = {}, PLANES_DEP = {}, KPIS = {};
 function cargarMods(){
   return api('mod_listar', { quien: rolActual() }).then(function(r){
-    MODS = {}; PLANES_DEP = {};
+    MODS = {}; PLANES_DEP = {}; KPIS = {};
     if (r && r.ok === true) {
       (r.modulos || []).forEach(function(m){ (MODS[m.departamento] = MODS[m.departamento] || []).push(m); });
       (r.planes || []).forEach(function(p){ (PLANES_DEP[p.departamento] = PLANES_DEP[p.departamento] || []).push(p); });
     }
-  }).catch(function(){ MODS = {}; PLANES_DEP = {}; });
+  }).then(function(){ return api('mod_kpis', { quien: rolActual() }).then(function(r){ if (r && r.ok === true) (r.kpis || []).forEach(function(k){ (KPIS[k.departamento] = KPIS[k.departamento] || []).push(k); }); }); }).catch(function(){ MODS = {}; PLANES_DEP = {}; KPIS = {}; });
 }
 function cargarDep(){
   return api('req_departamentos', { quien: rolActual() }).then(function(r){
@@ -2506,6 +2506,14 @@ function dpHero(d){
   return '<div class="kpis">' + k.join('') + '</div>';
 }
 var MOD_EST = { hecho:['Activo','ok','on'], parte:['En construcción','warn','on'], pendiente:['Por construir','mute','soon'] };
+function kpisHtml(n){
+  var l = KPIS[n] || []; if (!l.length) return '';
+  var con = l.filter(function(k){ return k.valor != null; }).length;
+  return '<div class="block"><h3>Indicadores de esta área <span class="sub" style="font-weight:500;font-size:13px">· ' + con + ' de ' + l.length + ' ya se miden; el resto muestra qué falta registrar</span></h3><div class="kpis">' + l.map(function(k){
+    var tiene = k.valor != null;
+    return kpi(k.nombre, tiene ? String(k.valor) : 'Sin dato', (tiene ? (k.detalle || '') : (k.falta || 'Todavía no se mide')) + (k.meta ? ' · Meta: ' + k.meta : ''));
+  }).join('') + '</div></div>';
+}
 function planesHtml(n){
   var l = PLANES_DEP[n] || []; if (!l.length) return '';
   var est = { completado:['Completado','ok'], por_planificar:['Por planificar','mute'], en_curso:['En curso','warn'] };
@@ -2523,7 +2531,7 @@ function modulosHtml(d){
       var e = MOD_EST[m.estado] || MOD_EST.pendiente;
       h0 += '<div class="mod ' + e[2] + '"><span class="mi">' + (m.estado === 'pendiente' ? MOD_ICO.pronto : MOD_ICO.ok) + '</span><div class="mt"><b>' + esc(m.codigo + ' · ' + m.nombre) + '</b><span class="pill ' + e[1] + '">' + e[0] + '</span></div>' + (m.accion ? '<button type="button" class="btn ghost sm" data-deptab="' + esc(d.numero) + '|' + esc(m.accion) + '">Abrir</button>' : '') + '</div>';
     });
-    return h0 + '</div></div>' + planesHtml(d.numero);
+    return h0 + '</div></div>' + kpisHtml(d.numero) + planesHtml(d.numero);
   }
   var ya = d.ya || [], pr = d.prop || [], tot = ya.length + pr.length; if (!tot) return '';
   var pct = Math.round(ya.length * 100 / tot);
@@ -4738,6 +4746,7 @@ demoRespuesta = function(accion, extra){
     pl.push({ departamento:'08', numero:0, nombre:'Plan de ejemplo', responsable:'CEO', estado:'completado' }, { departamento:'03', numero:1, nombre:'Plan de ejemplo', responsable:'CEO', estado:'por_planificar' });
     return { ok:true, modulos:ms, planes:pl };
   }
+  if (accion === 'mod_kpis') return { ok:true, kpis:[{ departamento:'03', codigo:'k1', nombre:'Indicador de ejemplo A', meta:'Meta de ejemplo', falta:null, valor:'50 %', detalle:'Dato de ejemplo' }, { departamento:'03', codigo:'k2', nombre:'Indicador de ejemplo B', meta:'Meta de ejemplo', falta:'Falta registrar un dato.', valor:null, detalle:null }] };
   return _demoMod0(accion, extra);
 };
 })();
