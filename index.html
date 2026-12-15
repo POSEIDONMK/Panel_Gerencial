@@ -523,7 +523,7 @@ button.nav-tg{cursor:pointer}button.nav-tg:hover{color:var(--ink)}
 .tag a{color:var(--teal)}
 .md-bar a.btn{color:#fff;text-decoration:none;white-space:nowrap}
 .md-bar .sub{margin:0;flex:1;min-width:240px}
-.md-frame{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:block}
+.md-frame{width:100%;height:calc(100vh - 90px);min-height:560px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:block}
 .te-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 14px}
 .te-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .te-card .te-l{font:600 13px var(--body);color:var(--ink2)}
@@ -941,7 +941,6 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
     <div class="brand"><img data-logo alt=""><div>Poseidón<small>Panel gerencial</small></div></div>
     <button class="nav-b" data-v="inicio" aria-current="page">Inicio</button>
     <button class="nav-b" data-v="tablero">Tablero ejecutivo</button>
-    <button class="nav-b" data-v="medicion">Medición</button>
     <button class="nav-b" data-v="requerimientos">Pedidos entre áreas <span class="dot" id="navRq" hidden></span></button>
     <button class="nav-b" data-v="departamentos" id="navDepBtn" aria-expanded="false">Departamentos <span class="nav-car" aria-hidden="true">▸</span></button>
     <div id="navDeps"></div>
@@ -1026,7 +1025,7 @@ $('#btnRef').addEventListener('click', function(){ cargar().then(function(ok){ i
 
 var ULTIMA = 0;
 function refrescarSolo(){
-  if (!D || document.hidden || !CLAVE || VISTA === 'medicion') return;
+  if (!D || document.hidden || !CLAVE || (VISTA === 'tablero' && TE_TAB === 'analitica')) return;
   var a = document.activeElement; if (!$('#ficha').hidden || !$('#reqdet').hidden || (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) return;
   cargar().then(function(ok){ if (ok) pintar(); });
 }
@@ -2536,42 +2535,48 @@ function dpHero(d){
   return '<div class="kpis">' + k.join('') + '</div>';
 }
 var MOD_EST = { hecho:['Activo','ok','on'], parte:['En construcción','warn','on'], pendiente:['Por construir','mute','soon'] };
-function kpisHtml(n){
-  var l = KPIS[n] || [];
-  var med = n === '14' ? '<div class="block"><h3>Medición de campañas <button type="button" class="btn ghost sm" data-ir="medicion" style="margin-left:10px">Abrir el centro de medición</button></h3><p class="sub" style="margin:0">Los tableros de Looker (campañas, tráfico web y agentes de Poseidón y de MC) están en el menú Medición.</p></div>' : '';
-  if (!l.length) return med;
-  var con = l.filter(function(k){ return k.valor != null; }).length;
-  return med + '<div class="block"><h3>Indicadores de esta área <span class="sub" style="font-weight:500;font-size:13px">· ' + con + ' de ' + l.length + ' ya se miden; el resto muestra qué falta registrar</span></h3><div class="kpis">' + l.map(function(k){
-    var tiene = k.valor != null;
-    return kpi(k.nombre, tiene ? String(k.valor) : 'Sin dato', (tiene ? (k.detalle || '') : (k.falta || 'Todavía no se mide')) + (k.meta ? ' · Meta: ' + k.meta : ''));
-  }).join('') + '</div></div>';
-}
 
 /* ── Tablero ejecutivo (8 indicadores maestros + métricas por departamento) ── */
-function teTarjeta(k){
+function teTarjeta(k, sinDueno){
   var tiene = k.valor != null, du = k.duenio && depPorNum(k.duenio);
   return '<div class="te-card' + (tiene ? '' : ' sd') + '"><div class="te-l">' + esc(k.nombre) + '</div><div class="te-v">' + (tiene ? esc(String(k.valor)) : 'Sin dato todavía') + '</div><div class="te-n">' + esc(tiene ? (k.detalle || '') : (k.falta || 'Todavía no se mide')) + '</div><div class="te-m">Meta: ' + esc(k.meta || 'por definir') + '</div>' +
-    (du ? '<button type="button" class="te-ir" data-ir="dep:' + esc(du.numero) + '">Dueño: ' + esc(du.numero + ' ' + du.nombre) + ' →</button>' : '') + '</div>';
+    (du && !sinDueno ? '<button type="button" class="te-ir" data-ir="ind' + esc(du.numero) + '">Dueño: ' + esc(du.numero + ' ' + du.nombre) + ' →</button>' : '') + '</div>';
 }
 function tabInicio(){
   var all = KPIS.TE || []; if (!all.length) return '';
   var te = all.filter(function(k){ return k.valor != null; });
   return '<div class="block" style="margin-bottom:18px"><h3>Tablero ejecutivo <button type="button" class="btn ghost sm" data-ir="tablero" style="margin-left:10px">Ver tablero completo</button></h3><p class="sub" style="margin:0 0 10px">' + te.length + ' de ' + all.length + ' indicadores maestros ya se miden.</p>' + (te.length ? '<div class="fchips">' + te.map(function(k){ return '<button type="button" class="chip" data-ir="tablero">' + esc(k.nombre) + '<b>' + esc(String(k.valor)) + '</b></button>'; }).join('') + '</div>' : '') + '</div>';
 }
-function vTablero(){
+var TE_TAB = 'maestros';
+var TE_TABS = [['maestros', 'Indicadores maestros'], ['depto', 'Por departamento'], ['analitica', 'Analítica (Looker)']];
+function vTeMaestros(){
   var te = KPIS.TE || [];
-  var h = '<h2 class="sec">Tablero ejecutivo de indicadores (KPI)</h2><p class="sub" style="max-width:600px">Los 8 indicadores maestros que miden la salud del negocio: ingresos, margen, conversión, retención, calidad y caja. Se calculan con datos reales del panel; lo que aún no se mide dice qué falta registrar. Abajo, las métricas de cada departamento.</p><p class="tag" style="margin:-6px 0 4px">Cifras del negocio · el análisis de campañas y agentes está en <a href="#" data-ir="medicion">Medición</a></p>' + daMarco2(DA_TE());
-  if (!te.length) return h + '<p class="empty">Todavía no se pudieron leer los indicadores. Toca Actualizar.</p>';
+  if (!te.length) return '<p class="empty">Todavía no se pudieron leer los indicadores. Toca Actualizar.</p>';
   var ya = te.filter(function(k){ return k.valor != null; }).length;
-  h += '<div class="te-grid">' + te.map(teTarjeta).join('') + '</div>';
-  h += '<p class="sub" style="margin:0 0 18px"><b>' + ya + ' de ' + te.length + '</b> indicadores maestros ya se miden. Con pocos clientes las cifras son de muestra pequeña: cada una dice sobre cuántos casos se calculó.</p>';
+  return '<div class="te-grid">' + te.map(function(k){ return teTarjeta(k); }).join('') + '</div>' +
+    '<p class="sub" style="margin:0 0 18px"><b>' + ya + ' de ' + te.length + '</b> indicadores maestros ya se miden. Con pocos clientes las cifras son de muestra pequeña: cada una dice sobre cuántos casos se calculó.</p>';
+}
+function vTeDepto(){
   var deps = depRaiz().filter(function(d){ return (KPIS[d.numero] || []).length; });
+  if (!deps.length) return '<p class="empty">Todavía no se pudieron leer los indicadores. Toca Actualizar.</p>';
   var tot = 0, med = 0; deps.forEach(function(d){ KPIS[d.numero].forEach(function(k){ tot++; if (k.valor != null) med++; }); });
-  h += '<div class="block"><h3>Métricas por departamento <span class="sub" style="font-weight:500;font-size:13px">· ' + med + ' de ' + tot + ' ya se miden · toca un departamento para ver su detalle</span></h3><div class="te-dgrid">' + deps.map(function(d){
-    return '<button type="button" class="te-dep" data-ir="dep:' + esc(d.numero) + '"><h4><span>' + esc(d.numero) + '</span>' + esc(d.nombre) + '</h4>' + KPIS[d.numero].map(function(k){
+  return '<p class="sub" style="margin:0 0 12px"><b>' + med + ' de ' + tot + '</b> indicadores de los departamentos ya se miden. Toca un departamento para ver su pestaña «Indicadores», donde está el detalle y lo que falta registrar.</p><div class="te-dgrid">' + deps.map(function(d){
+    return '<button type="button" class="te-dep" data-ir="ind' + esc(d.numero) + '"><h4><span>' + esc(d.numero) + '</span>' + esc(d.nombre) + '</h4>' + KPIS[d.numero].map(function(k){
       return '<div class="te-row"><span>' + esc(k.nombre) + '</span><i class="' + (k.valor != null ? '' : 'sd') + '">' + (k.valor != null ? esc(String(k.valor)) : 'Sin dato') + '</i></div>';
     }).join('') + '</button>';
-  }).join('') + '</div></div>';
+  }).join('') + '</div>';
+}
+function vTablero(){
+  var h = '<h2 class="sec">Tablero ejecutivo: indicadores y analítica</h2><p class="sub" style="max-width:600px">La vista del CEO y del CIO sobre todo el negocio: los 8 indicadores maestros, el estado de cada departamento y la analítica de campañas y agentes en Looker Studio. Las cifras salen de datos reales; lo que aún no se mide dice qué falta registrar.</p><p class="tag" style="margin:-6px 0 4px">Solo CEO y CIO · cada indicador se mide una sola vez y se muestra aquí y en su departamento</p>' + daMarco2(TE_TAB === 'analitica' ? DA_MED() : DA_TE());
+  h += '<div class="md-tabs">' + TE_TABS.map(function(t){ return '<button type="button" class="chip" data-tetab="' + t[0] + '" aria-pressed="' + (t[0] === TE_TAB) + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  return h + (TE_TAB === 'analitica' ? vMedCuerpo() : TE_TAB === 'depto' ? vTeDepto() : vTeMaestros());
+}
+function vIndDep(n){
+  var d = depPorNum(n) || { nombre: '' }, l = KPIS[n] || [], con = l.filter(function(k){ return k.valor != null; }).length;
+  var h = '<div class="block"><h3>Indicadores de ' + esc(d.nombre) + (l.length ? ' <span class="sub" style="font-weight:500;font-size:13px">· ' + con + ' de ' + l.length + ' ya se miden</span>' : '') + '</h3>' +
+    '<p class="sub" style="margin:0 0 12px">Los indicadores que el CEO definió para esta área. Los que ya se miden salen de datos reales del panel; en los demás se explica qué falta registrar. El Tablero ejecutivo muestra estos mismos datos en resumen.</p>';
+  h += l.length ? '<div class="te-grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">' + l.map(function(k){ return teTarjeta(k, true); }).join('') + '</div>' : '<p class="empty">Los indicadores de esta área aparecerán aquí.</p>';
+  h += '<p style="margin:14px 0 0"><button type="button" class="btn ghost sm" data-ir="tablero_depto">Ver el resumen de todos los departamentos</button>' + (n === '14' ? ' <button type="button" class="btn ghost sm" data-ir="medicion">Abrir la analítica de campañas (Looker)</button>' : '') + '</p></div>';
   return h;
 }
 
@@ -2599,9 +2604,9 @@ function DA_TE(){
     d2moneda(566, 70, 20) + d2card(186, 108, 84, 46, P2.c, '📈', 3.3) + d2card(548, 134, 84, 46, P2.m, '🎯', 3.6) +
     d2chispas([[250, 40, 3], [604, 112, 4], [300, 212, 3], [520, 210, 3]]);
 }
-function vMedicion(){
+function vMedCuerpo(){
   var m = MED[MED_TAB] || MED.poseidon, base = 'https://lookerstudio.google.com/', ruta = 'reporting/' + m.id + '/page/' + m.pag;
-  var h = '<h2 class="sec">Centro de medición y analítica</h2><p class="sub" style="max-width:600px">Tableros de Looker Studio que miden campañas, tráfico web y agentes de IA, conectados a Google Analytics 4 y a la base de datos de cada empresa. Responden qué canal trae clientes, cuántos escriben y cuántos terminan pagando.</p><p class="tag" style="margin:-6px 0 4px">Looker Studio · acceso solo con cuenta de Google autorizada (CEO y CIO)</p>' + daMarco2(DA_MED()) + '<div class="md-tabs">' + Object.keys(MED).map(function(k){ return '<button type="button" class="chip" data-medtab="' + k + '" aria-pressed="' + (k === MED_TAB) + '">' + esc(MED[k].nombre) + '</button>'; }).join('') + '</div>';
+  var h = '<div class="md-tabs">' + Object.keys(MED).map(function(k){ return '<button type="button" class="chip" data-medtab="' + k + '" aria-pressed="' + (k === MED_TAB) + '">' + esc(MED[k].nombre) + '</button>'; }).join('') + '</div>';
   h += '<div class="md-bar"><p class="sub">' + esc(m.txt) + ' Si ves un pedido de inicio de sesión, entra con tu cuenta de Google autorizada. Si el recuadro no carga, ábrelo en pestaña nueva.</p><a class="btn" href="' + base + ruta + '" target="_blank" rel="noopener noreferrer">Abrir en pestaña nueva ↗</a></div>';
   h += '<iframe class="md-frame" title="Informe de medición de ' + esc(m.nombre) + '" src="' + base + 'embed/' + ruta + '" allowfullscreen referrerpolicy="no-referrer-when-downgrade" sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
   return h;
@@ -2624,7 +2629,7 @@ function modulosHtml(d){
       var e = MOD_EST[m.estado] || MOD_EST.pendiente;
       h0 += '<div class="mod ' + e[2] + '"><span class="mi">' + (m.estado === 'pendiente' ? MOD_ICO.pronto : MOD_ICO.ok) + '</span><div class="mt"><b>' + esc(m.codigo + ' · ' + m.nombre) + '</b><span class="pill ' + e[1] + '">' + e[0] + '</span></div>' + (m.accion ? '<button type="button" class="btn ghost sm" data-deptab="' + esc(d.numero) + '|' + esc(m.accion) + '">Abrir</button>' : '') + '</div>';
     });
-    return h0 + '</div></div>' + kpisHtml(d.numero) + planesHtml(d.numero);
+    return h0 + '</div></div>' + planesHtml(d.numero);
   }
   var ya = d.ya || [], pr = d.prop || [], tot = ya.length + pr.length; if (!tot) return '';
   var pct = Math.round(ya.length * 100 / tot);
@@ -2638,7 +2643,7 @@ function modulosHtml(d){
 }
 function vDepVista(){
   if (VISTA === 'tablero') return vTablero();
-  if (VISTA === 'medicion') return vMedicion();
+  if (VISTA === 'medicion') { TE_TAB = 'analitica'; return vTablero(); }
   if (VISTA === 'departamentos') return vDepartamentos();
   if (/^dep:/.test(VISTA)) {
     if (!DEP) return '<p class="empty">No se pudo leer la lista de departamentos.</p>';
@@ -4844,6 +4849,17 @@ demoRespuesta = function(accion, extra){
   }
   if (accion === 'mod_kpis') return { ok:true, kpis:[{ departamento:'TE', codigo:'k1', nombre:'Indicador maestro de ejemplo A', meta:'Meta de ejemplo', falta:null, valor:'$1,000', detalle:'Dato de ejemplo', duenio:'04' }, { departamento:'TE', codigo:'k2', nombre:'Indicador maestro de ejemplo B', meta:'Meta de ejemplo', falta:'Falta registrar un dato.', valor:null, detalle:null, duenio:'03' }, { departamento:'TE', codigo:'k3', nombre:'Indicador maestro de ejemplo C', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'03' }, { departamento:'TE', codigo:'k4', nombre:'Indicador maestro de ejemplo D', meta:'Meta de ejemplo', falta:null, valor:'50 %', detalle:'Dato de ejemplo', duenio:'03' }, { departamento:'TE', codigo:'k5', nombre:'Indicador maestro de ejemplo E', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'10' }, { departamento:'TE', codigo:'k6', nombre:'Indicador maestro de ejemplo F', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'01' }, { departamento:'TE', codigo:'k7', nombre:'Indicador maestro de ejemplo G', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'04' }, { departamento:'TE', codigo:'k8', nombre:'Indicador maestro de ejemplo H', meta:'Meta de ejemplo', falta:'Falta registrar un dato de ejemplo.', valor:null, detalle:null, duenio:'03' }, { departamento:'03', codigo:'k1', nombre:'Indicador de ejemplo A', meta:'Meta de ejemplo', falta:null, valor:'50 %', detalle:'Dato de ejemplo' }, { departamento:'03', codigo:'k2', nombre:'Indicador de ejemplo B', meta:'Meta de ejemplo', falta:'Falta registrar un dato.', valor:null, detalle:null }] };
   return _demoMod0(accion, extra);
+};
+
+/* pestaña «Indicadores» en cada departamento y pestañas del Tablero ejecutivo */
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-tetab]'); if (b) { TE_TAB = b.dataset.tetab; pintar(); } });
+['01','02','03','04','05','06','07','08','09','10','11','12','13','14'].forEach(function(n){ var k = 'ind' + n; LEGACY[k] = [n, k]; LEGACY_NOM[k] = 'Indicadores'; CON_VISTAS[k] = function(){ return vIndDep(n); }; });
+var _irTe0 = ir;
+ir = function(v){
+  if (v === 'medicion') { TE_TAB = 'analitica'; v = 'tablero'; }
+  else if (v === 'tablero_depto') { TE_TAB = 'depto'; v = 'tablero'; }
+  else if (v === 'tablero') TE_TAB = TE_TAB === 'analitica' ? 'analitica' : TE_TAB;
+  _irTe0(v);
 };
 })();
 </script>
