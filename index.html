@@ -520,6 +520,7 @@ button.nav-tg{cursor:pointer}button.nav-tg:hover{color:var(--ink)}
 .nav-car{margin-left:auto;font-size:12px;opacity:.8}
 .md-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
 .md-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.tag a{color:var(--teal)}
 .md-bar a.btn{color:#fff;text-decoration:none;white-space:nowrap}
 .md-bar .sub{margin:0;flex:1;min-width:240px}
 .md-frame{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:block}
@@ -2536,9 +2537,11 @@ function dpHero(d){
 }
 var MOD_EST = { hecho:['Activo','ok','on'], parte:['En construcción','warn','on'], pendiente:['Por construir','mute','soon'] };
 function kpisHtml(n){
-  var l = KPIS[n] || []; if (!l.length) return '';
+  var l = KPIS[n] || [];
+  var med = n === '14' ? '<div class="block"><h3>Medición de campañas <button type="button" class="btn ghost sm" data-ir="medicion" style="margin-left:10px">Abrir el centro de medición</button></h3><p class="sub" style="margin:0">Los tableros de Looker (campañas, tráfico web y agentes de Poseidón y de MC) están en el menú Medición.</p></div>' : '';
+  if (!l.length) return med;
   var con = l.filter(function(k){ return k.valor != null; }).length;
-  return '<div class="block"><h3>Indicadores de esta área <span class="sub" style="font-weight:500;font-size:13px">· ' + con + ' de ' + l.length + ' ya se miden; el resto muestra qué falta registrar</span></h3><div class="kpis">' + l.map(function(k){
+  return med + '<div class="block"><h3>Indicadores de esta área <span class="sub" style="font-weight:500;font-size:13px">· ' + con + ' de ' + l.length + ' ya se miden; el resto muestra qué falta registrar</span></h3><div class="kpis">' + l.map(function(k){
     var tiene = k.valor != null;
     return kpi(k.nombre, tiene ? String(k.valor) : 'Sin dato', (tiene ? (k.detalle || '') : (k.falta || 'Todavía no se mide')) + (k.meta ? ' · Meta: ' + k.meta : ''));
   }).join('') + '</div></div>';
@@ -2557,7 +2560,7 @@ function tabInicio(){
 }
 function vTablero(){
   var te = KPIS.TE || [];
-  var h = '<h2 class="sec">Tablero ejecutivo</h2><p class="sub">Los 8 indicadores maestros del negocio y, abajo, las métricas de cada departamento. Solo se muestran cifras reales; lo que aún no se mide dice qué falta registrar.</p>';
+  var h = '<h2 class="sec">Tablero ejecutivo de indicadores (KPI)</h2><p class="sub" style="max-width:600px">Los 8 indicadores maestros que miden la salud del negocio: ingresos, margen, conversión, retención, calidad y caja. Se calculan con datos reales del panel; lo que aún no se mide dice qué falta registrar. Abajo, las métricas de cada departamento.</p><p class="tag" style="margin:-6px 0 4px">Cifras del negocio · el análisis de campañas y agentes está en <a href="#" data-ir="medicion">Medición</a></p>' + daMarco2(DA_TE());
   if (!te.length) return h + '<p class="empty">Todavía no se pudieron leer los indicadores. Toca Actualizar.</p>';
   var ya = te.filter(function(k){ return k.valor != null; }).length;
   h += '<div class="te-grid">' + te.map(teTarjeta).join('') + '</div>';
@@ -2575,12 +2578,30 @@ function vTablero(){
 /* ── Medición: informes de Looker Studio (privados; solo abren con la cuenta de Google autorizada) ── */
 var MED_TAB = 'poseidon';
 var MED = {
-  poseidon: { nombre: 'Poseidón', id: 'b87a0867-c365-482c-8491-3cf09db2c0d8', pag: 'iVYFG', txt: 'Campañas, web y Afrodita de Poseidón.' },
-  mc: { nombre: 'MC', id: '83768618-ed90-42bc-ad06-9803efda97d4', pag: 'bkiDG', txt: 'Campañas y agentes de MC Diagnóstico Automotriz.' }
+  poseidon: { nombre: 'Poseidón', id: 'b87a0867-c365-482c-8491-3cf09db2c0d8', pag: 'iVYFG', txt: 'Poseidón: tráfico de la web (GA4), contactos por WhatsApp, servicios y planes más vistos, calidad del tráfico y origen de los clientes que llegan por Meta y Afrodita.' },
+  mc: { nombre: 'MC', id: '83768618-ed90-42bc-ad06-9803efda97d4', pag: 'bkiDG', txt: 'MC Diagnóstico Automotriz: campañas, origen de los clientes y desempeño de sus agentes de IA.' }
 };
+
+function DA_MED(){
+  return d2blob(390, 122, 210, 92, P2.c, .16) + '<rect x="270" y="36" width="250" height="160" rx="14" fill="' + P2.n + '" stroke="' + P2.c + '" stroke-width="2.5"/>' +
+    '<circle cx="286" cy="50" r="4" fill="' + P2.r + '"/><circle cx="300" cy="50" r="4" fill="' + P2.g + '"/><circle cx="314" cy="50" r="4" fill="' + P2.m + '"/>' +
+    d2barras(296, 182, [22, 34, 28, 46, 38, 56], P2.b) +
+    '<polyline class="da-draw" points="296,112 340,96 384,104 428,76 472,84 506,56" fill="none" stroke="' + P2.g + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<circle class="da-spin" style="--d:6s" cx="472" cy="152" r="22" fill="none" stroke="' + P2.v + '" stroke-width="8" stroke-dasharray="90 50"/>' +
+    d2card(548, 48, 84, 46, P2.v, '📣', 3.2) + d2card(548, 140, 84, 46, P2.m, '🤖', 3.8) + d2card(186, 92, 84, 46, P2.r, '🌐', 3.5) +
+    d2chispas([[250, 40, 3], [600, 112, 4], [300, 210, 3], [540, 208, 3]]);
+}
+function DA_TE(){
+  return d2blob(390, 122, 210, 92, P2.g, .15) + '<rect x="270" y="36" width="250" height="160" rx="14" fill="' + P2.n + '" stroke="' + P2.g + '" stroke-width="2.5"/>' +
+    [0, 1, 2].map(function(i){ return '<rect x="' + (286 + i * 74) + '" y="54" width="66" height="34" rx="7" fill="' + P2.n2 + '"/><rect x="' + (294 + i * 74) + '" y="62" width="30" height="6" rx="3" fill="' + [P2.g, P2.c, P2.m][i] + '"/><rect x="' + (294 + i * 74) + '" y="74" width="46" height="6" rx="3" fill="' + P2.w + '" opacity=".6"/>'; }).join('') +
+    d2barras(296, 184, [20, 32, 44, 36, 52, 64], P2.b) +
+    '<polyline class="da-draw" points="296,160 340,140 384,148 428,120 472,126 506,102" fill="none" stroke="' + P2.g + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    d2moneda(566, 70, 20) + d2card(186, 108, 84, 46, P2.c, '📈', 3.3) + d2card(548, 134, 84, 46, P2.m, '🎯', 3.6) +
+    d2chispas([[250, 40, 3], [604, 112, 4], [300, 212, 3], [520, 210, 3]]);
+}
 function vMedicion(){
   var m = MED[MED_TAB] || MED.poseidon, base = 'https://lookerstudio.google.com/', ruta = 'reporting/' + m.id + '/page/' + m.pag;
-  var h = '<h2 class="sec">Medición</h2><div class="md-tabs">' + Object.keys(MED).map(function(k){ return '<button type="button" class="chip" data-medtab="' + k + '" aria-pressed="' + (k === MED_TAB) + '">' + esc(MED[k].nombre) + '</button>'; }).join('') + '</div>';
+  var h = '<h2 class="sec">Centro de medición y analítica</h2><p class="sub" style="max-width:600px">Tableros de Looker Studio que miden campañas, tráfico web y agentes de IA, conectados a Google Analytics 4 y a la base de datos de cada empresa. Responden qué canal trae clientes, cuántos escriben y cuántos terminan pagando.</p><p class="tag" style="margin:-6px 0 4px">Looker Studio · acceso solo con cuenta de Google autorizada (CEO y CIO)</p>' + daMarco2(DA_MED()) + '<div class="md-tabs">' + Object.keys(MED).map(function(k){ return '<button type="button" class="chip" data-medtab="' + k + '" aria-pressed="' + (k === MED_TAB) + '">' + esc(MED[k].nombre) + '</button>'; }).join('') + '</div>';
   h += '<div class="md-bar"><p class="sub">' + esc(m.txt) + ' Si ves un pedido de inicio de sesión, entra con tu cuenta de Google autorizada. Si el recuadro no carga, ábrelo en pestaña nueva.</p><a class="btn" href="' + base + ruta + '" target="_blank" rel="noopener noreferrer">Abrir en pestaña nueva ↗</a></div>';
   h += '<iframe class="md-frame" title="Informe de medición de ' + esc(m.nombre) + '" src="' + base + 'embed/' + ruta + '" allowfullscreen referrerpolicy="no-referrer-when-downgrade" sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
   return h;
