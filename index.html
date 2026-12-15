@@ -518,6 +518,11 @@ button.nav-tg{cursor:pointer}button.nav-tg:hover{color:var(--ink)}
 .nav-b .nt{line-height:1.25;font-size:13.5px}
 .nav-b.pr{opacity:.72}
 .nav-car{margin-left:auto;font-size:12px;opacity:.8}
+.md-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.md-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.md-bar a.btn{color:#fff;text-decoration:none;white-space:nowrap}
+.md-bar .sub{margin:0;flex:1;min-width:240px}
+.md-frame{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:block}
 .te-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 14px}
 .te-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .te-card .te-l{font:600 13px var(--body);color:var(--ink2)}
@@ -935,6 +940,7 @@ tr.clic{cursor:pointer}tr.clic:hover,tr.clic:focus{background:rgba(0,158,231,.10
     <div class="brand"><img data-logo alt=""><div>Poseidón<small>Panel gerencial</small></div></div>
     <button class="nav-b" data-v="inicio" aria-current="page">Inicio</button>
     <button class="nav-b" data-v="tablero">Tablero ejecutivo</button>
+    <button class="nav-b" data-v="medicion">Medición</button>
     <button class="nav-b" data-v="requerimientos">Pedidos entre áreas <span class="dot" id="navRq" hidden></span></button>
     <button class="nav-b" data-v="departamentos" id="navDepBtn" aria-expanded="false">Departamentos <span class="nav-car" aria-hidden="true">▸</span></button>
     <div id="navDeps"></div>
@@ -1019,7 +1025,7 @@ $('#btnRef').addEventListener('click', function(){ cargar().then(function(ok){ i
 
 var ULTIMA = 0;
 function refrescarSolo(){
-  if (!D || document.hidden || !CLAVE) return;
+  if (!D || document.hidden || !CLAVE || VISTA === 'medicion') return;
   var a = document.activeElement; if (!$('#ficha').hidden || !$('#reqdet').hidden || (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) return;
   cargar().then(function(ok){ if (ok) pintar(); });
 }
@@ -2565,6 +2571,21 @@ function vTablero(){
   }).join('') + '</div></div>';
   return h;
 }
+
+/* ── Medición: informes de Looker Studio (privados; solo abren con la cuenta de Google autorizada) ── */
+var MED_TAB = 'poseidon';
+var MED = {
+  poseidon: { nombre: 'Poseidón', id: 'b87a0867-c365-482c-8491-3cf09db2c0d8', pag: 'iVYFG', txt: 'Campañas, web y Afrodita de Poseidón.' },
+  mc: { nombre: 'MC', id: '83768618-ed90-42bc-ad06-9803efda97d4', pag: 'bkiDG', txt: 'Campañas y agentes de MC Diagnóstico Automotriz.' }
+};
+function vMedicion(){
+  var m = MED[MED_TAB] || MED.poseidon, base = 'https://lookerstudio.google.com/', ruta = 'reporting/' + m.id + '/page/' + m.pag;
+  var h = '<h2 class="sec">Medición</h2><div class="md-tabs">' + Object.keys(MED).map(function(k){ return '<button type="button" class="chip" data-medtab="' + k + '" aria-pressed="' + (k === MED_TAB) + '">' + esc(MED[k].nombre) + '</button>'; }).join('') + '</div>';
+  h += '<div class="md-bar"><p class="sub">' + esc(m.txt) + ' Si ves un pedido de inicio de sesión, entra con tu cuenta de Google autorizada. Si el recuadro no carga, ábrelo en pestaña nueva.</p><a class="btn" href="' + base + ruta + '" target="_blank" rel="noopener noreferrer">Abrir en pestaña nueva ↗</a></div>';
+  h += '<iframe class="md-frame" title="Informe de medición de ' + esc(m.nombre) + '" src="' + base + 'embed/' + ruta + '" allowfullscreen referrerpolicy="no-referrer-when-downgrade" sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
+  return h;
+}
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-medtab]'); if (b) { MED_TAB = b.dataset.medtab; pintar(); } });
 function planesHtml(n){
   var l = PLANES_DEP[n] || []; if (!l.length) return '';
   var est = { completado:['Completado','ok'], por_planificar:['Por planificar','mute'], en_curso:['En curso','warn'] };
@@ -2596,6 +2617,7 @@ function modulosHtml(d){
 }
 function vDepVista(){
   if (VISTA === 'tablero') return vTablero();
+  if (VISTA === 'medicion') return vMedicion();
   if (VISTA === 'departamentos') return vDepartamentos();
   if (/^dep:/.test(VISTA)) {
     if (!DEP) return '<p class="empty">No se pudo leer la lista de departamentos.</p>';
