@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<script>try{document.documentElement.setAttribute('data-tema',localStorage.getItem('pm_tema')==='claro'?'claro':'oscuro')}catch(e){}</script>
+<script>try{document.documentElement.setAttribute('data-tema',localStorage.getItem('pm_tema2')==='oscuro'?'oscuro':'claro')}catch(e){}</script>
 <style>
 :root{
   --paper:#F2F5F9; --surface:#FCFCFB; --ink:#0B2530; --ink2:#3F5763; --muted:#6B7F8A; --line:#D7DFEA; --line2:#E7ECF3;
@@ -1150,9 +1150,10 @@ function limpio(t){ t = String(t==null?'':t); return CLAVE ? t.split(CLAVE).join
 function api(accion, extra){
   if (DEMO) return Promise.resolve(demoRespuesta(accion, extra));
   var cuerpo = Object.assign({ accion: accion, clave: CLAVE }, extra || {});
-  return fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cuerpo) })
-    .then(function(r){ return r.json(); })
-    .catch(function(){ return { ok:false, error:'RED', mensaje:'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.' }; });
+  var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null, tm = ac ? setTimeout(function(){ ac.abort(); }, 40000) : 0;
+  return fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cuerpo), signal: ac ? ac.signal : undefined })
+    .then(function(r){ clearTimeout(tm); return r.json(); })
+    .catch(function(){ clearTimeout(tm); return { ok:false, error:'RED', mensaje:'El servidor tardó demasiado o no hay conexión. Intenta de nuevo en un momento.' }; });
 }
 
 /* ── acceso ── */
@@ -2189,7 +2190,7 @@ var FEST = (function(){
   }
   function parar(){ cancelAnimationFrame(raf); raf = 0; if (cv) { cv.remove(); cv = null; } parts = []; }
   function nieve(){
-    var f = activa(); if (!f || matchMedia('(prefers-reduced-motion: reduce)').matches) { parar(); return; }
+    var f = activa(); if (!f || MODO !== 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches) { parar(); return; }
     if (!cv) { cv = document.createElement('canvas'); cv.id = 'nieve'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); cx = cv.getContext('2d'); medir(); addEventListener('resize', function(){ if (cv) medir(); }); }
     var n = innerWidth < 700 ? 35 : 70; parts = []; for (var i = 0; i < n; i++) parts.push(nuevaP(f, true));
     if (!raf) raf = requestAnimationFrame(ciclo);
@@ -5079,7 +5080,7 @@ demoRespuesta = function(accion, extra){
 };
 
 /* ── Tema claro / oscuro (se recuerda en este navegador) ── */
-var TEMA = (document.documentElement.getAttribute('data-tema') === 'claro') ? 'claro' : 'oscuro';
+var TEMA = (document.documentElement.getAttribute('data-tema') === 'oscuro') ? 'oscuro' : 'claro';
 function aplicarTema(){
   document.documentElement.setAttribute('data-tema', TEMA);
   var b = $('#btnTema'); if (b) { b.textContent = TEMA === 'claro' ? '☾ Cambiar a tema oscuro' : '☀ Cambiar a tema claro'; b.setAttribute('aria-pressed', TEMA === 'claro' ? 'true' : 'false'); }
@@ -5087,7 +5088,7 @@ function aplicarTema(){
 (function(){
   var ft = $('.rail-foot'); if (ft && !$('#btnTema')) {
     var b = document.createElement('button'); b.id = 'btnTema'; b.type = 'button'; b.className = 'btn ghost';
-    b.addEventListener('click', function(){ TEMA = TEMA === 'claro' ? 'oscuro' : 'claro'; try { localStorage.setItem('pm_tema', TEMA); } catch (e) {} aplicarTema(); });
+    b.addEventListener('click', function(){ TEMA = TEMA === 'claro' ? 'oscuro' : 'claro'; try { localStorage.setItem('pm_tema2', TEMA); } catch (e) {} aplicarTema(); });
     ft.insertBefore(b, ft.firstChild);
   }
   aplicarTema();
