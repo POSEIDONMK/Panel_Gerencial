@@ -5133,6 +5133,159 @@ function aplicarTema(){
   aplicarTema();
 })();
 
+/* ═════════ Oleada 1 · módulos con registros: 04 Obligaciones y rentabilidad · 05 Cumplimiento y propiedad · 08 Compras y activos · 10 Postventa y SLA · 12 Seguridad y continuidad ═════════
+   Los registros viven en la base (dep_registros) y alimentan los indicadores de cada área; aquí no hay datos reales. */
+function regGet(k, accion){
+  if (OPS[k] === undefined) {
+    OPS[k] = null;
+    api(accion, { quien: rolActual() }).then(function(r){ OPS[k] = (r && r.ok === true) ? r : false; return cargarMods(); }).then(function(){ if (/^dep:/.test(VISTA)) pintar(); });
+  }
+  return OPS[k];
+}
+function regCli(c){ var x = (D && D.casos || []).filter(function(k){ return k.codigo === c; })[0]; return x ? x._nombre + ' (' + c + ')' : c; }
+function regClientes(){ return [['', '— Sin cliente —']].concat((D && D.casos || []).filter(function(c){ return /^CLI-/.test(c.codigo); }).sort(function(a, b){ return String(a._nombre).localeCompare(String(b._nombre)); }).map(function(c){ return [c.codigo, c._nombre + ' · ' + c.codigo]; })); }
+var REGT = {
+  sri: { t:'Obligaciones del SRI', d:'Cada declaración o impuesto con su fecha límite. Al marcarlas como presentadas alimentan el indicador «Cumplimiento fiscal SRI». Esto no es asesoría tributaria: confirma fechas y valores con tu contador.',
+    vacio:'Aún no hay obligaciones registradas. Anota la primera, por ejemplo el IVA del mes, con su fecha límite.', nuevo:'+ Registrar una obligación',
+    campos:[['titulo','Obligación',{ ph:'Ej. IVA mensual de noviembre', max:140 }], ['vence','Fecha límite',{ t:'date' }], ['detalle','Notas (opcional)',{ area:true, max:600 }]],
+    est:{ pendiente:['Pendiente','warn'], presentada:['Presentada','ok'] }, sig:{ pendiente:['presentada','Marcar presentada'] }, hecho:['presentada'],
+    meta:function(r){ return [r.vence ? 'vence ' + opsF(r.vence) : '', r.ts1 ? 'presentada el ' + opsF(r.ts1) : '']; } },
+  reclamo: { t:'Reclamos y contingencias', d:'Todo reclamo de un cliente o contingencia legal, ligado a su código de cliente. La meta es cero abiertos.',
+    vacio:'Sin reclamos registrados. Si un cliente reclama algo, anótalo aquí para darle seguimiento hasta cerrarlo.', nuevo:'+ Registrar un reclamo',
+    campos:[['titulo','Qué reclama',{ max:140 }], ['caso_codigo','Cliente',{ cli:true }], ['fecha','Fecha en que llegó',{ t:'date' }], ['detalle','Detalle',{ area:true, max:600 }]],
+    est:{ abierto:['Abierto','bad'], resuelto:['Resuelto','ok'] }, sig:{ abierto:['resuelto','Marcar resuelto'] }, hecho:['resuelto'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.fecha ? 'llegó el ' + opsF(r.fecha) : '', r.ts1 ? 'resuelto el ' + opsF(r.ts1) : '']; } },
+  pi: { t:'Propiedad intelectual', d:'Marcas, software, dominios y derechos de autor de Poseidón, con su trámite y su fecha de renovación.',
+    vacio:'Aún no hay registros de propiedad intelectual. Empieza por la marca Poseidón y los dominios.', nuevo:'+ Registrar una marca, software o dominio',
+    campos:[['titulo','Nombre',{ ph:'Ej. Marca Poseidón', max:140 }], ['categoria','Tipo',{ sel:['Marca','Software','Dominio','Derechos de autor','Otro'] }], ['fecha','Fecha de presentación o registro',{ t:'date' }], ['vence','Renovación',{ t:'date' }], ['detalle','Notas (número de trámite, entidad)',{ area:true, max:600 }]],
+    est:{ en_tramite:['En trámite','warn'], registrada:['Registrada','ok'], por_renovar:['Por renovar','bad'] }, sig:{ en_tramite:['registrada','Marcar registrada'], registrada:['por_renovar','Marcar por renovar'], por_renovar:['registrada','Renovada'] }, hecho:['registrada'],
+    meta:function(r){ return [r.categoria, r.fecha ? 'desde ' + opsF(r.fecha) : '', r.vence ? 'renueva ' + opsF(r.vence) : '']; } },
+  lopdp: { t:'Protección de datos personales (LOPDP)', d:'Dónde guardamos datos personales de clientes y de quién, con su base legal y su próxima revisión. Es un registro de apoyo, no reemplaza la revisión de un abogado.',
+    vacio:'Aún no hay tratamientos de datos documentados. Anota el primero, por ejemplo las conversaciones de WhatsApp de los clientes.', nuevo:'+ Documentar un tratamiento de datos',
+    campos:[['titulo','Qué datos se tratan',{ ph:'Ej. Conversaciones de WhatsApp de clientes', max:140 }], ['categoria','Base legal',{ sel:['Consentimiento','Contrato','Interés legítimo','Obligación legal'] }], ['responsable','Responsable',{ max:80 }], ['vence','Próxima revisión',{ t:'date' }], ['detalle','Dónde se guardan y quién accede',{ area:true, max:600 }]],
+    est:{ pendiente:['Por documentar','warn'], documentado:['Documentado','ok'] }, sig:{ pendiente:['documentado','Marcar documentado'] }, hecho:['documentado'],
+    meta:function(r){ return [r.categoria ? 'base: ' + r.categoria : '', r.responsable ? 'responsable: ' + r.responsable : '', r.vence ? 'revisar ' + opsF(r.vence) : '']; } },
+  compra: { t:'Compras: presupuesto frente a lo pagado', d:'Cada compra con su presupuesto inicial y su monto final. La diferencia es el ahorro que mide el indicador. Puedes ligarla al código de su desembolso (DES-xxx).',
+    vacio:'Aún no hay compras registradas. Anota la próxima con su presupuesto inicial y, al cerrarla, el monto final.', nuevo:'+ Registrar una compra',
+    campos:[['titulo','Qué se compra',{ max:140 }], ['ref_codigo','Código del desembolso (opcional)',{ ph:'DES-004', max:24 }], ['monto','Presupuesto inicial (USD)',{ t:'number', step:'0.01' }], ['monto2','Monto final (USD, al cerrar)',{ t:'number', step:'0.01' }], ['fecha','Fecha',{ t:'date' }], ['detalle','Proveedores y cotizaciones comparadas',{ area:true, max:600 }]],
+    est:{ abierta:['Abierta','warn'], cerrada:['Cerrada','ok'] }, sig:{ abierta:['cerrada','Cerrar compra'] }, hecho:['cerrada'],
+    meta:function(r){ return [r.ref_codigo, 'presupuesto ' + usd2(r.monto || 0), r.monto2 != null ? 'final ' + usd2(r.monto2) : '', r.monto2 != null && r.monto ? 'ahorro ' + usd2(Number(r.monto) - Number(r.monto2)) : '']; } },
+  activo: { t:'Inventario de activos y licencias', d:'Equipos, licencias y suscripciones con su responsable y su renovación. El indicador avisa si hay duplicados (pagar dos veces lo mismo).',
+    vacio:'Aún no hay activos ni licencias. Empieza por las suscripciones que se pagan cada mes.', nuevo:'+ Registrar un activo o licencia',
+    campos:[['titulo','Nombre',{ ph:'Ej. Licencia de Canva', max:140 }], ['categoria','Tipo',{ sel:['Equipo','Licencia','Suscripción','Mobiliario','Otro'] }], ['responsable','Responsable',{ max:80 }], ['monto','Costo (USD; mensual si es suscripción)',{ t:'number', step:'0.01' }], ['vence','Renovación',{ t:'date' }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ activo:['Vigente','ok'], baja:['Dado de baja','mute'] }, sig:{ activo:['baja','Dar de baja'] }, hecho:['baja'],
+    meta:function(r){ return [r.categoria, r.responsable ? 'responsable: ' + r.responsable : '', r.monto != null ? usd2(r.monto) : '', r.vence ? 'renueva ' + opsF(r.vence) : '']; } },
+  seguridad: { t:'Incidentes de seguridad', d:'Accesos no autorizados, fugas, phishing o fallas. La meta es cero; si ocurre uno, queda aquí hasta cerrarlo.',
+    vacio:'Sin incidentes registrados. Ojalá siga así; si pasa algo, anótalo aquí.', nuevo:'+ Registrar un incidente',
+    campos:[['titulo','Qué pasó',{ max:140 }], ['categoria','Tipo',{ sel:['Acceso no autorizado','Fuga de datos','Phishing','Falla de seguridad','Otro'] }], ['fecha','Fecha',{ t:'date' }], ['detalle','Qué se hizo para cerrarlo',{ area:true, max:600 }]],
+    est:{ abierto:['Abierto','bad'], cerrado:['Cerrado','ok'] }, sig:{ abierto:['cerrado','Marcar cerrado'] }, hecho:['cerrado'],
+    meta:function(r){ return [r.categoria, r.fecha ? opsF(r.fecha) : '']; } },
+  respaldo: { t:'Respaldos y su prueba de restauración', d:'Cada sistema respaldado y si se comprobó que se puede restaurar. Un respaldo que nunca se probó no cuenta como verificado.',
+    vacio:'Aún no hay respaldos registrados. Anota el primero, por ejemplo la base de datos principal.', nuevo:'+ Registrar un respaldo',
+    campos:[['titulo','Sistema respaldado',{ ph:'Ej. Base de datos principal', max:140 }], ['categoria','Frecuencia',{ sel:['Diario','Semanal','Mensual'] }], ['ts1','Último respaldo',{ t:'date' }], ['detalle','Dónde se guarda',{ area:true, max:600 }]],
+    est:{ sin_verificar:['Sin probar','warn'], verificado:['Restauración probada','ok'], falla:['Con falla','bad'] }, sig:{ sin_verificar:['verificado','Probé restaurarlo'], verificado:['sin_verificar','Volver a probar'], falla:['sin_verificar','Corregido'] }, extra:{ sin_verificar:[['falla','Marcar con falla']], verificado:[['falla','Marcar con falla']] }, hecho:['verificado'],
+    meta:function(r){ return [r.categoria, r.ts1 ? 'último respaldo ' + opsF(r.ts1) : '', r.ts2 ? 'restauración probada el ' + opsF(r.ts2) : '']; } },
+  simulacro: { t:'Simulacros de recuperación', d:'Cuánto tardó realmente en volver todo a funcionar en una prueba. Es el tiempo de recuperación (RTO) que mide el indicador.',
+    vacio:'Aún no se ha hecho un simulacro. Cuando lo hagas, anota los minutos que tardó la recuperación.', nuevo:'+ Registrar un simulacro',
+    campos:[['titulo','Qué se simuló',{ ph:'Ej. Caída del servidor principal', max:140 }], ['fecha','Fecha',{ t:'date' }], ['num','Minutos que tardó la recuperación',{ t:'number', step:'1' }], ['detalle','Qué se aprendió',{ area:true, max:600 }]],
+    est:{ realizado:['Realizado','ok'] }, hecho:['realizado'],
+    meta:function(r){ return [r.fecha ? opsF(r.fecha) : '', r.num != null ? Math.round(r.num) + ' min' : '']; } },
+  gobernanza: { t:'Gobernanza de datos y accesos', d:'Qué datos y sistemas tiene Poseidón, qué tan sensibles son, quién responde por ellos y cuándo se revisan.',
+    vacio:'Aún no hay datos ni sistemas inventariados. Anota los más importantes: clientes, finanzas, claves.', nuevo:'+ Registrar un dato o sistema',
+    campos:[['titulo','Dato o sistema',{ ph:'Ej. Clientes y contratos', max:140 }], ['categoria','Sensibilidad',{ sel:['Sensible','Interno','Público'] }], ['responsable','Responsable',{ max:80 }], ['vence','Próxima revisión',{ t:'date' }], ['detalle','Quién tiene acceso',{ area:true, max:600 }]],
+    est:{ vigente:['Vigente','ok'], revisar:['Por revisar','warn'] }, sig:{ vigente:['revisar','Marcar por revisar'], revisar:['vigente','Revisado'] }, hecho:[],
+    meta:function(r){ return [r.categoria, r.responsable ? 'responsable: ' + r.responsable : '', r.vence ? 'revisar ' + opsF(r.vence) : '']; } }
+};
+function regCampos(T, r){
+  return T.campos.map(function(c){
+    var o = Object.assign({}, c[2] || {}); if (r) { var v = r[c[0]]; o.v = (o.t === 'date' && v) ? String(v).slice(0, 10) : v; }
+    if (o.cli) o.sel = regClientes(); else if (o.sel && typeof o.sel[0] === 'string') o.sel = o.sel.map(function(s){ return [s, s]; });
+    return opsInput(c[0], c[1], o);
+  }).join('');
+}
+function regFila(T, r, hoy){
+  var e = T.est[r.estado] || ['', r.estado], cerrado = (T.hecho || []).indexOf(r.estado) >= 0;
+  var dias = (r.vence && !cerrado && r.estado !== 'baja') ? Math.round((new Date(String(r.vence).slice(0, 10)) - new Date(String(hoy).slice(0, 10))) / 86400000) : null;
+  var acts = ''; var s = T.sig && T.sig[r.estado]; if (s) acts += opsBtn(s[1], 'mod_reg_estado', { id: r.id, estado: s[0] }) + ' ';
+  ((T.extra && T.extra[r.estado]) || []).forEach(function(x){ acts += opsBtn(x[1], 'mod_reg_estado', { id: r.id, estado: x[0] }, { ghost:true }) + ' '; });
+  acts += opsBtn('Archivar', 'mod_reg_archivar', { id: r.id }, { ghost:true, conf:'¿Archivar este registro? Deja de contarse en los indicadores.' });
+  return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(r.codigo) + '</span> — ' + esc(r.titulo) + '<br><span class="tag">' + T.meta(r).filter(Boolean).map(esc).join(' · ') + '</span>' + (r.detalle ? '<br><span class="tag">' + esc(r.detalle) + '</span>' : '') + '</span>' +
+    '<span class="when" style="text-align:right"><span class="pill ' + e[1] + '">' + e[0] + '</span>' + (dias !== null ? '<br>' + opsDiasPill(dias) : '') + '</span><span class="ops-sig">' + acts + '</span>' +
+    '<div style="flex-basis:100%">' + opsForm('mod_reg_guardar', 'Editar', regCampos(T, r), { id: r.id, tipo: r.tipo }) + '</div></div>';
+}
+function regSeccion(tipo, R){
+  var T = REGT[tipo], l = (R.registros || []).filter(function(x){ return x.tipo === tipo; });
+  return '<div class="block"><h3>' + esc(T.t) + '</h3><p class="sub" style="margin:0 0 10px">' + esc(T.d) + '</p>' +
+    (l.length ? '<div class="rows">' + l.map(function(r){ return regFila(T, r, R.hoy); }).join('') + '</div>' : opsNoHay(T.vacio)) +
+    (T.nuevo ? opsForm('mod_reg_guardar', T.nuevo, regCampos(T, null), { tipo: tipo }, { boton:'Guardar' }) : '') + '</div>';
+}
+function regKpis(n, cods){
+  var l = (KPIS[n] || []).filter(function(k){ return cods.indexOf(k.codigo) >= 0; });
+  return l.length ? '<div class="te-grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin:0 0 14px">' + l.map(function(k){ return teTarjeta(k, true); }).join('') + '</div>' : '';
+}
+function regTab(n, titulo, desc, cods, tipos, antes, despues){
+  var R = regGet('reg', 'mod_reg_listar');
+  if (R === null) return opsCargando(titulo); if (R === false) return opsError(titulo);
+  return '<div class="block"><h3>' + esc(titulo) + '</h3><p class="sub" style="margin:0 0 12px">' + esc(desc) + '</p>' + regKpis(n, cods) + '</div>' + (antes ? antes() : '') + tipos.map(function(t){ return regSeccion(t, R); }).join('') + (despues ? despues() : '');
+}
+function vSri04(){
+  return regTab('04', 'Obligaciones del SRI, rentabilidad y retorno de la pauta', 'Lo que se debe presentar al SRI y lo que dejan los clientes. La rentabilidad, el retorno de la pauta y las facturas se calculan solos con los movimientos del panel: no hay que llenar nada.', ['k3'], ['sri'], function(){
+    var X = regGet('rent', 'mod_rent04'); if (X === null) return opsCargando('Rentabilidad'); if (X === false) return opsError('Rentabilidad');
+    var roi = X.pauta.gasto_pauta90 > 0 ? (X.pauta.ingresos90 / X.pauta.gasto_pauta90) : null, f = X.facturas;
+    var h = '<div class="block"><h3>Rentabilidad y retorno <span class="sub" style="font-weight:500;font-size:13px">· se calcula solo con los movimientos confirmados</span></h3><div class="kpis">' +
+      kpi('Retorno de la pauta (90 días)', roi == null ? 'Sin gasto en pauta' : roi.toFixed(1) + ' veces', roi == null ? 'no hay gastos de Publicidad en 90 días' : 'por cada $1 en publicidad entraron $' + roi.toFixed(2) + ' (ingresos totales ÷ gasto de Publicidad)') +
+      kpi('Ingresos con factura emitida', f.ingresos ? Math.round(f.facturados * 100 / f.ingresos) + ' %' : '—', f.facturados + ' de ' + f.ingresos + ' ingresos confirmados tienen número de factura', f.ingresos && f.facturados < f.ingresos ? 'neg' : 'pos') + '</div>';
+    h += '<h4 style="margin:16px 0 6px">Resultado por cliente</h4>' + (X.clientes.length ? '<div class="rows">' + X.clientes.map(function(c){ var m = Number(c.ingresos) - Number(c.gastos);
+      return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(c.codigo) + '</span> — ' + esc(c.nombre || '') + '<br><span class="tag">ingresos ' + usd2(c.ingresos) + ' · gastos ligados ' + usd2(c.gastos) + '</span></span><span class="when"><b class="' + (m < 0 ? 'neg' : '') + '">' + usd2(m) + '</b></span></div>'; }).join('') + '</div>' : opsNoHay('Todavía no hay ingresos ni gastos ligados a un cliente (CLI-xxx).'));
+    if (X.planes.length) h += '<h4 style="margin:16px 0 6px">Gasto por plan, evento o importación</h4><div class="rows">' + X.planes.map(function(p){ return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(p.codigo) + '</span></span><span class="when"><b>' + usd2(p.gastado) + '</b></span></div>'; }).join('') + '</div>';
+    return h + '</div>';
+  });
+}
+function vCump05(){ return regTab('05', 'Cumplimiento, datos personales y propiedad intelectual', 'Lo que protege a Poseidón y a sus clientes: reclamos, tratamiento de datos personales y marcas o software. Los reclamos se ligan al código de cliente.', ['k3'], ['reclamo', 'lopdp', 'pi']); }
+function vComp08(){ return regTab('08', 'Compras y activos', 'Cada compra con lo presupuestado frente a lo pagado, y el inventario de equipos, licencias y suscripciones. Las compras internas se piden en 04 · Desembolsos, con firma de los dos.', ['k1', 'k3'], ['compra', 'activo']); }
+function vSeg12(){ return regTab('12', 'Seguridad y continuidad', 'Incidentes, respaldos probados, simulacros de recuperación y el inventario de datos. Cada registro actualiza los indicadores de Datos y ciberseguridad.', ['k1', 'k2', 'k3'], ['seguridad', 'respaldo', 'simulacro', 'gobernanza']); }
+function vPost10(){
+  var S = regGet('sol', 'mod_sol_listar');
+  if (S === null) return opsCargando('Postventa y garantías de servicio'); if (S === false) return opsError('Postventa y garantías de servicio');
+  var h = '<div class="block"><h3>Postventa y garantías de servicio (SLA)</h3><p class="sub" style="margin:0 0 12px">Cada solicitud de un cliente con sus tiempos: cuánto tardó la primera respuesta, cuánto tardó en resolverse y qué calificación dio el cliente. Los tres indicadores salen de aquí.</p>' + regKpis('10', ['k1', 'k2', 'k3']) + '</div>';
+  h += bloqueSol(SOL || [], 'Solicitudes de clientes', 'se resuelven en el departamento que corresponde', '10');
+  h += '<div class="block"><h3>Tiempos y calificación de cada solicitud</h3>' + (S.solicitudes.length ? '<div class="rows">' + S.solicitudes.map(function(s){
+    var e = SOL_EST[s.estado] || ['', s.estado], acts = '';
+    if (!s.primera_respuesta_en) acts += opsBtn('Anotar primera respuesta', 'mod_sol_marcar', { id: s.id, que: 'respuesta' }) + ' ';
+    if (s.estado === 'resuelta' && s.csat == null) acts += opsBtn('Anotar calificación del cliente', 'mod_sol_marcar', { id: s.id, que: 'csat' }, { ask:'csat|Calificación que dio el cliente, de 1 a 5' });
+    var frt = s.primera_respuesta_en ? Math.round((new Date(s.primera_respuesta_en) - new Date(s.created_at)) / 60000) : null;
+    return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">SOL-' + esc(String(s.numero).padStart(3, '0')) + '</span> — ' + esc(s.titulo) + '<br><span class="tag">' + [s.caso_codigo ? regCli(s.caso_codigo) : '', frt != null ? 'primera respuesta en ' + (frt < 120 ? frt + ' min' : (frt / 60).toFixed(1) + ' h') : 'sin primera respuesta anotada', s.resuelta_en ? 'resuelta en ' + ((new Date(s.resuelta_en) - new Date(s.created_at)) / 3600000).toFixed(1) + ' h' : '', s.csat != null ? 'calificación ' + s.csat + ' de 5' : ''].filter(Boolean).map(esc).join(' · ') + '</span></span><span class="when"><span class="pill ' + e[1] + '">' + e[0] + '</span></span><span class="ops-sig">' + acts + '</span></div>';
+  }).join('') + '</div>' : opsNoHay('Todavía no hay solicitudes. Cuando un cliente pida algo, regístralo con «+ Nueva solicitud» y aquí se medirán sus tiempos.')) + '</div>';
+  return h;
+}
+[['sri04','04','Obligaciones y rentabilidad',vSri04],['cump05','05','Cumplimiento y propiedad',vCump05],['comp08','08','Compras y activos',vComp08],['post10','10','Postventa y SLA',vPost10],['seg12','12','Seguridad y continuidad',vSeg12]].forEach(function(x){ LEGACY[x[0]] = [x[1], x[0]]; LEGACY_NOM[x[0]] = x[2]; CON_VISTAS[x[0]] = x[3]; });
+/* modo ejemplo (datos inventados) */
+var DEMO_REG = null;
+var _demoReg0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  var x = extra || {}, yo = x.quien || 'CIO';
+  if (!/^mod_(reg_|rent04|sol_)/.test(accion)) return _demoReg0(accion, extra);
+  var hoy = new Date(), f = function(d){ return new Date(hoy.getTime() + d * 86400000).toISOString().slice(0, 10); };
+  if (!DEMO_REG) DEMO_REG = [
+    { id:'g1', codigo:'REG-001', tipo:'sri', titulo:'IVA mensual (ejemplo)', estado:'pendiente', vence:f(6) },
+    { id:'g2', codigo:'REG-002', tipo:'pi', titulo:'Marca de ejemplo', categoria:'Marca', estado:'en_tramite', fecha:f(-30), vence:f(300) },
+    { id:'g3', codigo:'REG-003', tipo:'respaldo', titulo:'Base de datos (ejemplo)', categoria:'Diario', estado:'sin_verificar', ts1:f(-1) },
+    { id:'g4', codigo:'REG-004', tipo:'activo', titulo:'Licencia de ejemplo', categoria:'Suscripción', estado:'activo', monto:12, vence:f(20), responsable:'CIO' },
+    { id:'g5', codigo:'REG-005', tipo:'compra', titulo:'Compra de ejemplo', estado:'abierta', monto:400, ref_codigo:'DES-001' } ];
+  if (accion === 'mod_reg_listar') return { ok:true, hoy:f(0), registros:DEMO_REG.filter(function(r){ return !r.arch; }) };
+  if (accion === 'mod_reg_guardar') {
+    if (!x.titulo && !x.id) return { ok:false, mensaje:'Escribe el nombre (3 a 140 letras).' };
+    if (x.id) { var r0 = DEMO_REG.filter(function(r){ return r.id === x.id; })[0]; if (r0) Object.keys(x).forEach(function(k){ if (k !== 'quien' && k !== 'id' && k !== 'tipo') r0[k] = x[k] === '' ? null : x[k]; }); return { ok:true }; }
+    var n = { id:'g' + (DEMO_REG.length + 1), codigo:'REG-' + String(DEMO_REG.length + 1).padStart(3, '0'), estado:({ sri:'pendiente', reclamo:'abierto', pi:'en_tramite', lopdp:'pendiente', compra:'abierta', activo:'activo', seguridad:'abierto', respaldo:'sin_verificar', simulacro:'realizado', gobernanza:'vigente' })[x.tipo] };
+    Object.keys(x).forEach(function(k){ if (k !== 'quien' && x[k] !== '') n[k] = x[k]; }); DEMO_REG.unshift(n); return { ok:true };
+  }
+  if (accion === 'mod_reg_estado') { var r1 = DEMO_REG.filter(function(r){ return r.id === x.id; })[0]; if (r1) { if (r1.tipo === 'compra' && x.estado === 'cerrada' && r1.monto2 == null) return { ok:false, mensaje:'Para cerrar la compra anota el monto final.' }; r1.estado = x.estado; if (x.estado === 'verificado') r1.ts2 = f(0); if (x.estado === 'presentada') r1.ts1 = f(0); } return { ok:true }; }
+  if (accion === 'mod_reg_archivar') { var r2 = DEMO_REG.filter(function(r){ return r.id === x.id; })[0]; if (r2) r2.arch = true; return { ok:true }; }
+  if (accion === 'mod_rent04') return { ok:true, pauta:{ ingresos90:1200, gasto_pauta90:300 }, facturas:{ ingresos:4, facturados:3 }, clientes:[{ codigo:'CLI-001', nombre:'Cliente de ejemplo', ingresos:900, gastos:150 }, { codigo:'CLI-002', nombre:'Otro cliente de ejemplo', ingresos:300, gastos:0 }], planes:[{ codigo:'EVT-001', gastado:120 }] };
+  if (accion === 'mod_sol_listar') return { ok:true, solicitudes:[{ id:'s1', numero:1, caso_codigo:null, titulo:'Solicitud de ejemplo', prioridad:'normal', estado:'resuelta', created_at:new Date(hoy.getTime() - 5 * 3600000).toISOString(), primera_respuesta_en:new Date(hoy.getTime() - 4.5 * 3600000).toISOString(), resuelta_en:new Date(hoy.getTime() - 2 * 3600000).toISOString(), csat:null }] };
+  return { ok:true };
+};
+
 /* ── Vigilante de rendimiento: frena tormentas de repintado y deja registro de pantallas lentas ── */
 (function(){
   var _p = pintar, marcas = [], bloqueado = false;
