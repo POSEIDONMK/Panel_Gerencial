@@ -1064,6 +1064,19 @@ html[data-tema="claro"] .ch-f textarea{background:#ffffff}
 html[data-tema="claro"] .ch-err{color:#991400}
 html[data-tema="claro"] .btn.bad{color:#991400}
 /* ═══ FIN TEMA CLARO ═══ */
+.dec-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-basis:100%;margin-top:12px}
+.dec{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface)}
+.dec.ok{border-left-color:#1f9d6b}.dec.no{border-left-color:#d64545}.dec.pen{border-left-color:#c9a227}
+.dec h5{margin:0 0 3px;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.dec .v{display:block;font-size:15px;color:var(--ink)}.dec.ok .v{color:#1f8a5d}.dec.no .v{color:#c23a3a}
+.dec i{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:1px}
+.dec p{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}.dec p.mut,.dec-form .mut{color:var(--muted)}
+.dec-det{flex-basis:100%;margin-top:10px}.dec-det .dec-form{margin-top:8px}
+.dec-form{flex-basis:100%;margin-top:12px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px}
+.dec-form label{display:block;font-size:13px;font-weight:600;color:var(--ink2)}.dec-form .mut{font-weight:400}
+.dec-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical}
+.dec-b{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+@media(max-width:700px){.dec-g{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -4515,6 +4528,34 @@ function opsPresupLinea(p, ambito, codigo, concepto){
 var AMBITO_N = { departamento:'Departamento', plan:'Plan', evento:'Evento', importacion:'Importación' };
 var ORIGEN_N = { evento:'Evento', importacion:'Importación', plan:'Plan', proveedor:'Proveedor', freelancer:'Freelancer', compra:'Compra interna (ej. TV, equipos, muebles)', otro:'Otro' };
 var DES_EST = { pendiente:['warn','Por autorizar'], autorizado:['ok','Autorizado · por pagar'], pagado:['mute','Pagado'], rechazado:['bad','Rechazado'] };
+/* decisiones del desembolso: una tarjeta por persona (aprobó / rechazó / pendiente) con su comentario, y el cuadro para decidir */
+function desFechaHora(t){ return t ? fechaCorta(String(t).slice(0, 10)) + ', ' + new Date(t).toLocaleTimeString('es-EC', { hour:'2-digit', minute:'2-digit' }) : ''; }
+function desTarjeta(rol, d){
+  var firma = rol === 'CEO' ? d.autorizo_ceo : d.autorizo_cio, nota = rol === 'CEO' ? d.nota_ceo : d.nota_cio, quien = rol === 'CEO' ? 'Mario (CEO)' : 'Alejandro (CIO)';
+  if (d.estado === 'rechazado' && d.rechazado_por === rol) return '<div class="dec no"><h5>' + quien + '</h5><b class="v">✕ Rechazó</b><i>' + esc(desFechaHora(d.rechazado_en)) + '</i><p><b>Motivo:</b> ' + esc(d.motivo || '') + '</p></div>';
+  if (firma) return '<div class="dec ok"><h5>' + quien + '</h5><b class="v">✓ Aprobó</b><i>' + esc(desFechaHora(firma)) + '</i>' + (nota ? '<p><b>Comentario:</b> ' + esc(nota) + '</p>' : (d.creado_por === rol ? '<p class="mut">Firmó al pedirlo.</p>' : '<p class="mut">Sin comentario.</p>')) + '</div>';
+  if (d.estado === 'rechazado') return '<div class="dec pen"><h5>' + quien + '</h5><b class="v">Sin decidir</b><p class="mut">Se rechazó antes de su firma.</p></div>';
+  return '<div class="dec pen"><h5>' + quien + '</h5><b class="v">Pendiente</b><p class="mut">Falta su decisión.</p></div>';
+}
+function desDecisiones(d, yo, miFirma){
+  var h = '<div class="dec-g">' + desTarjeta('CEO', d) + desTarjeta('CIO', d) + '</div>';
+  if (d.estado === 'rechazado' && !d.rechazado_por && d.motivo) h += '<div class="dec no" style="flex-basis:100%;margin-top:10px"><h5>Rechazado</h5><p><b>Motivo:</b> ' + esc(d.motivo) + '</p></div>';
+  if (d.estado === 'pendiente' && !miFirma) h += '<form class="dec-form" data-desdec="' + esc(d.id) + '"><label>Tu comentario <span class="mut">(opcional al aprobar, obligatorio al rechazar)</span><textarea name="nota" rows="2" maxlength="300" placeholder="Ej. Aprobado, es buena opción por el precio"></textarea></label><div class="dec-b"><button type="button" class="btn sm" data-desdo="aprobar">Aprobar como ' + esc(yo) + '</button> <button type="button" class="btn ghost sm" data-desdo="rechazar">Rechazar</button> <span class="msg" role="status"></span></div></form>';
+  else if (d.estado === 'pendiente' || d.estado === 'autorizado') h += '<details class="dec-det"><summary class="tag" style="cursor:pointer">Rechazar esta solicitud</summary><form class="dec-form" data-desdec="' + esc(d.id) + '"><label>Motivo del rechazo <span class="mut">(obligatorio)</span><textarea name="nota" rows="2" maxlength="300" placeholder="¿Por qué se rechaza?"></textarea></label><div class="dec-b"><button type="button" class="btn ghost sm" data-desdo="rechazar">Rechazar</button> <span class="msg" role="status"></span></div></form></details>';
+  return h;
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-desdo]'); if (!b) return;
+  var f = b.closest('form'), nota = (f.querySelector('textarea').value || '').trim(), rech = b.dataset.desdo === 'rechazar', m = f.querySelector('.msg');
+  if (rech && nota.length < 3) { m.className = 'msg'; m.textContent = 'Escribe el motivo del rechazo.'; return; }
+  var p = { id: f.dataset.desdec, quien: rolActual() }; if (rech) p.motivo = nota; else p.nota = nota;
+  if (rech && !confirm('¿Rechazar esta solicitud? Quedará registrado con tu motivo.')) return;
+  f.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
+  api(rech ? 'desemb_rechazar' : 'desemb_autorizar', p).then(function(r){
+    if (r && r.ok === true) { opsReset(); pintar(); toast(rech ? 'Rechazado. Se le avisó a la otra persona con tu motivo.' : 'Aprobado. Quedó tu firma' + (nota ? ' y tu comentario.' : '.')); }
+    else { f.querySelectorAll('button').forEach(function(x){ x.disabled = false; }); m.className = 'msg'; m.textContent = eqMsg(r); }
+  });
+});
 function vDesemb04(){
   var D1 = opsGet('des', 'desemb_listar'), P1 = opsGet('pre', 'presup_listar'), G1 = opsGet('gas', 'gasto_sin_etiqueta');
   if (D1 === null || P1 === null) return opsCargando('Desembolsos y presupuestos');
@@ -4532,16 +4573,14 @@ function vDesemb04(){
   /* desembolsos */
   h += '<div class="block"><h3>Desembolsos y solicitudes de compra</h3>' + (L.length ? '<div class="rows">' + L.map(function(d){
     var e = DES_EST[d.estado] || ['', d.estado], miFirma = yo === 'CEO' ? d.autorizo_ceo : d.autorizo_cio, acts = '';
-    if (d.estado === 'pendiente' && !miFirma) acts += opsBtn('Autorizar como ' + yo, 'desemb_autorizar', { id: d.id }) + ' ';
     var faltaGasto = (d.estado === 'autorizado' || d.estado === 'pagado') && !d.transaccion_id;
     if (faltaGasto) acts += '<button type="button" class="btn sm" data-desgasto="' + esc(d.id) + '" data-dj="' + esc(JSON.stringify({ concepto:d.concepto, monto:d.monto, beneficiario:d.beneficiario, categoria:d.categoria, justificacion:d.justificacion, codigo:d.codigo })) + '">Registrar el gasto</button> ';
     if (d.estado === 'autorizado') acts += opsBtn('Marcar pagado', 'desemb_pagado', { id: d.id }, { ask:'nota|Nota del pago (opcional: referencia de la transferencia)' }) + ' ';
-    if (d.estado === 'pendiente' || d.estado === 'autorizado') acts += opsBtn('Rechazar', 'desemb_rechazar', { id: d.id }, { ghost:true, ask:'motivo|¿Por qué se rechaza?' });
     return '<div class="row ops-row" style="cursor:default;flex-wrap:wrap"><span class="what"><span class="who">' + esc(d.codigo) + '</span> — ' + esc(d.concepto) + '<br><span class="tag">' + (d.beneficiario ? esc(d.beneficiario) + ' · ' : '') + (d.origen_codigo ? esc(d.origen_codigo) + ' · ' : esc(ORIGEN_N[d.origen_tipo] || '') + ' · ') + (d.vence ? 'vence ' + esc(opsF(d.vence)) + ' · ' : '') + 'creado por ' + esc(d.creado_por) + '</span>' +
-      (d.justificacion ? '<br><span class="tag">Para qué: ' + esc(d.justificacion) + (d.categoria ? ' · ' + esc(d.categoria) : '') + (d.ecosistema ? ' · ' + esc(ecoNombreP(d.ecosistema)) : '') + '</span>' : '') +
-      (d.motivo ? '<br><span class="tag">Motivo: ' + esc(d.motivo) + '</span>' : '') + (d.pagado_nota ? '<br><span class="tag">' + esc(d.pagado_nota) + '</span>' : '') + '</span>' +
+      (d.justificacion ? '<br><span class="tag"><b>Para qué:</b> ' + esc(d.justificacion) + (d.categoria ? ' · ' + esc(d.categoria) : '') + (d.ecosistema ? ' · ' + esc(ecoNombreP(d.ecosistema)) : '') + '</span>' : '') +
+      (d.pagado_nota ? '<br><span class="tag">' + esc(d.pagado_nota) + '</span>' : '') + '</span>' +
       '<span class="when" style="text-align:right"><b>' + usd2(d.monto) + '</b><br><span class="pill ' + e[0] + '">' + e[1] + '</span>' + ((d.estado === 'autorizado' || d.estado === 'pagado') && !d.transaccion_id ? '<br><span class="pill warn">Falta registrar el gasto</span>' : '') + '</span>' +
-      '<span class="ops-sig">' + opsFirma('CEO', d.autorizo_ceo) + opsFirma('CIO', d.autorizo_cio) + ' ' + acts + '</span></div>';
+      '<span class="ops-sig">' + acts + '</span>' + desDecisiones(d, yo, miFirma) + '</div>';
   }).join('') + '</div>' : opsNoHay('Aún no hay desembolsos. Cuando alguien pida pagar algo —un proveedor, una importación, un evento— aparece aquí para que firmen los dos.')) +
     opsForm('desemb_crear', '+ Pedir un desembolso o una compra', opsInput('concepto', 'Concepto', { max:140, ph:'Ej. Televisor para la oficina' }) + opsInput('beneficiario', 'Beneficiario', { max:80 }) + opsInput('monto', 'Monto (USD)', { t:'number', step:'0.01' }) +
       opsInput('origen_tipo', 'Origen', { sel: Object.keys(ORIGEN_N).map(function(k){ return [k, ORIGEN_N[k]]; }), v:'otro' }) + opsInput('origen_codigo', 'Código de origen (opcional)', { max:24, ph:'EVT-001, IMP-001…' }) + opsInput('vence', 'Fecha límite (opcional)', { t:'date' }) +
@@ -4793,8 +4832,8 @@ demoRespuesta = function(accion, extra){
   if (accion === 'presup_aprobar') { var pp = porId(D.pre, x.id); if (!pp) return mal('Ese presupuesto no existe.'); if (pp[miCampo.replace('autorizo', 'aprobado')]) return mal('Ya lo aprobaste.'); pp[miCampo.replace('autorizo', 'aprobado')] = ahora; pp.aprobado = !!(pp.aprobado_ceo && pp.aprobado_cio); return ok; }
   if (accion === 'desemb_crear') { var m = Number(x.monto); if (!x.concepto || x.concepto.length < 3) return mal('Escribe el concepto (3 a 140 letras).'); if (!(m > 0)) return mal('El monto debe ser mayor que 0.'); if (x.origen_tipo === 'compra' && (x.justificacion || '').trim().length < 5) return mal('Cuéntales a los dos para qué es la compra (mínimo 5 letras).'); var d = { id:'de' + Date.now(), codigo:'DES-' + String(++D.seq).padStart(3, '0'), concepto:x.concepto, beneficiario:x.beneficiario, monto:m, origen_tipo:x.origen_tipo || 'otro', origen_codigo:x.origen_codigo || null, vence:x.vence || null, justificacion:x.justificacion || null, categoria:x.categoria || null, ecosistema:x.ecosistema || null, creado_por:yo, autorizo_ceo:yo === 'CEO' ? ahora : null, autorizo_cio:yo === 'CIO' ? ahora : null, estado:'pendiente' }; D.des.unshift(d); return { ok:true, desembolso:d }; }
   if (/^desemb_(autorizar|rechazar|pagado)$/.test(accion)) { var dd = porId(D.des, x.id); if (!dd) return mal('Ese desembolso no existe.');
-    if (accion === 'desemb_autorizar') { if (dd[miCampo]) return mal('Ya lo autorizaste.'); dd[miCampo] = ahora; if (dd.autorizo_ceo && dd.autorizo_cio) dd.estado = 'autorizado'; }
-    else if (accion === 'desemb_rechazar') { if (!x.motivo || x.motivo.length < 3) return mal('Escribe el motivo.'); dd.estado = 'rechazado'; dd.motivo = x.motivo; }
+    if (accion === 'desemb_autorizar') { if (dd[miCampo]) return mal('Ya lo autorizaste.'); dd[miCampo] = ahora; dd[yo === 'CEO' ? 'nota_ceo' : 'nota_cio'] = x.nota || null; if (dd.autorizo_ceo && dd.autorizo_cio) dd.estado = 'autorizado'; }
+    else if (accion === 'desemb_rechazar') { if (!x.motivo || x.motivo.length < 3) return mal('Escribe el motivo.'); dd.estado = 'rechazado'; dd.motivo = x.motivo; dd.rechazado_por = yo; dd.rechazado_en = ahora; }
     else { if (dd.estado !== 'autorizado') return mal('Solo se marca como pagado lo que tiene las dos firmas.'); dd.estado = 'pagado'; dd.pagado_nota = x.nota || null; }
     return ok; }
   if (accion === 'evt_listar') { D.evt.forEach(function(e){ e.presupuesto = presDe(e.codigo); }); return { ok:true, eventos:D.evt.slice() }; }
