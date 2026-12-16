@@ -5199,7 +5199,7 @@ var REGT = {
 function regCampos(T, r){
   return T.campos.map(function(c){
     var o = Object.assign({}, c[2] || {}); if (r) { var v = r[c[0]]; o.v = (o.t === 'date' && v) ? String(v).slice(0, 10) : v; }
-    if (o.cli) o.sel = regClientes(); else if (o.sel && typeof o.sel[0] === 'string') o.sel = o.sel.map(function(s){ return [s, s]; });
+    if (o.cli) o.sel = regClientes(); else if (o.ali) o.sel = regAliados(); else if (o.sel && typeof o.sel[0] === 'string') o.sel = o.sel.map(function(s){ return [s, s]; });
     return opsInput(c[0], c[1], o);
   }).join('');
 }
@@ -5226,6 +5226,7 @@ function regKpis(n, cods){
 function regTab(n, titulo, desc, cods, tipos, antes, despues){
   var R = regGet('reg', 'mod_reg_listar');
   if (R === null) return opsCargando(titulo); if (R === false) return opsError(titulo);
+  REGR = R;
   return '<div class="block"><h3>' + esc(titulo) + '</h3><p class="sub" style="margin:0 0 12px">' + esc(desc) + '</p>' + regKpis(n, cods) + '</div>' + (antes ? antes() : '') + tipos.map(function(t){ return regSeccion(t, R); }).join('') + (despues ? despues() : '');
 }
 function vSri04(){
@@ -5276,14 +5277,133 @@ demoRespuesta = function(accion, extra){
   if (accion === 'mod_reg_guardar') {
     if (!x.titulo && !x.id) return { ok:false, mensaje:'Escribe el nombre (3 a 140 letras).' };
     if (x.id) { var r0 = DEMO_REG.filter(function(r){ return r.id === x.id; })[0]; if (r0) Object.keys(x).forEach(function(k){ if (k !== 'quien' && k !== 'id' && k !== 'tipo') r0[k] = x[k] === '' ? null : x[k]; }); return { ok:true }; }
-    var n = { id:'g' + (DEMO_REG.length + 1), codigo:'REG-' + String(DEMO_REG.length + 1).padStart(3, '0'), estado:({ sri:'pendiente', reclamo:'abierto', pi:'en_tramite', lopdp:'pendiente', compra:'abierta', activo:'activo', seguridad:'abierto', respaldo:'sin_verificar', simulacro:'realizado', gobernanza:'vigente' })[x.tipo] };
+    var n = { id:'g' + (DEMO_REG.length + 1), codigo:'REG-' + String(DEMO_REG.length + 1).padStart(3, '0'), estado:(REGT[x.tipo] ? Object.keys(REGT[x.tipo].est)[0] : 'abierto') };
     Object.keys(x).forEach(function(k){ if (k !== 'quien' && x[k] !== '') n[k] = x[k]; }); DEMO_REG.unshift(n); return { ok:true };
   }
-  if (accion === 'mod_reg_estado') { var r1 = DEMO_REG.filter(function(r){ return r.id === x.id; })[0]; if (r1) { if (r1.tipo === 'compra' && x.estado === 'cerrada' && r1.monto2 == null) return { ok:false, mensaje:'Para cerrar la compra anota el monto final.' }; r1.estado = x.estado; if (x.estado === 'verificado') r1.ts2 = f(0); if (x.estado === 'presentada') r1.ts1 = f(0); } return { ok:true }; }
+  if (accion === 'mod_reg_estado') { var r1 = DEMO_REG.filter(function(r){ return r.id === x.id; })[0]; if (r1) { if (r1.tipo === 'compra' && x.estado === 'cerrada' && r1.monto2 == null) return { ok:false, mensaje:'Para cerrar la compra anota el monto final.' }; r1.estado = x.estado; if (x.estado === 'verificado') r1.ts2 = f(0); if (REGT[r1.tipo] && (REGT[r1.tipo].hecho || []).indexOf(x.estado) >= 0) r1.ts1 = f(0); } return { ok:true }; }
   if (accion === 'mod_reg_archivar') { var r2 = DEMO_REG.filter(function(r){ return r.id === x.id; })[0]; if (r2) r2.arch = true; return { ok:true }; }
   if (accion === 'mod_rent04') return { ok:true, pauta:{ ingresos90:1200, gasto_pauta90:300 }, facturas:{ ingresos:4, facturados:3 }, clientes:[{ codigo:'CLI-001', nombre:'Cliente de ejemplo', ingresos:900, gastos:150 }, { codigo:'CLI-002', nombre:'Otro cliente de ejemplo', ingresos:300, gastos:0 }], planes:[{ codigo:'EVT-001', gastado:120 }] };
   if (accion === 'mod_sol_listar') return { ok:true, solicitudes:[{ id:'s1', numero:1, caso_codigo:null, titulo:'Solicitud de ejemplo', prioridad:'normal', estado:'resuelta', created_at:new Date(hoy.getTime() - 5 * 3600000).toISOString(), primera_respuesta_en:new Date(hoy.getTime() - 4.5 * 3600000).toISOString(), resuelta_en:new Date(hoy.getTime() - 2 * 3600000).toISOString(), csat:null }] };
   return { ok:true };
+};
+
+/* ═════════ Oleada 2 · 02 Piezas y marca · 03 Prospección y renovaciones · 06 Producción e inventario · 07 Personas y metas · 09 Onboarding de clientes · 11 Red de aliados ═════════
+   Usan el mismo registro (dep_registros) de la oleada 1; cada registro alimenta los indicadores de su área. */
+var REGR = null;
+function regAliados(){ return [['', '— Elige el aliado —']].concat(((REGR && REGR.registros) || []).filter(function(r){ return r.tipo === 'aliado' && r.estado === 'activo'; }).map(function(r){ return [r.codigo, r.titulo + ' · ' + r.codigo]; })); }
+function regAliNom(c){ var a = ((REGR && REGR.registros) || []).filter(function(r){ return r.tipo === 'aliado' && r.codigo === c; })[0]; return a ? a.titulo + ' (' + c + ')' : c; }
+Object.assign(REGT, {
+  pieza: { t:'Piezas pedidas y entregadas', d:'Cada arte, interfaz o pieza publicitaria con la fecha en que se pidió y la que se entregó. De ahí salen el tiempo de respuesta creativa y el porcentaje aprobado sin retrabajo. Anota las vueltas de retrabajo (0 si se aprobó a la primera).',
+    vacio:'Aún no hay piezas registradas. Anota la próxima que se pida, con su fecha de pedido.', nuevo:'+ Registrar una pieza',
+    campos:[['titulo','Pieza',{ ph:'Ej. Arte de lanzamiento para Instagram', max:140 }], ['categoria','Tipo',{ sel:['Arte para redes','Publicidad','Interfaz o pantalla','Logo o marca','Merchandising','Otro'] }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['fecha','Fecha en que se pidió',{ t:'date' }], ['num','Vueltas de retrabajo',{ t:'number', step:'1' }], ['detalle','Notas o enlace al archivo',{ area:true, max:600 }]],
+    est:{ pedida:['Pedida','warn'], entregada:['Entregada','warn'], aprobada:['Aprobada','ok'] }, sig:{ pedida:['entregada','Marcar entregada'], entregada:['aprobada','Marcar aprobada'] }, hecho:['aprobada'],
+    meta:function(r){ return [r.categoria, r.caso_codigo ? regCli(r.caso_codigo) : '', r.fecha ? 'pedida el ' + opsF(r.fecha) : '', r.ts1 ? 'entregada el ' + opsF(r.ts1) : '', r.num ? r.num + ' retrabajo(s)' : '']; } },
+  identidad: { t:'Identidades de marca por cliente', d:'Logo, manual, paleta y kit de redes de cada cliente, ligados a su código CLI-xxx para que cualquier pieza futura use la misma marca.',
+    vacio:'Aún no hay identidades registradas. Empieza por la de un cliente activo.', nuevo:'+ Registrar una identidad de marca',
+    campos:[['titulo','Marca o sistema',{ ph:'Ej. Manual de marca de Vital', max:140 }], ['categoria','Entregable',{ sel:['Logo','Manual de marca','Paleta y tipografías','Kit de redes','Otro'] }], ['caso_codigo','Cliente',{ cli:true }], ['fecha','Fecha de inicio',{ t:'date' }], ['detalle','Enlace a los archivos',{ area:true, max:600 }]],
+    est:{ en_diseno:['En diseño','warn'], entregada:['Entregada','ok'] }, sig:{ en_diseno:['entregada','Marcar entregada'] }, hecho:['entregada'],
+    meta:function(r){ return [r.categoria, r.caso_codigo ? regCli(r.caso_codigo) : '', r.fecha ? 'desde ' + opsF(r.fecha) : '']; } },
+  prospecto: { t:'Prospectos B2B y territorio', d:'Empresas e instituciones a las que se quiere llegar, con su sector, su zona y el paso en que van. Cuando uno se gana, créalo como cliente en Clientes para que tenga su código CLI-xxx.',
+    vacio:'Aún no hay prospectos. Anota el primero con su sector y su zona.', nuevo:'+ Registrar un prospecto',
+    campos:[['titulo','Empresa o institución',{ max:140 }], ['categoria','Sector',{ sel:['Comercio','Turismo y hotelería','Educación','Salud','Gobierno o política','Industria','Otro'] }], ['responsable','Quién le da seguimiento',{ max:80 }], ['fecha','Primer contacto',{ t:'date' }], ['vence','Próximo seguimiento',{ t:'date' }], ['detalle','Zona (cantón) y notas',{ area:true, max:600 }]],
+    est:{ nuevo:['Nuevo','warn'], contactado:['Contactado','warn'], reunion:['Con reunión','warn'], propuesta:['Con propuesta','warn'], ganado:['Ganado','ok'], perdido:['Perdido','mute'] },
+    sig:{ nuevo:['contactado','Ya lo contacté'], contactado:['reunion','Tuvimos reunión'], reunion:['propuesta','Envié propuesta'], propuesta:['ganado','Ganado'] },
+    extra:{ nuevo:[['perdido','Perdido']], contactado:[['perdido','Perdido']], reunion:[['perdido','Perdido']], propuesta:[['perdido','Perdido']] }, hecho:['ganado','perdido'],
+    meta:function(r){ return [r.categoria, r.responsable ? 'seguimiento: ' + r.responsable : '', r.fecha ? 'contactado ' + opsF(r.fecha) : '', r.vence ? 'seguimiento ' + opsF(r.vence) : '']; } },
+  demo: { t:'Demos y reuniones de cierre', d:'Las demostraciones en vivo y reuniones de cierre con su fecha y su cliente.',
+    vacio:'Aún no hay demos registradas. Anota la próxima reunión de cierre.', nuevo:'+ Programar una demo',
+    campos:[['titulo','Demo o reunión',{ ph:'Ej. Demo del ecosistema para Hotel X', max:140 }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['fecha','Fecha',{ t:'date' }], ['responsable','Quién la da',{ max:80 }], ['detalle','Qué se mostrará o resultado',{ area:true, max:600 }]],
+    est:{ programada:['Programada','warn'], realizada:['Realizada','ok'], cancelada:['Cancelada','mute'] }, sig:{ programada:['realizada','Marcar realizada'] }, extra:{ programada:[['cancelada','Cancelar']] }, hecho:['realizada','cancelada'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.fecha ? opsF(r.fecha) : '', r.responsable]; } },
+  renovacion: { t:'Renovaciones y ventas adicionales', d:'Cada cliente que debe renovar o puede subir de plan, con su fecha y su valor. El indicador cuenta cuántos renuevan o suben de plan.',
+    vacio:'Aún no hay renovaciones registradas. Anota la próxima, con su fecha de renovación.', nuevo:'+ Registrar una renovación',
+    campos:[['titulo','Qué se renueva',{ ph:'Ej. Plan mensual de Vital', max:140 }], ['caso_codigo','Cliente',{ cli:true }], ['categoria','Tipo',{ sel:['Renovación','Subida de plan','Servicio adicional'] }], ['vence','Fecha de renovación',{ t:'date' }], ['monto','Valor (USD)',{ t:'number', step:'0.01' }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ pendiente:['Pendiente','warn'], renovada:['Renovó','ok'], ampliada:['Subió de plan','ok'], perdida:['No renovó','bad'] }, sig:{ pendiente:['renovada','Renovó'] }, extra:{ pendiente:[['ampliada','Subió de plan'], ['perdida','No renovó']] }, hecho:['renovada','ampliada','perdida'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.categoria, r.monto != null ? usd2(r.monto) : '', r.vence ? 'renueva ' + opsF(r.vence) : '']; } },
+  produccion: { t:'Producción de material POP y merchandising', d:'Cada pedido a un proveedor con su cantidad, su costo y la fecha prometida. Las compras internas se piden en 04 · Desembolsos, con firma de los dos.',
+    vacio:'Aún no hay pedidos de producción. Anota el próximo material POP o merchandising.', nuevo:'+ Registrar un pedido de producción',
+    campos:[['titulo','Qué se produce',{ ph:'Ej. 100 gorras bordadas', max:140 }], ['categoria','Tipo',{ sel:['Material POP','Merchandising','Impresión','Otro'] }], ['responsable','Proveedor',{ max:80 }], ['num','Cantidad',{ t:'number', step:'1' }], ['monto','Costo (USD)',{ t:'number', step:'0.01' }], ['vence','Fecha prometida',{ t:'date' }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ pedido:['Pedido','warn'], en_produccion:['En producción','warn'], recibido:['Recibido','ok'] }, sig:{ pedido:['en_produccion','En producción'], en_produccion:['recibido','Marcar recibido'] }, hecho:['recibido'],
+    meta:function(r){ return [r.categoria, r.responsable ? 'proveedor: ' + r.responsable : '', r.num != null ? Math.round(r.num) + ' unidades' : '', r.monto != null ? usd2(r.monto) : '', r.vence ? 'promete ' + opsF(r.vence) : '']; } },
+  entrega: { t:'Entregas y despliegue en campo', d:'Cada entrega o despliegue con su fecha comprometida. Al marcarla entregada se compara con la fecha prometida y se anota si salió completa: es el indicador de cumplimiento en fecha.',
+    vacio:'Aún no hay entregas registradas. Anota la próxima con la fecha que se prometió.', nuevo:'+ Registrar una entrega',
+    campos:[['titulo','Qué se entrega',{ ph:'Ej. Despliegue del kit en el local', max:140 }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['vence','Fecha comprometida',{ t:'date' }], ['categoria','Resultado',{ sel:['Completa','Incompleta'] }], ['ref_codigo','Evento o pedido (opcional)',{ ph:'EVT-001', max:24 }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ programada:['Programada','warn'], entregada:['Entregada','ok'] }, sig:{ programada:['entregada','Marcar entregada'] }, hecho:['entregada'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.ref_codigo, r.vence ? 'comprometida ' + opsF(r.vence) : '', r.ts1 ? 'entregada el ' + opsF(r.ts1) : '', r.estado === 'entregada' && r.categoria ? r.categoria : '']; } },
+  inventario: { t:'Inventario operativo y conteo físico', d:'Cada artículo con lo que dice el registro y lo que se contó. El porcentaje de coincidencia es la exactitud del inventario. Para marcar «contado» anota primero el conteo físico (botón Editar).',
+    vacio:'Aún no hay artículos. Anota el primero con la cantidad que dice el registro.', nuevo:'+ Registrar un artículo',
+    campos:[['titulo','Artículo',{ ph:'Ej. Gorras con logo', max:140 }], ['categoria','Tipo',{ sel:['Material POP','Merchandising','Equipos','Otro'] }], ['num','Cantidad según el registro',{ t:'number', step:'1' }], ['monto2','Conteo físico',{ t:'number', step:'1' }], ['detalle','Dónde está',{ area:true, max:600 }]],
+    est:{ por_contar:['Por contar','warn'], contado:['Contado','ok'] }, sig:{ por_contar:['contado','Marcar contado'] }, hecho:['contado'],
+    meta:function(r){ return [r.categoria, r.num != null ? 'registro ' + Math.round(r.num) : '', r.monto2 != null ? 'contado ' + Math.round(r.monto2) + (Number(r.monto2) === Number(r.num) ? ' ✓ coincide' : ' ✗ difiere') : '']; } },
+  vacante: { t:'Vacantes y reclutamiento', d:'Cada perfil que se busca, con la fecha en que se abrió. Al marcarla cubierta se mide cuántos días tardó.',
+    vacio:'No hay vacantes abiertas. Cuando busques a alguien, anótalo aquí con la fecha de apertura.', nuevo:'+ Abrir una vacante',
+    campos:[['titulo','Perfil que se busca',{ ph:'Ej. Diseñador gráfico', max:140 }], ['responsable','Quién lo gestiona',{ max:80 }], ['fecha','Fecha de apertura',{ t:'date' }], ['vence','Meta para cubrirla',{ t:'date' }], ['detalle','Requisitos',{ area:true, max:600 }]],
+    est:{ abierta:['Abierta','warn'], cubierta:['Cubierta','ok'], cancelada:['Cancelada','mute'] }, sig:{ abierta:['cubierta','Marcar cubierta'] }, extra:{ abierta:[['cancelada','Cancelar']] }, hecho:['cubierta','cancelada'],
+    meta:function(r){ return [r.responsable ? 'gestiona: ' + r.responsable : '', r.fecha ? 'abierta ' + opsF(r.fecha) : '', r.vence ? 'meta ' + opsF(r.vence) : '', r.ts1 ? 'cubierta el ' + opsF(r.ts1) : '']; } },
+  meta_rol: { t:'Metas por rol', d:'La meta de cada persona o rol para el período. Al cerrarla se marca cumplida o no; el indicador cuenta las de los últimos 90 días.',
+    vacio:'Aún no hay metas. Anota la primera, por ejemplo las ventas del mes de un vendedor.', nuevo:'+ Registrar una meta',
+    campos:[['titulo','Meta',{ ph:'Ej. 5 cierres en diciembre', max:140 }], ['responsable','Persona',{ max:80 }], ['categoria','Rol',{ sel:['Ventas','Marketing','Operaciones','Soporte','Diseño','Otro'] }], ['vence','Fecha límite',{ t:'date' }], ['detalle','Cómo se mide',{ area:true, max:600 }]],
+    est:{ en_curso:['En curso','warn'], cumplida:['Cumplida','ok'], no_cumplida:['No cumplida','bad'] }, sig:{ en_curso:['cumplida','Cumplida'] }, extra:{ en_curso:[['no_cumplida','No cumplida']] }, hecho:['cumplida','no_cumplida'],
+    meta:function(r){ return [r.responsable, r.categoria, r.vence ? 'hasta ' + opsF(r.vence) : '']; } },
+  movimiento: { t:'Ingresos y salidas del equipo', d:'Quién entra y quién sale del equipo operativo. De aquí sale la retención.',
+    vacio:'Sin movimientos registrados. Anota cuando alguien entre o salga del equipo.', nuevo:'+ Registrar un ingreso o salida',
+    campos:[['titulo','Persona',{ max:140 }], ['categoria','Movimiento',{ sel:['Ingreso','Salida'] }], ['fecha','Fecha',{ t:'date' }], ['detalle','Motivo o cargo',{ area:true, max:600 }]],
+    est:{ registrado:['Registrado','ok'] }, hecho:['registrado'],
+    meta:function(r){ return [r.categoria, r.fecha ? opsF(r.fecha) : '']; } },
+  comision: { t:'Comisiones e incentivos', d:'Lo que corresponde pagar a cada persona. El pago real se pide en 04 · Desembolsos, con firma de los dos; aquí queda el control de qué se debe y qué ya se pagó.',
+    vacio:'Sin comisiones registradas. Anota la primera cuando se cierre una venta con comisión.', nuevo:'+ Registrar una comisión',
+    campos:[['titulo','Concepto',{ ph:'Ej. Comisión por cierre de Hotel X', max:140 }], ['responsable','Persona',{ max:80 }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['monto','Valor (USD)',{ t:'number', step:'0.01' }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ pendiente:['Pendiente de pago','warn'], pagada:['Pagada','ok'] }, sig:{ pendiente:['pagada','Marcar pagada'] }, hecho:['pagada'],
+    meta:function(r){ return [r.responsable, r.caso_codigo ? regCli(r.caso_codigo) : '', r.monto != null ? usd2(r.monto) : '']; } },
+  onboarding: { t:'Onboarding de clientes', d:'Cada cliente que recibe capacitación para usar su ecosistema o su bot. Se mide cuántos días pasan desde que empieza hasta que lo domina.',
+    vacio:'Aún no hay onboardings registrados. Anota el de un cliente que esté empezando.', nuevo:'+ Registrar un onboarding',
+    campos:[['titulo','Qué se enseña',{ ph:'Ej. Uso del panel y de Afrodita', max:140 }], ['caso_codigo','Cliente',{ cli:true }], ['categoria','Modalidad',{ sel:['Presencial','Virtual','Video grabado'] }], ['responsable','Quién capacita',{ max:80 }], ['fecha','Fecha de inicio',{ t:'date' }], ['detalle','Qué falta o qué ya domina',{ area:true, max:600 }]],
+    est:{ en_curso:['En curso','warn'], completado:['Ya lo domina','ok'] }, sig:{ en_curso:['completado','El cliente ya lo domina'] }, hecho:['completado'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.categoria, r.responsable ? 'capacita: ' + r.responsable : '', r.fecha ? 'desde ' + opsF(r.fecha) : '', r.ts1 ? 'completado el ' + opsF(r.ts1) : '']; } },
+  aliado: { t:'Aliados, distribuidores y comisionistas', d:'Quién nos refiere clientes, con su tipo y el acuerdo de comisión. Las alianzas gremiales y convenios institucionales siguen en 11 · Alianzas.',
+    vacio:'Aún no hay aliados. Anota el primero para poder ligarle los clientes que refiera.', nuevo:'+ Registrar un aliado',
+    campos:[['titulo','Aliado',{ max:140 }], ['categoria','Tipo',{ sel:['Distribuidor','Referidor','Comisionista','Gremio','Institución'] }], ['responsable','Contacto',{ max:80 }], ['detalle','Acuerdo y porcentaje de comisión',{ area:true, max:600 }]],
+    est:{ activo:['Activo','ok'], inactivo:['En pausa','mute'] }, sig:{ activo:['inactivo','Pausar'], inactivo:['activo','Reactivar'] }, hecho:[],
+    meta:function(r){ return [r.categoria, r.responsable ? 'contacto: ' + r.responsable : '']; } },
+  referido: { t:'Clientes referidos y comisiones', d:'Cada cliente que llegó por un aliado. Los ingresos del cliente se suman solos al canal aliado; la comisión es lo que cuesta ese cierre.',
+    vacio:'Aún no hay referidos. Cuando un aliado traiga un cliente, lígalos aquí.', nuevo:'+ Ligar un cliente a su aliado',
+    campos:[['titulo','Concepto',{ ph:'Ej. Referido de Hotel X', max:140 }], ['caso_codigo','Cliente que llegó',{ cli:true }], ['ref_codigo','Aliado que lo refirió',{ ali:true }], ['monto','Comisión (USD)',{ t:'number', step:'0.01' }], ['fecha','Fecha del cierre',{ t:'date' }]],
+    est:{ pendiente:['Comisión pendiente','warn'], pagada:['Comisión pagada','ok'] }, sig:{ pendiente:['pagada','Marcar pagada'] }, hecho:['pagada'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.ref_codigo ? 'aliado: ' + regAliNom(r.ref_codigo) : '', r.monto != null ? 'comisión ' + usd2(r.monto) : '']; } }
+});
+function vDis02(){
+  return regTab('02', 'Piezas, identidad de marca y calendario', 'Cada pieza con su fecha de pedido y de entrega, y la identidad de marca de cada cliente. El cumplimiento del calendario de marketing se calcula solo con las piezas programadas.', ['k1', 'k2'], ['pieza', 'identidad'], function(){
+    var C = regGet('cal', 'mod_cal02'); if (C === null) return opsCargando('Calendario'); if (C === false) return opsError('Calendario');
+    return '<div class="block"><h3>Calendario de marketing <span class="sub" style="font-weight:500;font-size:13px">· sale solo de las piezas programadas</span></h3><div class="kpis">' +
+      kpi('Piezas programadas', String(C.total), C.pendientes + ' pendientes por publicar') + kpi('Publicadas a tiempo', String(C.a_tiempo), 'en o antes de su fecha', 'pos') +
+      kpi('Atrasadas', String(C.atrasadas), 'pasó su fecha y no se publicó', C.atrasadas ? 'neg' : '') + kpi('Publicadas tarde', String(C.tarde), 'se publicaron después de su fecha', C.tarde ? 'neg' : '') + '</div></div>';
+  });
+}
+function vNeg03(){ return regTab('03', 'Prospección, demos y renovaciones', 'De la primera visita a la renovación: prospectos por sector y zona, demos de cierre y qué clientes renuevan o suben de plan. La tasa de cierre, el ticket y el ciclo de venta ya salen solos de las proformas y los pagos.', ['k1', 'k2', 'k3', 'k4'], ['prospecto', 'demo', 'renovacion']); }
+function vLog06(){ return regTab('06', 'Producción, entregas e inventario', 'Pedidos de material POP, entregas con su fecha comprometida y el conteo físico del inventario. Los eventos y su presupuesto siguen en la pestaña Eventos.', ['k1', 'k2', 'k3'], ['produccion', 'entrega', 'inventario']); }
+function vRrhh07(){ return regTab('07', 'Personas, metas y comisiones', 'Vacantes con su tiempo de cobertura, metas por rol, ingresos y salidas del equipo y comisiones por pagar. El equipo y su inducción siguen en la pestaña Equipo.', ['k1', 'k2', 'k3'], ['vacante', 'meta_rol', 'movimiento', 'comision']); }
+function vOnb09(){
+  return regTab('09', 'Onboarding y capacitación de clientes', 'Cada cliente que aprende a usar su ecosistema. Abajo se listan los clientes que todavía no tienen onboarding, para que ninguno se quede sin capacitar.', ['k1'], ['onboarding'], null, function(){
+    var R = regGet('reg', 'mod_reg_listar'); var con = {}; ((R && R.registros) || []).forEach(function(r){ if (r.tipo === 'onboarding' && r.caso_codigo) con[r.caso_codigo] = 1; });
+    var sin = (D && D.casos || []).filter(function(c){ return /^CLI-/.test(c.codigo) && !con[c.codigo]; });
+    return '<div class="block"><h3>Clientes sin onboarding registrado</h3>' + (sin.length ? '<div class="rows">' + sin.map(function(c){ return '<div class="row" style="cursor:default"><span class="what"><span class="who">' + esc(c.codigo) + '</span> — ' + esc(c._nombre) + '</span></div>'; }).join('') + '</div>' : opsNoHay('Todos los clientes ya tienen su onboarding registrado.')) + '</div>';
+  });
+}
+function vRed11(){ return regTab('11', 'Red de aliados y referidos', 'Aliados que traen clientes y los clientes que llegaron por cada uno. Los ingresos de esos clientes y las comisiones se cruzan solos para medir cuánto deja y cuánto cuesta cada canal.', ['k1', 'k2', 'k3'], ['aliado', 'referido']); }
+[['dis02','02','Piezas y marca',vDis02],['neg03','03','Prospección y renovaciones',vNeg03],['log06','06','Producción e inventario',vLog06],['rrhh07','07','Personas y metas',vRrhh07],['onb09','09','Onboarding de clientes',vOnb09],['red11','11','Red de aliados',vRed11]].forEach(function(x){ LEGACY[x[0]] = [x[1], x[0]]; LEGACY_NOM[x[0]] = x[2]; CON_VISTAS[x[0]] = x[3]; });
+var DEMO_REG2 = null, _demoReg2 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (accion === 'mod_cal02') return { ok:true, total:22, a_tiempo:6, atrasadas:2, tarde:1, pendientes:13 };
+  if (accion === 'mod_reg_listar' && !DEMO_REG2) { var r0 = _demoReg2(accion, extra); var f = function(d){ return new Date(Date.now() + d * 86400000).toISOString().slice(0, 10); };
+    DEMO_REG2 = true; (r0.registros || []);
+    DEMO_REG.push({ id:'h1', codigo:'REG-006', tipo:'pieza', titulo:'Arte de ejemplo', categoria:'Arte para redes', estado:'pedida', fecha:f(-2), num:0 },
+      { id:'h2', codigo:'REG-007', tipo:'prospecto', titulo:'Empresa de ejemplo', categoria:'Turismo y hotelería', estado:'contactado', fecha:f(-6), vence:f(3) },
+      { id:'h3', codigo:'REG-008', tipo:'renovacion', titulo:'Plan de ejemplo', estado:'pendiente', vence:f(12), monto:90 },
+      { id:'h4', codigo:'REG-009', tipo:'inventario', titulo:'Gorras de ejemplo', categoria:'Merchandising', estado:'por_contar', num:100 },
+      { id:'h5', codigo:'REG-010', tipo:'vacante', titulo:'Perfil de ejemplo', estado:'abierta', fecha:f(-8) },
+      { id:'h6', codigo:'REG-011', tipo:'aliado', titulo:'Aliado de ejemplo', categoria:'Referidor', estado:'activo' });
+  }
+  return _demoReg2(accion, extra);
 };
 
 /* ── Vigilante de rendimiento: frena tormentas de repintado y deja registro de pantallas lentas ── */
