@@ -5093,6 +5093,20 @@ function aplicarTema(){
   }
   aplicarTema();
 })();
+
+/* ── Vigilante de rendimiento: frena tormentas de repintado y deja registro de pantallas lentas ── */
+(function(){
+  var _p = pintar, marcas = [], bloqueado = false;
+  function reg(o){ try { var l = JSON.parse(localStorage.getItem('pm_lento') || '[]'); l.push(o); localStorage.setItem('pm_lento', JSON.stringify(l.slice(-10))); } catch(e){} try { console.warn('[panel lento]', o); } catch(e){} }
+  pintar = function(){
+    var t = Date.now(); marcas = marcas.filter(function(x){ return t - x < 2000; }); marcas.push(t);
+    if (marcas.length > 25) { if (!bloqueado) { bloqueado = true; reg({ tipo:'tormenta', vista:VISTA, hora:new Date().toISOString() }); setTimeout(function(){ bloqueado = false; marcas = []; }, 3000); } return; }
+    var a = performance.now(); var r = _p.apply(this, arguments); var ms = Math.round(performance.now() - a);
+    if (ms > 800) { reg({ tipo:'lento', ms:ms, vista:VISTA, tab:(DEP_TAB && DEP_TAB[String(VISTA).replace('dep:','')]) || '', hora:new Date().toISOString() }); }
+    return r;
+  };
+  try { if (window.PerformanceObserver) new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if (e.duration > 2000) reg({ tipo:'tarea-larga', ms:Math.round(e.duration), vista:VISTA, hora:new Date().toISOString() }); }); }).observe({ entryTypes:['longtask'] }); } catch(e){}
+})();
 })();
 </script>
 </body>
