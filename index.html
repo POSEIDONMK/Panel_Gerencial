@@ -518,6 +518,14 @@ button.nav-tg{cursor:pointer}button.nav-tg:hover{color:var(--ink)}
 .nav-b .nt{line-height:1.25;font-size:13.5px}
 .nav-b.pr{opacity:.72}
 .nav-car{margin-left:auto;font-size:12px;opacity:.8}
+.cap-sec{border-top:1px solid var(--line);padding:14px 0 6px}
+.cap-sec h4{margin:0 0 6px;font:700 15px var(--head)}
+.cap-form{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cap-form input,.cap-row select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:500 14px var(--body)}
+.cap-form input#capSaldo{width:210px}.cap-form input#capNota{flex:1;min-width:200px}
+.cap-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.cap-info{display:flex;flex-direction:column;min-width:200px;flex:1}.cap-info span{font-size:12.5px;color:var(--muted)}
+.cap-chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink2)}
 .md-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
 .md-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .tag a{color:var(--teal)}
@@ -2577,6 +2585,7 @@ function vIndDep(n){
     '<p class="sub" style="margin:0 0 12px">Los indicadores que el CEO definió para esta área. Los que ya se miden salen de datos reales del panel; en los demás se explica qué falta registrar. El Tablero ejecutivo muestra estos mismos datos en resumen.</p>';
   h += l.length ? '<div class="te-grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">' + l.map(function(k){ return teTarjeta(k, true); }).join('') + '</div>' : '<p class="empty">Los indicadores de esta área aparecerán aquí.</p>';
   h += '<p style="margin:14px 0 0"><button type="button" class="btn ghost sm" data-ir="tablero_depto">Ver el resumen de todos los departamentos</button>' + (n === '14' ? ' <button type="button" class="btn ghost sm" data-ir="medicion">Abrir la analítica de campañas (Looker)</button>' : '') + '</p></div>';
+  if (n === '04') h += capBloque();
   return h;
 }
 
@@ -4860,6 +4869,62 @@ ir = function(v){
   else if (v === 'tablero_depto') { TE_TAB = 'depto'; v = 'tablero'; }
   else if (v === 'tablero') TE_TAB = TE_TAB === 'analitica' ? 'analitica' : TE_TAB;
   _irTe0(v);
+};
+
+/* ── Fase 4: captura de datos para los indicadores (saldo de caja, MRR, producto o servicio) ── */
+var CAP = { ing: null, caja: null, cargando: false };
+function cargarCap(){
+  if (CAP.cargando) return; CAP.cargando = true;
+  Promise.all([api('presup_ingresos_clasificar', { quien: rolActual() }), api('presup_caja_listar', { quien: rolActual() })]).then(function(rs){
+    CAP.ing = (rs[0] && rs[0].ok === true) ? (rs[0].ingresos || []) : [];
+    CAP.caja = (rs[1] && rs[1].ok === true) ? (rs[1].saldos || []) : [];
+  }).catch(function(){ CAP.ing = []; CAP.caja = []; }).then(function(){ CAP.cargando = false; if (/^dep:04$/.test(VISTA) && DEP_TAB['04'] === 'ind04') pintar(); });
+}
+function capBloque(){
+  if (CAP.ing === null) { cargarCap(); return '<div class="block"><h3>Registrar datos para los indicadores</h3><p class="sub">Cargando…</p></div>'; }
+  var u = CAP.caja[0];
+  var h = '<div class="block"><h3>Registrar datos para los indicadores</h3><p class="sub" style="margin:0 0 14px">Con esto se llenan el runway de caja, el MRR y el mix de productos y servicios del Tablero ejecutivo. No cambia ningún monto ni comprobante.</p>';
+  h += '<div class="cap-sec"><h4>Saldo de caja</h4><p class="sub" style="margin:0 0 8px">' + (u ? 'Último saldo registrado: <b>' + usd(u.saldo) + '</b> el ' + esc(fechaCorta(u.fecha)) + (u.por ? ' (' + esc(u.por) + ')' : '') + '. Actualízalo cuando cambie.' : 'Todavía no hay un saldo registrado. Escribe cuánto dinero hay hoy entre bancos y efectivo.') + '</p>' +
+    '<div class="cap-form"><input id="capSaldo" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Saldo de hoy, en dólares"><input id="capNota" type="text" maxlength="200" placeholder="Nota (opcional)"><button type="button" class="btn sm" id="capCajaBtn">Guardar saldo</button></div></div>';
+  h += '<div class="cap-sec"><h4>Clasificar los ingresos confirmados</h4><p class="sub" style="margin:0 0 8px">Elige si cada ingreso fue por un servicio o por un producto, y marca los pagos mensuales (recurrentes).</p>';
+  if (!CAP.ing.length) h += '<p class="empty">Todavía no hay ingresos confirmados.</p>';
+  else h += CAP.ing.map(function(t){
+    var ok = !!t.naturaleza;
+    return '<div class="cap-row"><div class="cap-info"><b>' + usd(t.monto) + '</b><span>' + esc(fechaCorta(t.fecha)) + (t.categoria ? ' · ' + esc(t.categoria) : '') + (t.caso_codigo ? ' · ' + esc(t.caso_codigo) : '') + '</span></div>' +
+      '<select id="capN-' + t.id + '" aria-label="Producto o servicio"><option value="">Elegir…</option><option value="servicio"' + (t.naturaleza === 'servicio' ? ' selected' : '') + '>Servicio</option><option value="producto"' + (t.naturaleza === 'producto' ? ' selected' : '') + '>Producto</option></select>' +
+      '<label class="cap-chk"><input type="checkbox" id="capR-' + t.id + '"' + (t.recurrente ? ' checked' : '') + '> Pago mensual</label>' +
+      '<button type="button" class="btn ghost sm" data-capmk="' + t.id + '">Guardar</button><span class="pill ' + (ok ? 'ok' : 'warn') + '">' + (ok ? 'Clasificado' : 'Sin clasificar') + '</span></div>';
+  }).join('');
+  return h + '</div></div>';
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('#capCajaBtn, [data-capmk]'); if (!b || b.disabled) return;
+  if (b.id === 'capCajaBtn') {
+    var v = parseFloat($('#capSaldo').value);
+    if (!(v >= 0)) { toast('Escribe un saldo válido (0 o más).'); return; }
+    b.disabled = true;
+    api('presup_caja_registrar', { quien: rolActual(), saldo: String(v), nota: $('#capNota').value }).then(function(r){
+      b.disabled = false;
+      if (r && r.ok === true) { toast('Saldo guardado. El runway se actualiza en el tablero.'); CAP.ing = null; CAP.caja = null; cargarMods().then(function(){ pintar(); }); }
+      else toast((r && r.mensaje) || 'No se pudo guardar el saldo.');
+    });
+  } else {
+    var id = b.dataset.capmk, n = $('#capN-' + id).value;
+    if (!n) { toast('Elige primero si es servicio o producto.'); return; }
+    b.disabled = true;
+    api('presup_ingreso_marcar', { quien: rolActual(), id: id, naturaleza: n, recurrente: $('#capR-' + id).checked }).then(function(r){
+      b.disabled = false;
+      if (r && r.ok === true) { toast('Ingreso clasificado.'); CAP.ing = null; cargarMods().then(function(){ pintar(); }); }
+      else toast((r && r.mensaje) || 'No se pudo guardar.');
+    });
+  }
+});
+var _demoCap0 = demoRespuesta;
+demoRespuesta = function(accion, extra){
+  if (accion === 'presup_ingresos_clasificar') return { ok: true, ingresos: [{ id: 1, fecha: '2026-11-03', monto: '120.00', categoria: 'Categoría de ejemplo', caso_codigo: null, recurrente: false, naturaleza: null }, { id: 2, fecha: '2026-11-10', monto: '80.00', categoria: 'Categoría de ejemplo', caso_codigo: null, recurrente: true, naturaleza: 'servicio' }] };
+  if (accion === 'presup_caja_listar') return { ok: true, saldos: [] };
+  if (accion === 'presup_caja_registrar' || accion === 'presup_ingreso_marcar') return { ok: true };
+  return _demoCap0(accion, extra);
 };
 })();
 </script>
