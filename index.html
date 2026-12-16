@@ -5250,8 +5250,8 @@ function vSri04(){
     return h + '</div>';
   });
 }
-function vCump05(){ return regTab('05', 'Cumplimiento, datos personales y propiedad intelectual', 'Lo que protege a Poseidón y a sus clientes: reclamos, tratamiento de datos personales y marcas o software. Los reclamos se ligan al código de cliente.', ['k3'], ['reclamo', 'lopdp', 'pi']); }
-function vComp08(){ return regTab('08', 'Compras y activos', 'Cada compra con lo presupuestado frente a lo pagado, y el inventario de equipos, licencias y suscripciones. Las compras internas se piden en 04 · Desembolsos, con firma de los dos.', ['k1', 'k3'], ['compra', 'activo']); }
+function vCump05(){ return regTab('05', 'Cumplimiento, datos personales y propiedad intelectual', 'Lo que protege a Poseidón y a sus clientes: reclamos, tratamiento de datos personales y marcas o software. Los reclamos se ligan al código de cliente.', ['k3'], ['reclamo', 'contrato_legal', 'lopdp', 'pi']); }
+function vComp08(){ return regTab('08', 'Compras y activos', 'Cada compra con lo presupuestado frente a lo pagado, y el inventario de equipos, licencias y suscripciones. Las compras internas se piden en 04 · Desembolsos, con firma de los dos.', ['k1', 'k3'], ['compra', 'activo', 'documento']); }
 function vSeg12(){ return regTab('12', 'Seguridad y continuidad', 'Incidentes, respaldos probados, simulacros de recuperación y el inventario de datos. Cada registro actualiza los indicadores de Datos y ciberseguridad.', ['k1', 'k2', 'k3'], ['seguridad', 'acceso', 'respaldo', 'simulacro', 'gobernanza']); }
 function vPost10(){
   var S = regGet('sol', 'mod_sol_listar');
@@ -5389,7 +5389,7 @@ function vDis02(){
 }
 function vNeg03(){ return regTab('03', 'Prospección, demos y renovaciones', 'De la primera visita a la renovación: prospectos por sector y zona, demos de cierre y qué clientes renuevan o suben de plan. La tasa de cierre, el ticket y el ciclo de venta ya salen solos de las proformas y los pagos.', ['k1', 'k2', 'k3', 'k4'], ['prospecto', 'demo', 'renovacion']); }
 function vLog06(){ return regTab('06', 'Producción, entregas e inventario', 'Pedidos de material POP, entregas con su fecha comprometida y el conteo físico del inventario. Los eventos y su presupuesto siguen en la pestaña Eventos.', ['k1', 'k2', 'k3'], ['produccion', 'entrega', 'inventario']); }
-function vRrhh07(){ return regTab('07', 'Personas, metas y comisiones', 'Vacantes con su tiempo de cobertura, metas por rol, ingresos y salidas del equipo y comisiones por pagar. El equipo y su inducción siguen en la pestaña Equipo.', ['k1', 'k2', 'k3'], ['vacante', 'meta_rol', 'movimiento', 'comision']); }
+function vRrhh07(){ return regTab('07', 'Personas, metas y comisiones', 'Vacantes con su tiempo de cobertura, metas por rol, ingresos y salidas del equipo y comisiones por pagar. El equipo y su inducción siguen en la pestaña Equipo.', ['k1', 'k2', 'k3'], ['vacante', 'induccion', 'meta_rol', 'movimiento', 'comision']); }
 function vOnb09(){
   return regTab('09', 'Onboarding y capacitación de clientes', 'Cada cliente que aprende a usar su ecosistema. Abajo se listan los clientes que todavía no tienen onboarding, para que ninguno se quede sin capacitar.', ['k1'], ['onboarding'], null, function(){
     var R = regGet('reg', 'mod_reg_listar'); var con = {}; ((R && R.registros) || []).forEach(function(r){ if (r.tipo === 'onboarding' && r.caso_codigo) con[r.caso_codigo] = 1; });
@@ -5436,12 +5436,12 @@ Object.assign(REGT, {
     campos:[['titulo','Integración',{ ph:'Ej. PayPhone con el panel', max:140 }], ['categoria','Tipo',{ sel:['Chatwoot','CRM','Pasarela de pago','Mensajería','Otra'] }], ['detalle','Qué conecta y dónde está',{ area:true, max:600 }]],
     est:{ pendiente:['Pendiente','warn'], conectada:['Conectada','ok'] }, sig:{ pendiente:['conectada','Marcar conectada'] }, hecho:['conectada'],
     meta:function(r){ return [r.categoria]; } },
-  flujo: { t:'Flujos y agentes vigilados', d:'Cada agente o flujo de n8n que se cuida. La disponibilidad se calcula con las caídas de los últimos 30 días.',
+  flujo: { t:'Flujos y agentes vigilados', d:'Cada agente o flujo de n8n que se cuida. El vigilante de n8n los sincroniza solo cada 10 minutos; no hace falta anotarlos. La disponibilidad se calcula con las caídas de los últimos 30 días.',
     vacio:'Aún no hay flujos vigilados. Anota los principales: Afrodita, Argos, pagos.', nuevo:'+ Registrar un flujo o agente',
     campos:[['titulo','Flujo o agente',{ ph:'Ej. Afrodita WhatsApp', max:140 }], ['categoria','Tipo',{ sel:['Agente IA','Flujo n8n','Integración','Otro'] }], ['detalle','Qué hace y cómo se avisa si falla',{ area:true, max:600 }]],
     est:{ activo:['Vigilado','ok'], retirado:['Retirado','mute'] }, sig:{ activo:['retirado','Retirar'] }, hecho:[],
     meta:function(r){ return [r.categoria]; } },
-  caida: { t:'Caídas registradas', d:'Cada vez que un flujo o agente se detuvo, con los minutos que estuvo fuera. Resta a la disponibilidad.',
+  caida: { t:'Caídas registradas', d:'Cada vez que un flujo o agente falló. El vigilante las registra solo (con una estimación de minutos igual a su ventana de 10 minutos) y avisa en las notificaciones; también puedes anotar una a mano con los minutos reales. Resta a la disponibilidad.',
     vacio:'Sin caídas registradas. Ojalá siga así; si un flujo se cae, anótalo aquí.', nuevo:'+ Registrar una caída',
     campos:[['titulo','Qué se cayó',{ ph:'Ej. Afrodita sin responder', max:140 }], ['fecha','Fecha',{ t:'date' }], ['num','Minutos detenido',{ t:'number', step:'1' }], ['detalle','Causa y arreglo',{ area:true, max:600 }]],
     est:{ registrada:['Registrada','warn'] }, hecho:[],
@@ -5497,6 +5497,25 @@ function vMon10(){ return regTab('10', 'Monitoreo de bots y flujos', 'Qué flujo
 function vCom13(){ return regTab('13', 'Mercados internacionales', 'Clientes y cobros fuera de Ecuador, lo que falta adaptar en cada país y los mercados que se exploran. Hoy no hay ventas internacionales: aquí se irán sumando cuando existan.', ['k1', 'k2', 'k3'], ['cuenta_ext', 'cobro_ext', 'adaptacion', 'mercado']); }
 function vMkt14(){ return regTab('14', 'Campañas, QR y pruebas A/B', 'Cada campaña con su inversión, sus leads y sus ventas, para saber cuánto cuesta cada lead y cuánto retorna cada dólar pautado. Los QR miden la activación del material físico.', ['k1', 'k2', 'k3'], ['campana', 'qr', 'prueba_ab']); }
 [['ing01','01','Entregas y disponibilidad',vIng01],['mon10','10','Monitoreo de flujos',vMon10],['com13','13','Mercados internacionales',vCom13],['mkt14','14','Campañas y POP',vMkt14]].forEach(function(x){ LEGACY[x[0]] = [x[1], x[0]]; LEGACY_NOM[x[0]] = x[2]; CON_VISTAS[x[0]] = x[3]; });
+
+/* ═════════ Oleada 4 · 5.1 contratos y NDA · 7.2 inducción · 8.1 control documental ═════════ */
+Object.assign(REGT, {
+  contrato_legal: { t:'NDA y acuerdos', d:'Acuerdos de confidencialidad y otros acuerdos con clientes, aliados o proveedores, con su vigencia. Los contratos de servicio con firma por código siguen en el ciclo de clientes. No es asesoría legal: confirma con un abogado.',
+    vacio:'Aún no hay NDA ni acuerdos registrados. Anota el primero con su fecha de vencimiento.', nuevo:'+ Registrar un NDA o acuerdo',
+    campos:[['titulo','Acuerdo',{ ph:'Ej. NDA con proveedor de hosting', max:140 }], ['categoria','Tipo',{ sel:['NDA','Acuerdo comercial','Acuerdo con aliado','Acuerdo con proveedor','Otro'] }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['fecha','Fecha de firma',{ t:'date' }], ['vence','Vence',{ t:'date' }], ['detalle','Con quién y dónde está el documento',{ area:true, max:600 }]],
+    est:{ borrador:['Borrador','warn'], firmado:['Firmado','ok'], vencido:['Vencido','bad'] }, sig:{ borrador:['firmado','Marcar firmado'], firmado:['vencido','Marcar vencido'] }, hecho:['vencido'],
+    meta:function(r){ return [r.categoria, r.caso_codigo ? regCli(r.caso_codigo) : '', r.fecha ? 'firmado ' + opsF(r.fecha) : '', r.vence ? 'vence ' + opsF(r.vence) : '']; } },
+  induccion: { t:'Inducción y cultura', d:'Cada persona nueva con su inducción: accesos, herramientas, cultura y primeras tareas.',
+    vacio:'Sin inducciones registradas. Cuando entre alguien al equipo, anótalo aquí.', nuevo:'+ Registrar una inducción',
+    campos:[['titulo','Persona',{ max:140 }], ['responsable','Quién la induce',{ max:80 }], ['fecha','Fecha de inicio',{ t:'date' }], ['detalle','Qué falta (accesos, herramientas, cultura)',{ area:true, max:600 }]],
+    est:{ en_curso:['En curso','warn'], completada:['Completada','ok'] }, sig:{ en_curso:['completada','Marcar completada'] }, hecho:['completada'],
+    meta:function(r){ return [r.responsable ? 'induce: ' + r.responsable : '', r.fecha ? 'desde ' + opsF(r.fecha) : '', r.ts1 ? 'completada el ' + opsF(r.ts1) : '']; } },
+  documento: { t:'Control documental', d:'Procedimientos, políticas y formatos con su responsable y su próxima revisión, para que nadie use una versión vieja.',
+    vacio:'Aún no hay documentos controlados. Empieza por los procedimientos más usados.', nuevo:'+ Registrar un documento',
+    campos:[['titulo','Documento',{ ph:'Ej. Procedimiento de cobro', max:140 }], ['categoria','Tipo',{ sel:['Procedimiento','Política','Formato','Manual','Otro'] }], ['responsable','Responsable',{ max:80 }], ['num','Versión',{ t:'number', step:'1' }], ['vence','Próxima revisión',{ t:'date' }], ['detalle','Dónde está',{ area:true, max:600 }]],
+    est:{ vigente:['Vigente','ok'], por_revisar:['Por revisar','warn'], obsoleto:['Obsoleto','mute'] }, sig:{ vigente:['por_revisar','Marcar por revisar'], por_revisar:['vigente','Revisado'] }, extra:{ vigente:[['obsoleto','Obsoleto']], por_revisar:[['obsoleto','Obsoleto']] }, hecho:['obsoleto'],
+    meta:function(r){ return [r.categoria, r.responsable ? 'responsable: ' + r.responsable : '', r.num != null ? 'versión ' + Math.round(r.num) : '', r.vence ? 'revisar ' + opsF(r.vence) : '']; } }
+});
 
 /* ── Vigilante de rendimiento: frena tormentas de repintado y deja registro de pantallas lentas ── */
 (function(){
