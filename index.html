@@ -5244,7 +5244,7 @@ function vSri04(){
 }
 function vCump05(){ return regTab('05', 'Cumplimiento, datos personales y propiedad intelectual', 'Lo que protege a Poseidón y a sus clientes: reclamos, tratamiento de datos personales y marcas o software. Los reclamos se ligan al código de cliente.', ['k3'], ['reclamo', 'lopdp', 'pi']); }
 function vComp08(){ return regTab('08', 'Compras y activos', 'Cada compra con lo presupuestado frente a lo pagado, y el inventario de equipos, licencias y suscripciones. Las compras internas se piden en 04 · Desembolsos, con firma de los dos.', ['k1', 'k3'], ['compra', 'activo']); }
-function vSeg12(){ return regTab('12', 'Seguridad y continuidad', 'Incidentes, respaldos probados, simulacros de recuperación y el inventario de datos. Cada registro actualiza los indicadores de Datos y ciberseguridad.', ['k1', 'k2', 'k3'], ['seguridad', 'respaldo', 'simulacro', 'gobernanza']); }
+function vSeg12(){ return regTab('12', 'Seguridad y continuidad', 'Incidentes, respaldos probados, simulacros de recuperación y el inventario de datos. Cada registro actualiza los indicadores de Datos y ciberseguridad.', ['k1', 'k2', 'k3'], ['seguridad', 'acceso', 'respaldo', 'simulacro', 'gobernanza']); }
 function vPost10(){
   var S = regGet('sol', 'mod_sol_listar');
   if (S === null) return opsCargando('Postventa y garantías de servicio'); if (S === false) return opsError('Postventa y garantías de servicio');
@@ -5405,6 +5405,90 @@ demoRespuesta = function(accion, extra){
   }
   return _demoReg2(accion, extra);
 };
+
+/* ═════════ Oleada 3 · 01 Entregas y disponibilidad · 10 Monitoreo de flujos · 13 Mercados internacionales · 14 Campañas y POP · 12 accesos ═════════ */
+Object.assign(REGT, {
+  despliegue: { t:'Despliegues de ecosistemas', d:'Cada ecosistema desde que el cliente firma hasta que entra en producción. Los días entre las dos fechas son el tiempo de entrega.',
+    vacio:'Aún no hay despliegues registrados. Anota el de un cliente con la fecha en que firmó.', nuevo:'+ Registrar un despliegue',
+    campos:[['titulo','Ecosistema',{ ph:'Ej. Ecosistema de ventas de Vital', max:140 }], ['caso_codigo','Cliente',{ cli:true }], ['fecha','Fecha de firma',{ t:'date' }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ firmado:['Firmado','warn'], en_produccion:['En producción','ok'] }, sig:{ firmado:['en_produccion','Marcar en producción'] }, hecho:['en_produccion'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.fecha ? 'firmó ' + opsF(r.fecha) : '', r.ts1 ? 'en producción desde ' + opsF(r.ts1) : '']; } },
+  qa_tecnico: { t:'Revisiones de QA técnico (1.5)', d:'Cada flujo o código revisado. Anota cuántas veces se rechazó antes de aprobarse (0 si pasó a la primera).',
+    vacio:'Aún no hay revisiones. Anota la próxima que hagas a un flujo de n8n o a un código.', nuevo:'+ Registrar una revisión',
+    campos:[['titulo','Flujo o código revisado',{ max:140 }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['num','Rechazos antes de aprobar',{ t:'number', step:'1' }], ['detalle','Observaciones',{ area:true, max:600 }]],
+    est:{ en_revision:['En revisión','warn'], aprobada:['Aprobada','ok'] }, sig:{ en_revision:['aprobada','Marcar aprobada'] }, hecho:['aprobada'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.num ? r.num + ' rechazo(s)' : '']; } },
+  plataforma: { t:'Plataformas, sitios y micro-apps', d:'Cada sitio, plataforma o producto propio con su estado y su enlace.',
+    vacio:'Aún no hay plataformas registradas. Empieza por las que ya están publicadas.', nuevo:'+ Registrar una plataforma',
+    campos:[['titulo','Nombre',{ ph:'Ej. Sitio de NutriMelanie', max:140 }], ['categoria','Tipo',{ sel:['Sitio web','Plataforma','Micro-app','Producto propio'] }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['detalle','Enlace y dónde vive el código',{ area:true, max:600 }]],
+    est:{ en_desarrollo:['En desarrollo','warn'], publicada:['Publicada','ok'] }, sig:{ en_desarrollo:['publicada','Marcar publicada'] }, hecho:['publicada'],
+    meta:function(r){ return [r.categoria, r.caso_codigo ? regCli(r.caso_codigo) : '']; } },
+  integracion: { t:'Integraciones y APIs', d:'Chatwoot, CRM, pasarelas y otras conexiones entre sistemas, con su estado.',
+    vacio:'Aún no hay integraciones registradas. Anota la primera, por ejemplo WhatsApp con n8n.', nuevo:'+ Registrar una integración',
+    campos:[['titulo','Integración',{ ph:'Ej. PayPhone con el panel', max:140 }], ['categoria','Tipo',{ sel:['Chatwoot','CRM','Pasarela de pago','Mensajería','Otra'] }], ['detalle','Qué conecta y dónde está',{ area:true, max:600 }]],
+    est:{ pendiente:['Pendiente','warn'], conectada:['Conectada','ok'] }, sig:{ pendiente:['conectada','Marcar conectada'] }, hecho:['conectada'],
+    meta:function(r){ return [r.categoria]; } },
+  flujo: { t:'Flujos y agentes vigilados', d:'Cada agente o flujo de n8n que se cuida. La disponibilidad se calcula con las caídas de los últimos 30 días.',
+    vacio:'Aún no hay flujos vigilados. Anota los principales: Afrodita, Argos, pagos.', nuevo:'+ Registrar un flujo o agente',
+    campos:[['titulo','Flujo o agente',{ ph:'Ej. Afrodita WhatsApp', max:140 }], ['categoria','Tipo',{ sel:['Agente IA','Flujo n8n','Integración','Otro'] }], ['detalle','Qué hace y cómo se avisa si falla',{ area:true, max:600 }]],
+    est:{ activo:['Vigilado','ok'], retirado:['Retirado','mute'] }, sig:{ activo:['retirado','Retirar'] }, hecho:[],
+    meta:function(r){ return [r.categoria]; } },
+  caida: { t:'Caídas registradas', d:'Cada vez que un flujo o agente se detuvo, con los minutos que estuvo fuera. Resta a la disponibilidad.',
+    vacio:'Sin caídas registradas. Ojalá siga así; si un flujo se cae, anótalo aquí.', nuevo:'+ Registrar una caída',
+    campos:[['titulo','Qué se cayó',{ ph:'Ej. Afrodita sin responder', max:140 }], ['fecha','Fecha',{ t:'date' }], ['num','Minutos detenido',{ t:'number', step:'1' }], ['detalle','Causa y arreglo',{ area:true, max:600 }]],
+    est:{ registrada:['Registrada','warn'] }, hecho:[],
+    meta:function(r){ return [r.fecha ? opsF(r.fecha) : '', r.num != null ? Math.round(r.num) + ' min' : '']; } },
+  mantenimiento: { t:'Mantenimiento preventivo', d:'Revisiones programadas de bots y flujos antes de que fallen.',
+    vacio:'Aún no hay mantenimientos programados. Agenda el primero.', nuevo:'+ Programar un mantenimiento',
+    campos:[['titulo','Qué se revisa',{ ph:'Ej. Revisar credenciales de n8n', max:140 }], ['responsable','Responsable',{ max:80 }], ['vence','Fecha programada',{ t:'date' }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ programado:['Programado','warn'], hecho:['Hecho','ok'] }, sig:{ programado:['hecho','Marcar hecho'] }, hecho:['hecho'],
+    meta:function(r){ return [r.responsable ? 'responsable: ' + r.responsable : '', r.vence ? 'programado ' + opsF(r.vence) : '']; } },
+  campana: { t:'Campañas pautadas', d:'Cada campaña con lo invertido, los leads calificados y lo vendido. De ahí salen el costo por lead y el retorno (ROAS). Cuenta solo las activas y cerradas.',
+    vacio:'Aún no hay campañas registradas. Anota la próxima con su inversión.', nuevo:'+ Registrar una campaña',
+    campos:[['titulo','Campaña',{ ph:'Ej. Lanzamiento diciembre en Meta', max:140 }], ['categoria','Plataforma',{ sel:['Meta','Google','TikTok','Otra'] }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['monto','Inversión (USD)',{ t:'number', step:'0.01' }], ['num','Leads calificados',{ t:'number', step:'1' }], ['monto2','Ventas generadas (USD)',{ t:'number', step:'0.01' }], ['fecha','Inicio',{ t:'date' }], ['vence','Fin',{ t:'date' }]],
+    est:{ planificada:['Planificada','warn'], activa:['Activa','ok'], cerrada:['Cerrada','mute'] }, sig:{ planificada:['activa','Activar'], activa:['cerrada','Cerrar campaña'] }, hecho:['cerrada'],
+    meta:function(r){ return [r.categoria, r.caso_codigo ? regCli(r.caso_codigo) : '', r.monto != null ? 'inversión ' + usd2(r.monto) : '', r.num != null ? Math.round(r.num) + ' leads' : '', r.monto2 != null ? 'ventas ' + usd2(r.monto2) : '']; } },
+  qr: { t:'Códigos QR con seguimiento (POP)', d:'Cada QR puesto en material físico con sus escaneos. La suma es la activación de POP.',
+    vacio:'Aún no hay QR registrados. Anota el primero con dónde se colocó.', nuevo:'+ Registrar un QR',
+    campos:[['titulo','QR y dónde está',{ ph:'Ej. Afiche del local de Vital', max:140 }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['num','Escaneos hasta hoy',{ t:'number', step:'1' }], ['detalle','Destino del QR',{ area:true, max:600 }]],
+    est:{ activo:['Activo','ok'], retirado:['Retirado','mute'] }, sig:{ activo:['retirado','Retirar'] }, hecho:[],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.num != null ? Math.round(r.num) + ' escaneos' : '']; } },
+  prueba_ab: { t:'Pruebas A/B y segmentación', d:'Cada prueba entre dos versiones y qué ganó.',
+    vacio:'Aún no hay pruebas. Anota la primera cuando compares dos anuncios o páginas.', nuevo:'+ Registrar una prueba A/B',
+    campos:[['titulo','Qué se probó',{ ph:'Ej. Anuncio A contra B', max:140 }], ['caso_codigo','Cliente (opcional)',{ cli:true }], ['categoria','Ganó',{ sel:['Versión A','Versión B','Empate'] }], ['num','Mejora (%)',{ t:'number', step:'0.1' }], ['detalle','Resultado',{ area:true, max:600 }]],
+    est:{ en_curso:['En curso','warn'], concluida:['Concluida','ok'] }, sig:{ en_curso:['concluida','Marcar concluida'] }, hecho:['concluida'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.estado === 'concluida' && r.categoria ? 'ganó: ' + r.categoria : '', r.num != null ? 'mejora ' + r.num + ' %' : '']; } },
+  cuenta_ext: { t:'Clientes internacionales', d:'Cuentas fuera de Ecuador con su país.',
+    vacio:'Aún no hay clientes internacionales. Cuando llegue el primero, anótalo aquí.', nuevo:'+ Registrar un cliente internacional',
+    campos:[['titulo','Cliente',{ max:140 }], ['categoria','País',{ sel:['Colombia','Perú','México','Estados Unidos','España','Otro'] }], ['caso_codigo','Código de cliente (opcional)',{ cli:true }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ activa:['Activa','ok'], inactiva:['Inactiva','mute'] }, sig:{ activa:['inactiva','Marcar inactiva'], inactiva:['activa','Reactivar'] }, hecho:[],
+    meta:function(r){ return [r.categoria, r.caso_codigo ? regCli(r.caso_codigo) : '']; } },
+  cobro_ext: { t:'Cobros internacionales', d:'Cada pago desde el exterior. Al liquidarlo se suma a la facturación internacional; marca «Con fricción» si hubo demoras o comisiones inesperadas.',
+    vacio:'Aún no hay cobros internacionales. Anota el primero con su monto.', nuevo:'+ Registrar un cobro internacional',
+    campos:[['titulo','Concepto',{ max:140 }], ['caso_codigo','Cliente',{ cli:true }], ['monto','Monto (USD)',{ t:'number', step:'0.01' }], ['categoria','Cómo fue',{ sel:['Sin fricción','Con fricción'] }], ['fecha','Fecha',{ t:'date' }], ['detalle','Medio de pago y notas',{ area:true, max:600 }]],
+    est:{ pendiente:['Pendiente','warn'], liquidado:['Liquidado','ok'] }, sig:{ pendiente:['liquidado','Marcar liquidado'] }, hecho:['liquidado'],
+    meta:function(r){ return [r.caso_codigo ? regCli(r.caso_codigo) : '', r.monto != null ? usd2(r.monto) : '', r.estado === 'liquidado' ? r.categoria : '']; } },
+  adaptacion: { t:'Adaptación comercial, fiscal y de pasarelas', d:'Lista de lo que falta para vender en cada país: facturación, impuestos y medios de cobro. No es asesoría tributaria: confirma con tu contador.',
+    vacio:'Aún no hay pendientes de adaptación. Anota el primero para el país que quieras abrir.', nuevo:'+ Registrar un pendiente',
+    campos:[['titulo','Qué falta',{ ph:'Ej. Cobrar con tarjeta desde EE. UU.', max:140 }], ['categoria','Tema',{ sel:['Fiscal','Pasarela de pago','Comercial','Legal'] }], ['responsable','Responsable',{ max:80 }], ['vence','Fecha meta',{ t:'date' }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ pendiente:['Pendiente','warn'], listo:['Listo','ok'] }, sig:{ pendiente:['listo','Marcar listo'] }, hecho:['listo'],
+    meta:function(r){ return [r.categoria, r.responsable ? 'responsable: ' + r.responsable : '', r.vence ? 'meta ' + opsF(r.vence) : '']; } },
+  mercado: { t:'Mercados y alianzas regionales', d:'Países y aliados que se exploran en Latinoamérica y Estados Unidos, y el paso en que van.',
+    vacio:'Aún no hay mercados explorados. Anota el primero.', nuevo:'+ Registrar un mercado o aliado',
+    campos:[['titulo','País y aliado o contacto',{ ph:'Ej. Colombia · agencia X', max:140 }], ['responsable','Quién lo gestiona',{ max:80 }], ['vence','Próximo paso',{ t:'date' }], ['detalle','Notas',{ area:true, max:600 }]],
+    est:{ explorando:['Explorando','warn'], contactado:['Contactado','warn'], alianza:['Con alianza','ok'] }, sig:{ explorando:['contactado','Ya lo contacté'], contactado:['alianza','Alianza cerrada'] }, hecho:['alianza'],
+    meta:function(r){ return [r.responsable ? 'gestiona: ' + r.responsable : '', r.vence ? 'próximo paso ' + opsF(r.vence) : '']; } },
+  acceso: { t:'Accesos, servidores y VPN', d:'Cada servidor, VPN o cuenta con acceso, quién responde y cuándo se rota la clave. Aquí no se guardan contraseñas, solo el control.',
+    vacio:'Aún no hay accesos inventariados. Anota el servidor y las cuentas principales.', nuevo:'+ Registrar un acceso',
+    campos:[['titulo','Servidor, VPN o cuenta',{ ph:'Ej. Servidor de n8n', max:140 }], ['categoria','Tipo',{ sel:['Servidor','VPN','Cuenta','Llave de API'] }], ['responsable','Responsable',{ max:80 }], ['vence','Próxima rotación o revisión',{ t:'date' }], ['detalle','Quién tiene acceso',{ area:true, max:600 }]],
+    est:{ vigente:['Vigente','ok'], por_rotar:['Por rotar','bad'] }, sig:{ vigente:['por_rotar','Marcar por rotar'], por_rotar:['vigente','Rotado'] }, hecho:[],
+    meta:function(r){ return [r.categoria, r.responsable ? 'responsable: ' + r.responsable : '', r.vence ? 'revisar ' + opsF(r.vence) : '']; } }
+});
+function vIng01(){ return regTab('01', 'Entregas, calidad técnica y plataformas', 'Cuánto tarda cada ecosistema de la firma a producción, cuántos flujos pasan la revisión a la primera y qué plataformas e integraciones existen. La disponibilidad de los flujos se registra en 10 · Monitoreo de flujos.', ['k1', 'k2', 'k3'], ['despliegue', 'qa_tecnico', 'plataforma', 'integracion']); }
+function vMon10(){ return regTab('10', 'Monitoreo de bots y flujos', 'Qué flujos se vigilan, cuándo se cayeron y qué mantenimiento está programado. Con esto se calcula la disponibilidad de agentes y flujos que se ve en 01.', ['k1', 'k2'], ['flujo', 'caida', 'mantenimiento']); }
+function vCom13(){ return regTab('13', 'Mercados internacionales', 'Clientes y cobros fuera de Ecuador, lo que falta adaptar en cada país y los mercados que se exploran. Hoy no hay ventas internacionales: aquí se irán sumando cuando existan.', ['k1', 'k2', 'k3'], ['cuenta_ext', 'cobro_ext', 'adaptacion', 'mercado']); }
+function vMkt14(){ return regTab('14', 'Campañas, QR y pruebas A/B', 'Cada campaña con su inversión, sus leads y sus ventas, para saber cuánto cuesta cada lead y cuánto retorna cada dólar pautado. Los QR miden la activación del material físico.', ['k1', 'k2', 'k3'], ['campana', 'qr', 'prueba_ab']); }
+[['ing01','01','Entregas y disponibilidad',vIng01],['mon10','10','Monitoreo de flujos',vMon10],['com13','13','Mercados internacionales',vCom13],['mkt14','14','Campañas y POP',vMkt14]].forEach(function(x){ LEGACY[x[0]] = [x[1], x[0]]; LEGACY_NOM[x[0]] = x[2]; CON_VISTAS[x[0]] = x[3]; });
 
 /* ── Vigilante de rendimiento: frena tormentas de repintado y deja registro de pantallas lentas ── */
 (function(){
