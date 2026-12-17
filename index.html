@@ -1088,6 +1088,16 @@ html[data-tema="claro"] .btn.bad{color:#991400}
 
 @media(min-width:1000px){[data-dpdesc]{max-width:min(100%,calc(100% - 440px));min-width:300px}}
 @media(max-width:999px){.dp-arte svg{opacity:0!important}}
+
+.dp-quiet{margin:6px 0 18px;border:1px dashed var(--line);border-radius:14px;padding:0;background:transparent}
+.dp-quiet>summary{cursor:pointer;list-style:none;padding:12px 16px;font-size:13.5px;color:var(--muted)}
+.dp-quiet>summary::-webkit-details-marker{display:none}
+.dp-quiet>summary::before{content:'▸ ';}
+.dp-quiet[open]>summary::before{content:'▾ ';}
+.dp-quiet-in{padding:0 12px 6px}
+.dp-quiet-in .block{margin:0 0 12px;box-shadow:none}
+.dpx .mod .mt b{white-space:normal;overflow:visible;text-overflow:clip;display:block}
+.mods{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 </style>
 </head>
 <body>
@@ -5519,6 +5529,44 @@ Object.assign(REGT, {
     est:{ vigente:['Vigente','ok'], por_revisar:['Por revisar','warn'], obsoleto:['Obsoleto','mute'] }, sig:{ vigente:['por_revisar','Marcar por revisar'], por_revisar:['vigente','Revisado'] }, extra:{ vigente:[['obsoleto','Obsoleto']], por_revisar:[['obsoleto','Obsoleto']] }, hecho:['obsoleto'],
     meta:function(r){ return [r.categoria, r.responsable ? 'responsable: ' + r.responsable : '', r.num != null ? 'versión ' + Math.round(r.num) : '', r.vence ? 'revisar ' + opsF(r.vence) : '']; } }
 });
+
+/* ── Pestaña General de cada departamento: lo importante primero, lo vacío al final ── */
+(function(){
+  var _p = pintar;
+  function titulo(b){ var h = b.querySelector('h2,h3,h4'); return h ? h.textContent.trim().toLowerCase() : ''; }
+  function nombreCorto(b){ var h = b.querySelector('h3,h2,h4'); if (!h) return ''; var t = h.cloneNode(true); Array.prototype.forEach.call(t.querySelectorAll('button,.sub,span.tag'), function(x){ x.remove(); }); return t.textContent.replace(/\+.*$/, '').replace(/·.*$/, '').trim(); }
+  function organizar(){
+    var dpx = document.querySelector('.dpx'); if (!dpx || dpx.getAttribute('data-ord') === '1' && dpx.querySelector('.dp-quiet')) { if (dpx && dpx.getAttribute('data-ord') === '1') return; }
+    if (!dpx) return; dpx.setAttribute('data-ord', '1');
+    var hijos = Array.prototype.slice.call(dpx.children).filter(function(c){ return !c.classList.contains('dp-quiet'); });
+    var kp = [], esp = [], mod = null, plan = null, sol = null, ped = null, pedUrg = false;
+    hijos.forEach(function(c){
+      var t = titulo(c);
+      if (c.classList.contains('kpis') && !kp.length && !mod) kp.push(c);
+      else if (/^m[oó]dulos de esta/.test(t)) mod = c;
+      else if (/^plan de esta/.test(t)) plan = c;
+      else if (/^solicitudes de clientes/.test(t)) sol = c;
+      else if (/^pedidos de esta/.test(t)) ped = c;
+      else esp.push(c);
+    });
+    var vacios = [];
+    var txt = function(b){ return b ? b.textContent : ''; };
+    if (plan && /por planificar/i.test(txt(plan))) { vacios.push(plan); plan = null; }
+    if (sol && !/SOL-\d+|SOLI-\d+/i.test(txt(sol)) && !sol.querySelector('.row') && !/cargando/i.test(txt(sol))) { vacios.push(sol); sol = null; }
+    var pedVacio = ped && !/PED-\d+/.test(txt(ped)) && !ped.querySelector('.row') && !/cargando/i.test(txt(ped));
+    if (pedVacio) { vacios.push(ped); ped = null; }
+    if (ped) pedUrg = /urgente|vencido/i.test(txt(ped));
+    var orden = [].concat(kp, pedUrg ? [ped] : [], esp, mod ? [mod] : [], plan ? [plan] : [], sol ? [sol] : [], (!pedUrg && ped) ? [ped] : []);
+    orden.forEach(function(b){ if (b) dpx.appendChild(b); });
+    if (vacios.length) {
+      var d = document.createElement('details'); d.className = 'dp-quiet';
+      d.innerHTML = '<summary>Sin movimiento por ahora · ' + vacios.map(function(b){ return nombreCorto(b); }).filter(Boolean).join(', ') + '</summary><div class="dp-quiet-in"></div>';
+      var cont = d.querySelector('.dp-quiet-in'); vacios.forEach(function(b){ cont.appendChild(b); });
+      dpx.appendChild(d);
+    }
+  }
+  pintar = function(){ var r = _p.apply(this, arguments); try { organizar(); } catch (e) {} return r; };
+})();
 
 /* ── Vigilante de rendimiento: frena tormentas de repintado y deja registro de pantallas lentas ── */
 (function(){
