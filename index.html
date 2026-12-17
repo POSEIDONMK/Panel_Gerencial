@@ -1100,6 +1100,11 @@ html[data-tema="claro"] .btn.bad{color:#991400}
 .mods{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 
 .dp-aviso{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:12px;border:1px solid rgba(232,163,23,.5);background:rgba(232,163,23,.12);font-size:14px;color:var(--ink)}
+
+.dp-resp{margin:-2px 0 8px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-size:13px;color:var(--ink)}
+.dp-resp-l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.dp-resp-x{color:var(--muted);font-size:12.5px}
+.dp-card-r{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -2659,9 +2664,14 @@ function pintarNavDeps(){
 }
 
 /* ── pantalla: los 14 departamentos ── */
+function respLinea(t){
+  var p = String(t || '').split(' | '), main = p[0], extra = p[1] || '', co = /^Co-lideran/.test(extra);
+  return '<p class="dp-resp"><span class="dp-resp-l">' + (co ? 'Co-responsables' : 'Responsable') + '</span><b>' + esc(main) + '</b>' + (extra && !co ? '<span class="dp-resp-x">' + esc(extra) + '</span>' : '') + '</p>';
+}
+function respCorto(t){ var m = String(t || '').split(' | ')[0]; return m.replace(/Mario Valenzuela/g, 'Mario').replace(/Alejandro Medranda/g, 'Alejandro').replace(/ · .*$/, ''); }
 function tarjetaDep(d, sub){
   var n = depPedAbiertos(d.numero), off = d.estado === 'pronto' || d.estado === 'definir';
-  return '<button type="button" class="dp-card' + (off ? ' off' : '') + (sub ? ' sub' : '') + '" data-ir="dep:' + esc(d.numero) + '"><span class="dp-top"><span class="dp-n">' + esc(d.numero) + '</span>' + depPill(d) + '</span><h4>' + esc(d.nombre) + '</h4><p>' + esc(d.descripcion || '') + '</p>' +
+  return '<button type="button" class="dp-card' + (off ? ' off' : '') + (sub ? ' sub' : '') + '" data-ir="dep:' + esc(d.numero) + '"><span class="dp-top"><span class="dp-n">' + esc(d.numero) + '</span>' + depPill(d) + '</span><h4>' + esc(d.nombre) + '</h4><p>' + esc(d.descripcion || '') + '</p>' + (d.responsable && d.estado !== 'definir' ? '<span class="dp-card-r">' + esc(respCorto(d.responsable)) + '</span>' : '') +
     (n ? '<span class="dp-ped">' + n + ' pedido' + (n === 1 ? '' : 's') + ' abierto' + (n === 1 ? '' : 's') + '</span>' : '') + '</button>';
 }
 function vDepartamentos(){
@@ -2894,6 +2904,7 @@ vInicio = function(){
 };
 
 /* ── modo ejemplo (#demo) ── */
+var DEMO_RESP = { '01':'CIO · ejecución técnica | Co-lidera: CEO', '02':'CEO · validación UX | Produce: CIO', '03':'CEO', '04':'CEO | Con la contadora', '05':'CEO', '06':'CEO y CIO | Co-lideran', '07':'CEO', '08':'CEO y CIO | Co-lideran', '09':'CEO y CIO | Co-lideran', '10':'CEO y CIO | Co-lideran', '11':'CEO', '12':'CIO', '13':'CEO y CIO | Co-lideran', '14':'CEO' };
 var DEMO_DEP = [
   ['01','Ecosistemas','marcha',null,'Desarrollo y entrega de los ecosistemas de cada cliente.',['QA y entrega con constancia en PDF'],['Catálogo de ecosistemas por cliente']],
   ['02','Diseño de alto impacto','parte',null,'Artes, videos y calidad visual.',['Piezas de marketing por cliente'],['Cola de artes y videos','Biblioteca de marca por cliente']],
@@ -2910,7 +2921,7 @@ var DEMO_DEP = [
   ['12','Datos y ciberseguridad','parte',null,'Analítica, reportes y seguridad.',['Reportes ejecutivos'],['Indicadores globales']],
   ['13','Comercio exterior','parte',null,'Importaciones y equipos del exterior.',['Importaciones en 10 etapas con costos y equipos'],['Cobros y pagos internacionales']],
   ['14','Marketing y Publicidad','parte',null,'Marketing digital, cuántico y POP.',[],[]]
-].map(function(a, i){ return { numero:a[0], nombre:a[1], nombre_en:null, estado:a[2], padre:a[3], responsable:null, descripcion:a[4], ya:a[5], prop:a[6], orden:i + 1 }; });
+].map(function(a, i){ return { numero:a[0], nombre:a[1], nombre_en:null, estado:a[2], padre:a[3], responsable:DEMO_RESP[a[0]] || null, descripcion:a[4], ya:a[5], prop:a[6], orden:i + 1 }; });
 var _demoDep0 = demoRespuesta;
 demoRespuesta = function(accion, extra){
   if (accion === 'req_departamentos') return { ok:true, departamentos:DEMO_DEP };
@@ -4944,7 +4955,7 @@ var _vDepResp0 = vDep;
 vDep = function(d){
   var h = _vDepResp0(d);
   var i = h.indexOf('</h2>'); if (i < 0) return h;
-  var resp = (d.responsable && d.estado !== 'definir') ? '<p class="tag" style="margin:-4px 0 6px">Responsable: <b>' + esc(d.responsable) + '</b></p>' : '';
+  var resp = (d.responsable && d.estado !== 'definir') ? respLinea(d.responsable) : '';
   var k = h.indexOf('</p>', i), pos = k < 0 ? i + 5 : k + 4;
   return h.slice(0, i + 5) + resp + h.slice(i + 5, pos).replace('<p', '<p data-dpdesc="1"') + depAnim(d.numero) + h.slice(pos);
 };
