@@ -1098,6 +1098,8 @@ html[data-tema="claro"] .btn.bad{color:#991400}
 .dp-quiet-in .block{margin:0 0 12px;box-shadow:none}
 .dpx .mod .mt b{white-space:normal;overflow:visible;text-overflow:clip;display:block}
 .mods{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+
+.dp-aviso{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:12px;border:1px solid rgba(232,163,23,.5);background:rgba(232,163,23,.12);font-size:14px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -2847,11 +2849,15 @@ function vDepVista(){
       var h = vDep(d), ks = legacyDe(d.numero);
       if (!ks.length) { var ib = h.search(/<div class="(kpis|block|dp-obra)"/); return ib < 0 ? h : h.slice(0, ib) + '<div class="dpx">' + h.slice(ib) + '</div>'; }
       var i1 = h.indexOf('<div class="block">'), i2 = h.indexOf('<div class="dp-obra">'), i = i1 < 0 ? i2 : i2 < 0 ? i1 : Math.min(i1, i2); var i3 = h.indexOf('<div class="kpis">'); if (i3 >= 0 && (i < 0 || i3 < i)) i = i3;
-      var cur = DEP_TAB[d.numero] || 'general';
+      var esInd = function(k){ return /^ind\d\d$/.test(k); };
+      var orden = ks.filter(function(k){ return !esInd(k); }).concat(ks.filter(esInd));
+      var cur = DEP_TAB[d.numero]; if (!cur || cur === 'general' || orden.indexOf(cur) < 0) cur = orden[0]; DEP_TAB[d.numero] = cur;
       var tab = function(k, t){ return '<button type="button" class="chip" data-deptab="' + d.numero + '|' + k + '" aria-pressed="' + (cur === k) + '">' + t + '</button>'; };
-      var tabs = '<div class="fchips" style="margin:14px 0 18px">' + tab('general', 'General') + ks.map(function(k){ return tab(k, LEGACY_NOM[k]); }).join('') + '</div>';
-      if (cur !== 'general' && ks.indexOf(cur) >= 0) return h.slice(0, i < 0 ? h.length : i) + tabs + '<div class="dpx">' + legacyVista(cur) + '</div>';
-      return h.slice(0, i < 0 ? h.length : i) + tabs + (i < 0 ? '' : '<div class="dpx">' + h.slice(i) + '</div>');
+      var tabs = '<div class="fchips" style="margin:14px 0 18px">' + orden.map(function(k){ return tab(k, esInd(k) ? 'Indicadores y pedidos' : LEGACY_NOM[k]); }).join('') + '</div>';
+      var cab = h.slice(0, i < 0 ? h.length : i), gen = i < 0 ? '' : h.slice(i), cuerpo = legacyVista(cur);
+      if (esInd(cur)) cuerpo += gen;
+      else if (/Urgente|vencido/.test(gen)) { var ind = orden.filter(esInd)[0]; cuerpo = '<div class="dp-aviso">Hay pedidos urgentes o vencidos en esta área. <button type="button" class="btn ghost sm" data-deptab="' + d.numero + '|' + ind + '">Verlos en Indicadores y pedidos</button></div>' + cuerpo; }
+      return cab + tabs + '<div class="dpx">' + cuerpo + '</div>';
     }
   }
   return '<p class="empty">No encuentro esta pantalla.</p>';
@@ -3349,13 +3355,15 @@ document.addEventListener('click', function(e){
   conRefrescar(function(){ conNuevo({ tipo:'gasto', monto:j.monto, descripcion:(j.concepto || '') + ' (' + (j.codigo || '') + ')', proveedor:j.beneficiario || '', categoria:j.categoria || '', pagado_por:'empresa', __des:true }); });
 });
 function conRetCargar(){ return api('ret_listar', { quien: rolActual() }).then(function(r){ CON_RET = {}; if (r && r.ok === true) (r.retenciones || []).forEach(function(x){ CON_RET[x.transaccion_id] = x; }); }).catch(function(){}); }
+var CON_PROM = null;
 function conCargar(){
-  if (CON_CARGANDO) return Promise.resolve();
+  if (CON_CARGANDO && CON_PROM) return CON_PROM;
   CON_CARGANDO = true;
-  return Promise.all([conRetCargar(), api('con_listar', { quien: rolActual() })]).then(function(rr){ return rr[1]; }).then(function(r){
-    CON_CARGANDO = false;
+  CON_PROM = Promise.all([conRetCargar(), api('con_listar', { quien: rolActual() })]).then(function(rr){ return rr[1]; }).catch(function(){ return null; }).then(function(r){
+    CON_CARGANDO = false; CON_PROM = null;
     CON = (r && r.ok === true) ? r : { error: limpio((r && r.mensaje) || 'No se pudo leer Contabilidad.'), movimientos: [], cierres: [], catalogos: { gasto:[], ingreso:[], metodos:[], pagado_por:[], tipos_soporte:[] } };
   });
+  return CON_PROM;
 }
 function conRefrescar(extra){
   CON_AUD = null; CON_RES = null;
@@ -3764,14 +3772,16 @@ var ECO = null, ECO_CARGANDO = false, ECO_ABIERTO = null;
 var ECO_COLS = [['por_construir','Por construir','Esperan que alguien empiece','--w'],['en_construccion','En construcción','Se están armando',''],['en_qa','En QA','Se revisan antes de entregar',''],['entregado','Entregados','Esperan que el cliente los use',''],['activo','Activos','Funcionando con el cliente',''],['pausa','En pausa','Detenidos a propósito','']];
 var ECO_NOM = { por_construir:'Por construir', en_construccion:'En construcción', en_qa:'En QA', entregado:'Entregado', activo:'Activo', pausa:'En pausa', entregada:'Entregada', activa:'Activa' };
 var ECO_PIEZA_ESTADOS = ['por_construir','en_construccion','en_qa','entregada','activa','pausa'];
+var ECO_PROM = null;
 function ecoCargar(){
-  if (ECO_CARGANDO) return Promise.resolve();
+  if (ECO_CARGANDO && ECO_PROM) return ECO_PROM;
   ECO_CARGANDO = true;
-  return api('eco_listar', { quien: rolActual() }).then(function(r){
-    ECO_CARGANDO = false;
+  ECO_PROM = api('eco_listar', { quien: rolActual() }).catch(function(){ return null; }).then(function(r){
+    ECO_CARGANDO = false; ECO_PROM = null;
     ECO = (r && r.ok === true) ? r : { error: limpio((r && r.mensaje) || 'No se pudo leer Ecosistemas.'), ecosistemas: [] };
     if (!ECO.error) ecoN8n();
   });
+  return ECO_PROM;
 }
 var ECO_N8N = null, ECO_N8N_ERR = null;
 function ecoN8n(){
@@ -5248,7 +5258,8 @@ function regTab(n, titulo, desc, cods, tipos, antes, despues){
   var R = regGet('reg', 'mod_reg_listar');
   if (R === null) return opsCargando(titulo); if (R === false) return opsError(titulo);
   REGR = R;
-  return '<div class="block"><h3>' + esc(titulo) + '</h3><p class="sub" style="margin:0 0 12px">' + esc(desc) + '</p>' + regKpis(n, cods) + '</div>' + (antes ? antes() : '') + tipos.map(function(t){ return regSeccion(t, R); }).join('') + (despues ? despues() : '');
+  var kp = regKpis(n, cods);
+  return '<div class="block"><h3>' + esc(titulo) + '</h3><p class="sub" style="margin:0">' + esc(desc) + '</p></div>' + (antes ? antes() : '') + tipos.map(function(t){ return regSeccion(t, R); }).join('') + (despues ? despues() : '') + (kp ? '<div class="block"><h3>Indicadores de esta área</h3>' + kp + '</div>' : '');
 }
 function vSri04(){
   return regTab('04', 'Obligaciones del SRI, rentabilidad y retorno de la pauta', 'Lo que se debe presentar al SRI y lo que dejan los clientes. La rentabilidad, el retorno de la pauta y las facturas se calculan solos con los movimientos del panel: no hay que llenar nada.', ['k3'], ['sri'], function(){
@@ -5549,6 +5560,7 @@ Object.assign(REGT, {
       else if (/^pedidos de esta/.test(t)) ped = c;
       else esp.push(c);
     });
+    if (!mod && !plan && !sol && !ped) return;
     var vacios = [];
     var txt = function(b){ return b ? b.textContent : ''; };
     if (plan && /por planificar/i.test(txt(plan))) { vacios.push(plan); plan = null; }
@@ -5574,7 +5586,7 @@ Object.assign(REGT, {
   function reg(o){ try { var l = JSON.parse(localStorage.getItem('pm_lento') || '[]'); l.push(o); localStorage.setItem('pm_lento', JSON.stringify(l.slice(-10))); } catch(e){} try { console.warn('[panel lento]', o); } catch(e){} }
   pintar = function(){
     var t = Date.now(); marcas = marcas.filter(function(x){ return t - x < 2000; }); marcas.push(t);
-    if (marcas.length > 25) { if (!bloqueado) { bloqueado = true; reg({ tipo:'tormenta', vista:VISTA, hora:new Date().toISOString() }); setTimeout(function(){ bloqueado = false; marcas = []; }, 3000); } return; }
+    if (marcas.length > 25) { if (!bloqueado) { bloqueado = true; reg({ tipo:'tormenta', vista:VISTA, tab:(DEP_TAB && DEP_TAB[String(VISTA).replace('dep:','')]) || '', pila:String(new Error().stack).slice(0, 900), hora:new Date().toISOString() }); setTimeout(function(){ bloqueado = false; marcas = []; }, 3000); } return; }
     var a = performance.now(); var r = _p.apply(this, arguments); var ms = Math.round(performance.now() - a);
     if (ms > 800) { reg({ tipo:'lento', ms:ms, vista:VISTA, tab:(DEP_TAB && DEP_TAB[String(VISTA).replace('dep:','')]) || '', hora:new Date().toISOString() }); }
     return r;
