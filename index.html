@@ -1085,6 +1085,9 @@ html[data-tema="claro"] .btn.bad{color:#991400}
 .dec-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical}
 .dec-b{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 @media(max-width:700px){.dec-g{grid-template-columns:1fr}}
+
+@media(min-width:1000px){[data-dpdesc]{max-width:min(100%,calc(100% - 440px));min-width:300px}}
+@media(max-width:999px){.dp-arte svg{opacity:0!important}}
 </style>
 </head>
 <body>
@@ -4923,7 +4926,7 @@ vDep = function(d){
   var i = h.indexOf('</h2>'); if (i < 0) return h;
   var resp = (d.responsable && d.estado !== 'definir') ? '<p class="tag" style="margin:-4px 0 6px">Responsable: <b>' + esc(d.responsable) + '</b></p>' : '';
   var k = h.indexOf('</p>', i), pos = k < 0 ? i + 5 : k + 4;
-  return h.slice(0, i + 5) + resp + h.slice(i + 5, pos) + depAnim(d.numero) + h.slice(pos);
+  return h.slice(0, i + 5) + resp + h.slice(i + 5, pos).replace('<p', '<p data-dpdesc="1"') + depAnim(d.numero) + h.slice(pos);
 };
 
 
